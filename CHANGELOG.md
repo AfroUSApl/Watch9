@@ -1,3 +1,7 @@
+## 0.19 (code 19)
+- Fixed: an update could hang on "Installing" until the app was closed. Watch9 now follows the install itself, clears stuck ones and offers Try again
+- Updates need one tap less where Android allows it
+
 ## 0.18 (code 18)
 - New, please test: analog clock hands on any picture, with their own colours, three styles, an optional second hand and dial marks (lines or numbers)
 

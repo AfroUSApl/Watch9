@@ -97,18 +97,9 @@ final class Updater {
                 if (!h.toString().equalsIgnoreCase(o.getString("sha256"))) throw new IOException("The download is damaged. Please try again.");
                 Thread.sleep(500);
                 if (cancelled) throw new Stopped();
-                WatchService.ui.post(() -> { w.noCancel(); w.step("✓  Downloaded, " + size(apk.length) + "\n✓  File checked\nInstalling " + v + "…", "Android will ask you to confirm. Watch9 then closes to finish the update."); });
+                WatchService.ui.post(() -> { w.noCancel(); w.step("✓  Downloaded, " + size(apk.length) + "\n✓  File checked\nInstalling " + v + "…", "Watch9 closes by itself to finish the update. Android may ask you to confirm first."); });
                 WatchService.prefs(c).edit().putString("newNotes", bullets(o.optString("notes"))).putLong("newCode", o.getLong("versionCode")).commit();
-                PackageInstaller pi = c.getPackageManager().getPackageInstaller();
-                PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                sp.setAppPackageName(c.getPackageName());
-                int id = pi.createSession(sp);
-                try (PackageInstaller.Session s = pi.openSession(id)) {
-                    try (OutputStream out = s.openWrite("app", 0, apk.length)) { out.write(apk); s.fsync(out); }
-                    int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-                    s.commit(PendingIntent.getBroadcast(c, id, new Intent(c, Result.class).setAction(ACTION), fl).getIntentSender());
-                }
-                WatchService.log("Update downloaded, asking Android to install it");
+                handOver(c, apk, w);
             } catch (Stopped e) {
                 WatchService.log("Update cancelled");
                 WatchService.ui.post(() -> { w.close(); android.widget.Toast.makeText(c, "Update cancelled", android.widget.Toast.LENGTH_SHORT).show(); });
@@ -117,6 +108,52 @@ final class Updater {
                 WatchService.ui.post(() -> w.end("Update failed", reason(e), w.retry));
             } finally { installing = false; }
         }).start();
+    }
+    /** Gives the file to Android. Installs left over from an earlier try are cleared first, because they can hold up the new one. */
+    private static void handOver(Context c, byte[] apk, Popup w) throws IOException {
+        PackageInstaller pi = c.getPackageManager().getPackageInstaller();
+        for (PackageInstaller.SessionInfo old : pi.getMySessions()) try { pi.abandonSession(old.getSessionId()); WatchService.log("Cleared an unfinished install"); } catch (RuntimeException e) { WatchService.log("! Could not clear an unfinished install: " + e.getMessage()); }
+        PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        sp.setAppPackageName(c.getPackageName());
+        sp.setSize(apk.length);
+        if (Build.VERSION.SDK_INT >= 31) sp.setRequireUserAction(forceQuestion ? PackageInstaller.SessionParams.USER_ACTION_REQUIRED : PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);    // an app may update itself without a second question
+        int id = pi.createSession(sp);
+        try (PackageInstaller.Session s = pi.openSession(id)) {
+            try (OutputStream out = s.openWrite("app", 0, apk.length)) { out.write(apk); s.fsync(out); }
+            int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            session = id; asked = false;
+            WatchService.log("Update downloaded, handing it to Android (install " + id + ")");
+            s.commit(PendingIntent.getBroadcast(c, id, new Intent(c, Result.class).setAction(ACTION), fl).getIntentSender());
+        }
+        WatchService.ui.post(() -> watch(c, w, id, android.os.SystemClock.elapsedRealtime(), 0));
+    }
+    private static volatile int session = -1;
+    private static volatile boolean asked;      // Android is showing its own question
+    private static final int PATIENCE = 25;
+    /** Android does not always say that an install stopped (before Android 14 it says nothing when its question is closed by a tap beside it), so this looks for itself every second. */
+    private static void watch(Context c, Popup w, int id, long since, int said) {
+        if (session != id) return;
+        PackageInstaller.SessionInfo i = c.getPackageManager().getPackageInstaller().getSessionInfo(id);
+        long sec = (android.os.SystemClock.elapsedRealtime() - since) / 1000;
+        if (i == null) {
+            // Finished or refused. The answer normally arrives at the same moment, so give it a little time.
+            WatchService.ui.postDelayed(() -> { if (session != id) return; session = -1; WatchService.log("! Install " + id + " ended after " + sec + " s without an answer"); w.end("Not updated", "Android stopped the update without giving a reason. Please try again.", w.retry); }, 4000);
+            return;
+        }
+        int now = sec >= 120 ? 4 : sec >= 60 ? 3 : sec >= PATIENCE ? 2 : sec >= 10 ? 1 : 0;
+        if (now > said) WatchService.log("Install " + id + " still open after " + sec + " s, progress " + Math.round(i.getProgress() * 100) + "%, active " + i.isActive() + (asked ? ", Android asked" : ""));
+        if (now >= 2 && said < 2) w.stuck(() -> {
+            session = -1;
+            try { c.getPackageManager().getPackageInstaller().abandonSession(id); WatchService.log("Install " + id + " stopped by you after " + sec + " s"); } catch (RuntimeException e) { WatchService.log("! Could not stop install " + id + ": " + e.getMessage()); }
+        });
+        WatchService.ui.postDelayed(() -> watch(c, w, id, since, Math.max(now, said)), 1000);
+    }
+    static boolean forceQuestion;     // update test only
+    /** Used by the update test only: installs a file as if it had been downloaded. */
+    static void test(Activity a, String file) {
+        Popup w = popup = new Popup(a, "Updating", "Installing the test update…", "");
+        w.retry = () -> test(a, file); w.noCancel();
+        new Thread(() -> { try { handOver(a.getApplicationContext(), java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(file)), w); } catch (Exception e) { WatchService.log("! Update failed: " + e); } }).start();
     }
     /** Shown once, the first time the new version is opened. */
     static void whatsNew(Activity a) {
@@ -153,6 +190,14 @@ final class Updater {
         void onCancel(Runnable r) { d.getButton(-2).setOnClickListener(v -> { r.run(); label.setText("Cancelling…"); v.setEnabled(false); }); }
         void noCancel() { d.getButton(-2).setEnabled(false); }
         void progress(int percent, String s) { bar.setIndeterminate(percent < 0); if (percent >= 0) bar.setProgress(Math.min(100, percent)); detail.setText(s); }
+        /** Offers a way out when Android takes too long. */
+        void stuck(Runnable stop) {
+            if (gone(a) || !d.isShowing()) return;
+            detail.setText("Android is taking longer than usual. Look for a question from Android or Play Protect, wait a little more, or tap Try again.");
+            android.widget.Button t = d.getButton(-1), x = d.getButton(-2);
+            t.setVisibility(android.view.View.VISIBLE); t.setOnClickListener(v -> { stop.run(); close(); if (retry != null) retry.run(); });
+            x.setEnabled(true); x.setOnClickListener(v -> { stop.run(); close(); });
+        }
         void step(String what, String more) { bar.setIndeterminate(true); label.setText(what); detail.setText(more); }
         /** Leaves the window open with the outcome. */
         void end(String title, String text, Runnable again) {
@@ -186,7 +231,10 @@ final class Updater {
 
     public static class Result extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
-            int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE), id = i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1);
+            WatchService.log("Android's answer for install " + id + ": " + st + " " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+            if (id != session && session != -1) return;      // about an earlier try
+            if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) asked = true; else session = -1;
             if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (ask != null) c.startActivity(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
