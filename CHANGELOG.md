@@ -1,3 +1,8 @@
+## 0.13 (code 13)
+- My own layout (new, still being tested): drag the time, date, steps and battery to any place on your picture, also on moving ones
+- Three sizes for the time, and every part can be switched off
+- Opens more faces made for this watch: with clock hands, steps and battery
+
 ## 0.12 (code 12)
 - Opens complete faces made for this watch (.bin files downloaded for it), with their own clock and smooth animation
 - They are checked from start to end, shown moving in the preview, and sent to the watch unchanged

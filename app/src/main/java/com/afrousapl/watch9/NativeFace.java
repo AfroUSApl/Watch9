@@ -7,8 +7,12 @@ package com.afrousapl.watch9;
  * Layout: magic and date, at 0x20 {check u16, elements size u32, table size u32}, at 0x40 the length without the last four bytes ("BCBC").
  * At 0x100 the elements, 16 bytes: {kind, first picture, x u16, y u16, width u16, 0 u32, what it shows, number of pictures, speed, 0}.
  * Then the picture table, 12 bytes: {width u16, height u16, offset u32, packed u32}, then the pictures.
+ * Kinds: 0 picture, 1 time or date (1 clock, 2 hour, 3 minute, 7 month/day, 9 day), 2 live number (0 steps, 9 battery), 3 weekday,
+ * 4 moving, 5/6/7 hour, minute and second hand, 8 small preview, 10 area to tap (opens something on the watch, has no picture).
  * Plain pictures are RGB565, high byte first. Packed ones have the end of every row (3 bytes, high byte first), then runs
- * {0 n: n colours, 1 n: one colour n times, 2 n: one colour with n opacities, 3 n: skip n}. No Android code here.
+ * {0 n: n colours, 1 n: one colour n times, 2 n: one colour with n transparencies in percent, 3 n: skip n}. Packing 4 has a table of
+ * {start 21 bits, length 11 bits} per row, then {n: n pixels, 128 + n: one pixel n times}; 3 is the same with opacity before each colour;
+ * 8 is not packed, with opacity, rows filled up to 4 bytes. No Android code here.
  */
 final class NativeFace {
     static String why = "";
@@ -41,7 +45,8 @@ final class NativeFace {
         int moves = 1;
         for (int i = 0; i < n; i++) {
             int o = 0x100 + 16 * i, first = b[o + 1] & 255, count = b[o + 13] & 255;
-            check(first < pictures, "part " + i);
+            if (b[o] == 10) continue;
+            check(first < pictures && (b[o] & 255) <= 10, "part " + i);
             if (b[o] == 4) { check(first + count <= pictures, "part " + i); moves = Math.max(moves, Math.min(30, count)); }
         }
         frames = new int[moves][];
@@ -53,22 +58,68 @@ final class NativeFace {
                 if (kind == 0) draw(to, p, x, y);
                 else if (kind == 4 && count > 0) draw(to, p + k % count, x, y);
                 else if (kind == 3) draw(to, p + (count == 7 || count == 14 ? 3 : 0), x, y);
-                else if (kind == 1 && w(p) > 0) {
-                    int places = Math.max(1, all / w(p));
-                    String s = what == 1 ? "10:09" : what == 9 ? "23" : "123456".substring(0, Math.min(6, places));
-                    for (char c : s.toCharArray()) { int q = c == ':' ? p + 12 : p + c - '0'; if (q < pictures) { draw(to, q, x, y); x += w(q); } }
+                else if (kind == 5) turned(to, p, 10.15 / 12);
+                else if (kind == 6) turned(to, p, 9 / 60.0);
+                else if (kind == 7) turned(to, p, 35 / 60.0);
+                else if ((kind == 1 || kind == 2) && w(p) > 0) {
+                    String s = kind == 2 ? (what == 0 ? "6825" : what == 9 ? "80%" : "72") : what == 1 ? "10:09" : what == 2 ? "10" : what == 3 ? "09" : what == 7 ? "12/23" : "23";
+                    int wide = 0;
+                    for (char c : s.toCharArray()) if (slot(p, c) < pictures) wide += w(slot(p, c));
+                    if (b[o + 10] == 1) x += Math.max(0, all - wide) / 2;
+                    int gap = b[o + 11] == 2 && s.length() > 1 ? Math.max(0, all - wide) / s.length() : 0;
+                    x += gap / 2;
+                    for (char c : s.toCharArray()) { int q = slot(p, c); if (q < pictures) { draw(to, q, x, y); x += w(q) + gap; } }
                 }
             }
         }
     }
+    private static int slot(int p, char c) { return c == ':' ? p + 12 : c == '/' ? p + 13 : c == '%' ? p + 14 : p + c - '0'; }
+    /** Sketches a hand, turned around the middle of the screen. */
+    private void turned(int[] to, int p, double part) {
+        int w = w(p), h = h(p);
+        if (w == 0) return;
+        int[] own = new int[w * h];
+        int oldW = width, oldH = height;
+        width = w; height = h; draw(own, p, 0, 0); width = oldW; height = oldH;
+        double a = part * 2 * Math.PI, cx = width / 2.0, cy = height / 2.0;
+        int up = (int) Math.round(height / 2.0 - handTop(p));
+        for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
+            double dx = x + .5 - cx, dy = y + .5 - cy, u = dx * Math.cos(a) + dy * Math.sin(a) + w / 2.0, v = -dx * Math.sin(a) + dy * Math.cos(a) + up;
+            if (u < 0 || v < 0 || u >= w || v >= h) continue;
+            int c = own[(int) v * w + (int) u];
+            if ((c & 0xFFFFFF) != 0) to[y * width + x] = c;
+        }
+    }
+    /** The hands are stored pointing up, already in place. */
+    private int handTop(int p) { int n = (table - 0x100) / 16; for (int i = 0; i < n; i++) { int o = 0x100 + 16 * i; if (b[o] >= 5 && b[o] <= 7 && (b[o + 1] & 255) == p) return Proto.u16(b, o + 4); } return 0; }
     private int w(int p) { return Proto.u16(b, table + 12 * p); }
     private int h(int p) { return Proto.u16(b, table + 12 * p + 2); }
     /** Draws a picture and checks all of it on the way. */
     private void draw(int[] to, int p, int x0, int y0) {
         int w = w(p), h = h(p), at = data + (int) Proto.u32(b, table + 12 * p + 4);
         long packed = Proto.u32(b, table + 12 * p + 8);
-        check(at >= data && packed <= 1, "picture " + p);
+        check(at >= data && (packed <= 1 || packed == 3 || packed == 4 || packed == 8), "picture " + p + " packing " + packed);
         if (packed == 0) { for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) put(to, x0 + x, y0 + y, big(at + 2 * (y * w + x)), 255); return; }
+        if (packed == 8) {
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int o = at + y * ((3 * w + 3) / 4 * 4) + 3 * x; put(to, x0 + x, y0 + y, big(o + 1), b[o] & 255); }
+            return;
+        }
+        if (packed > 1) {
+            int size = packed == 3 ? 3 : 2;
+            for (int y = 0; y < h; y++) {
+                long row = Proto.u32(b, at + 4 * y);
+                int from = at + (int) (row & 0x1FFFFF), end = from + (int) (row >> 21), x = 0;
+                check(end <= b.length - 4, "picture " + p + " row " + y);
+                while (from < end) {
+                    int c = b[from++] & 255, n = c & 127;
+                    check(n > 0 && x + n <= w, "picture " + p + " row " + y);
+                    for (int i = 0; i < n; i++) { put(to, x0 + x++, y0 + y, big(from + size - 2), size == 3 ? b[from] & 255 : 255); if (c < 128) from += size; }
+                    if (c >= 128) from += size;
+                }
+                check(from == end && x == w, "picture " + p + " row " + y);
+            }
+            return;
+        }
         int rows = at + 3 * h, from = rows;
         for (int y = 0; y < h; y++) {
             int end = rows + ((b[at + 3 * y] & 255) << 16 | big(at + 3 * y + 1)), x = 0;
@@ -78,7 +129,7 @@ final class NativeFace {
                 check(kind <= 3 && x + n <= w, "picture " + p + " row " + y);
                 if (kind == 3) x += n;
                 else if (kind == 0) for (int i = 0; i < n; i++, from += 2) put(to, x0 + x++, y0 + y, big(from), 255);
-                else { int c = big(from); from += 2; for (int i = 0; i < n; i++) put(to, x0 + x++, y0 + y, c, kind == 2 ? b[from++] & 255 : 255); }
+                else { int c = big(from); from += 2; for (int i = 0; i < n; i++) put(to, x0 + x++, y0 + y, c, kind == 2 ? Math.max(0, 100 - (b[from++] & 255)) * 255 / 100 : 255); }
             }
             check(from == end && x == w, "picture " + p + " row " + y);
         }

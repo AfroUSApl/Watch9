@@ -41,6 +41,20 @@ public class ProtoTest {
         for (int i = 0; i < 877; i++) for (Proto.Frame x : r.add(Proto.facePacket(f, i))) { assertEquals(n++, Proto.u16(x.data, 0)); o.write(x.data, 2, x.data.length - 2); }
         assertTrue(java.util.Arrays.equals(f, o.toByteArray()));
     }
+    /** A face built by the app is read back exactly. */
+    @Test public void ownFace() {
+        int w = 240, h = 294;
+        int[][] f = new int[3][w * h];
+        for (int k = 0; k < 3; k++) for (int i = 0; i < w * h; i++) f[k][i] = 0xFF000000 | (i % w > 200 + k * 10 ? 0xF80000 : (i / w % 32) << 3);
+        NativeMaker.Glyph[] d = new NativeMaker.Glyph[10];
+        for (int i = 0; i < 10; i++) { d[i] = new NativeMaker.Glyph(14, 20, new byte[280]); java.util.Arrays.fill(d[i].a, (byte) 255); }
+        byte[] b = new NativeMaker(w, h, 0xFFFFFFFF).pictures(f, 20).number(NativeMaker.STEPS, 100, 200, 70, true, d, null, null).build(new int[160 * 196], 160, 196);
+        NativeFace n = NativeFace.read(b);
+        assertEquals(3, n.frames.length); assertEquals(w, n.width); assertEquals(h, n.height);
+        for (int k = 0; k < 3; k++) for (int i = 0; i < w * 190; i++) assertEquals(NativeMaker.rgb565(f[k][i]), NativeMaker.rgb565(n.frames[k][i]));
+        assertEquals(0xFFFFFFFF, n.frames[0][210 * w + 130]);
+        assertTrue(NativeFace.read(java.util.Arrays.copyOf(b, b.length - 1)) == null);
+    }
     @Test public void movingFace() {
         int[] a = new int[240 * 294], b = new int[240 * 294], small = new int[160 * 189];
         b[0] = 0xFFFFFFFF;
