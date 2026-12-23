@@ -16,5 +16,5 @@ for k in gif mp4; do adb push .github/test.$k /data/local/tmp/t.$k; adb shell ch
 for k in gif mp4; do open --ei tab 3 --es clip file:///data/data/$P/files/t.$k; sleep 5; snap $k; sleep 1; snap $k-2; done
 tap "Length: 1.0 s. Tap to change"; sleep 3; snap mp4-long
 adb logcat -d -b crash > shots/crash.txt
-adb shell run-as $P sh -c "cat files/*.txt files/*.log" | tail -30 > shots/applog.txt
+timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -30 > shots/applog.txt
 adb logcat -d | grep -iE "PackageInstaller|watch9" | tail -60 > shots/log.txt
