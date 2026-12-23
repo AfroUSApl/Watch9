@@ -45,7 +45,7 @@ public class LogActivity extends Activity {
         });
         root.addView(e, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout r = new LinearLayout(this);
-        add(r, "Copy", v -> { getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Watch9 log", report())); toast("Log copied"); });
+        add(r, "Copy", v -> { getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Watch9 log", report())); toast("Log copied"); });
         add(r, "Share", v -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report()), "Share log")));
         add(r, "Save", v -> {
             try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(Intent.EXTRA_TITLE, "watch9_log.txt"), 1); }
