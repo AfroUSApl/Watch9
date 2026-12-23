@@ -23,7 +23,7 @@ public class FaceActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setTitle("Photo watch face");
+        setTitle("Photo watch face"); Ui.bars(this);
         boolean dark = Ui.dark(this);
         int ink = dark ? 0xFFE8EDEA : 0xFF1C2320;
         if (WatchService.screen != null) { int[] s = WatchService.screen; w = s[0]; h = s[1]; sw = s[2]; sh = s[3]; }

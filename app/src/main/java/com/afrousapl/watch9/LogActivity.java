@@ -23,7 +23,7 @@ public class LogActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setTitle("Log");
+        setTitle("Log"); Ui.bars(this);
         dark = Ui.dark(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);

@@ -26,5 +26,10 @@ final class Ui {
         b.setStateListAnimator(null); b.setMinHeight(dp(c, 48)); b.setMinimumHeight(dp(c, 48)); b.setPadding(dp(c, 8), dp(c, 6), dp(c, 8), dp(c, 6)); b.setOnClickListener(a);
         return b;
     }
+    static void bars(android.app.Activity a) {
+        if (dark(a)) return;
+        a.getWindow().setNavigationBarColor(0xFFF4F5F3);
+        a.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+    }
     private Ui() {}
 }
