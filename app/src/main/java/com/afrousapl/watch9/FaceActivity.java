@@ -21,6 +21,7 @@ public class FaceActivity extends Activity {
     private int frameNo;
     private Bitmap[] moving = {};      // every picture of a moving face, at most five
     private CheckBox move;
+    private java.io.File whole;        // a complete face made for this watch: sent as it is, nothing to adjust
     private Clip clip;                 // the GIF or video the pictures come from
     private int clipLength, grabbing;
     private LinearLayout part;
@@ -29,7 +30,7 @@ public class FaceActivity extends Activity {
     private Button longer;
     private static final int[] LENGTHS = {500, 1000, 2000, 5000, 10000};
     private final Runnable play = new Runnable() { @Override public void run() {
-        if (move == null || !move.isChecked() || moving.length < 2) return;
+        if (moving.length < 2 || whole == null && !move.isChecked()) return;
         show(frameNo + 1); preview.postDelayed(this, 200);
     } };
     private TextView state;
@@ -111,6 +112,15 @@ public class FaceActivity extends Activity {
             Bitmap m = BitmapFactory.decodeFile(face);
             java.io.File file = new java.io.File(face);
             int count = Faces.frames(file);
+            if (m != null && Faces.original(file).exists()) {
+                whole = Faces.original(file);
+                for (int i = 0; i < root.getChildCount(); i++) { View v = root.getChildAt(i); if (v != preview && v != state && v != bar && v != send) v.setVisibility(View.GONE); }
+                moving = new Bitmap[count];
+                for (int k = 0; k < count; k++) { moving[k] = BitmapFactory.decodeFile(Faces.frame(file, k).getPath()); if (moving[k] == null) moving[k] = m; }
+                state.setText("A complete face made for this watch. The time here is only an example.");
+                preview.post(() -> { preview.load(m); preview.post(play); });
+                return;
+            }
             if (m != null && count > 1) {
                 int n = Math.min(count, Proto.MAX_MOVING);
                 Bitmap[] all = new Bitmap[n];
@@ -158,7 +168,7 @@ public class FaceActivity extends Activity {
     private void noClip() { grabbing++; if (clip != null) { Clip c = clip; clip = null; new Thread(() -> { synchronized (c) { c.close(); } }).start(); } part.setVisibility(View.GONE); }
     private String frameText() { return "Moving face: picture " + (frameNo + 1) + " of " + moving.length + ". Tap for the next"; }
     private void show(int n) {
-        if (preview.photo == null) return;
+        if (preview.photo == null || moving.length == 0) return;
         frameNo = n % moving.length;
         preview.photo = preview.flipped ? preview.mirror(moving[frameNo]) : moving[frameNo]; preview.invalidate();
         nextFrame.setText(frameText());
@@ -173,6 +183,15 @@ public class FaceActivity extends Activity {
     private void ask() {
         if (preview.photo == null) { toast("Choose a picture first"); return; }
         if (!WatchService.ready) { toast("Connect the watch first"); return; }
+        if (whole != null) {
+            if (preview.photo.getWidth() != w || preview.photo.getHeight() != h) { new AlertDialog.Builder(this).setMessage("This face is " + preview.photo.getWidth() + " x " + preview.photo.getHeight() + ", but this watch needs " + w + " x " + h + ". It was not sent.").setPositiveButton("OK", null).show(); return; }
+            new AlertDialog.Builder(this).setTitle("Send this face?").setMessage("This is a complete face made for this watch (" + whole.length() / 1024 + " KB). Keep the watch next to the phone and leave both alone until it is done.")
+                    .setPositiveButton("Send", (d, i) -> {
+                        try { byte[] f = java.nio.file.Files.readAllBytes(whole.toPath()); if (NativeFace.read(f) == null) toast("The file is damaged"); else WatchService.sendFace(f); }
+                        catch (java.io.IOException e) { WatchService.log("! Could not read the face: " + e); toast("Could not read the file"); }
+                    }).setNegativeButton("Cancel", null).show();
+            return;
+        }
         boolean all = move.isChecked() && moving.length > 1;
         new AlertDialog.Builder(this).setTitle(all ? "Send this moving face?" : "Send this face?").setMessage((all ? "It is " + moving.length + " pictures, so it takes about " + moving.length + " times as long as a normal face. "
                 : "It takes about a minute. ") + "Keep the watch next to the phone and leave both alone until it is done. It replaces the watch's current photo face.")
@@ -242,7 +261,7 @@ public class FaceActivity extends Activity {
         void flip() { x = getWidth() - x - photo.getWidth() * scale; photo = mirror(photo); flipped = !flipped; fit(); }
         private void fit() { x = Math.min(0, Math.max(getWidth() - photo.getWidth() * scale, x)); y = Math.min(0, Math.max(getHeight() - photo.getHeight() * scale, y)); invalidate(); }
         @Override public boolean onTouchEvent(MotionEvent e) {
-            if (photo == null) return false;
+            if (photo == null || whole != null) return false;
             getParent().requestDisallowInterceptTouchEvent(true);
             pinch.onTouchEvent(e);
             if (e.getActionMasked() == MotionEvent.ACTION_MOVE && e.getPointerCount() == 1 && !pinch.isInProgress()) { x += e.getX() - lx; y += e.getY() - ly; fit(); }
@@ -253,7 +272,7 @@ public class FaceActivity extends Activity {
         void paintFace(Canvas c, boolean clock) {
             c.drawColor(0xFF000000);
             if (photo != null) { Matrix m = new Matrix(); m.setScale(scale, scale); m.postTranslate(x, y); c.drawBitmap(photo, m, p); }
-            if (!clock || place == 2) return;
+            if (!clock || place == 2 || whole != null) return;
             // Both places are measured from photos of the real watch.
             float W = getWidth(), H = getHeight(), left = W * (place == 1 ? .105f : .45f), base = H * (place == 1 ? .915f : .32f), day = H * (place == 1 ? .71f : .145f);
             p.setColor(color); p.setTextAlign(Paint.Align.LEFT); p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));

@@ -21,8 +21,10 @@ final class Faces {
     static File thumb(File f) { return new File(f.getParentFile(), name(f) + ".thumb"); }
     /** Other pictures of a moving face, saved next to the first one. */
     static File frame(File f, int n) { return n == 0 ? f : new File(f.getParentFile(), name(f) + "." + n + ".frame"); }
+    /** The untouched file of a complete face made for this watch, if this is one. */
+    static File original(File f) { return new File(f.getParentFile(), name(f) + ".bcs"); }
     static int frames(File f) { int n = 1; while (frame(f, n).exists()) n++; return n; }
-    static void delete(File f) { for (int i = frames(f) - 1; i > 0; i--) frame(f, i).delete(); thumb(f).delete(); f.delete(); }
+    static void delete(File f) { for (int i = frames(f) - 1; i > 0; i--) frame(f, i).delete(); thumb(f).delete(); original(f).delete(); f.delete(); }
 
     static File save(Context c, String name, Bitmap picture, Bitmap thumb) throws IOException {
         String n = name.replaceAll("(?i)\\.bin$", "").replaceAll("[^\\p{L}\\p{N} ._-]", "_").trim();
@@ -68,6 +70,16 @@ final class Faces {
         } catch (Exception e) { WatchService.log("! Could not read " + name + ": " + e); return name + ": could not be read."; }
     }
     static String add(Context c, String name, byte[] data) throws IOException {
+        if (NativeFace.looksLike(data)) {
+            NativeFace n = NativeFace.read(data);
+            if (n == null) { WatchService.log("! Watch's own face not understood: " + name + ", " + data.length + " bytes, reason: " + NativeFace.why); return name + ": this face is damaged or of a newer kind, so it was not added."; }
+            Bitmap[] p = new Bitmap[n.frames.length];
+            for (int i = 0; i < p.length; i++) p[i] = Bitmap.createBitmap(n.frames[i], n.width, n.height, Bitmap.Config.ARGB_8888);
+            File saved = save(c, name, p);
+            try (OutputStream o = new FileOutputStream(original(saved))) { o.write(data); } catch (IOException e) { delete(saved); throw e; }
+            WatchService.log("Watch's own face added: " + name + ", " + n.width + " x " + n.height + ", pictures: " + p.length);
+            return null;
+        }
         FaceFile f = FaceFile.read(data);
         if (f == null) {
             WatchService.log("! Face file not recognised: " + name + ", " + data.length + " bytes, reason: " + FaceFile.why + ", starts " + Proto.hex(Arrays.copyOf(data, Math.min(48, data.length))));

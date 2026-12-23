@@ -1,3 +1,7 @@
+## 0.12 (code 12)
+- Opens complete faces made for this watch (.bin files downloaded for it), with their own clock and smooth animation
+- They are checked from start to end, shown moving in the preview, and sent to the watch unchanged
+
 ## 0.11 (code 11)
 - Make a moving face from your own GIF or video: choose which part to use, the watch gets 5 pictures of it
 - Six ready-made moving faces: Snowy cottage, Christmas tree, Hearts, Fireworks, Under the sea and Butterfly

@@ -78,6 +78,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         boolean demo = (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 && getIntent().hasExtra("demo");
         if (demo && getIntent().hasExtra("clip")) startActivity(new Intent(this, FaceActivity.class).putExtra("clip", getIntent().getStringExtra("clip")));
+        if (demo && getIntent().hasExtra("bin")) try { WatchService.log("Test: " + Faces.add(this, "Own face", java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(getIntent().getStringExtra("bin"))))); } catch (java.io.IOException e) { WatchService.log("! " + e); }
         if (demo) { Demo.fill(this); week = getIntent().getBooleanExtra("week", false); }
         if (b == null) Updater.whatsNew(this);
         if (demo && getIntent().hasExtra("update")) { Updater.pretendOld = true; WatchService.ui.postDelayed(() -> Updater.check(this, false), 300); }
@@ -170,7 +171,7 @@ public class MainActivity extends Activity {
     }
     private void faces() {
         LinearLayout c = section("Add a face");
-        text(c, "Use a photo, a GIF or a short video, or open Wearfit .bin faces. The watch draws its own clock on top.", 15, mute);
+        text(c, "Use a photo, a GIF or a short video, or open .bin faces (Wearfit, or ones made for this watch). The watch draws its own clock on top.", 15, mute);
         LinearLayout r = row(c);
         button(r, "Add .bin file", v -> {
             try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 5); }
