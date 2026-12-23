@@ -14,7 +14,9 @@ adb shell settings put global sysui_demo_allowed 1; D="adb shell am broadcast -a
 down() { adb shell input swipe 500 1800 500 600 300; sleep 1; }; up() { for q in 1 2 3; do adb shell input swipe 500 1000 500 1900 150; done; sleep 1; }
 open --ei tab 2; snap r0; down; snap r1; up; tap "Reminders"; sleep 2; snap r2; down; snap r3
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3; snap r4; adb shell settings put system user_rotation 0; sleep 3; snap r5
-adb shell input keyevent 4; sleep 1; snap r6; tap "Reminders"; sleep 1; tap "Home"; sleep 1; snap r7
+adb shell input keyevent 4; sleep 1; snap r6; tap "Reminders"; sleep 2; adb shell input tap 146 2190; sleep 1; snap r7
+adb shell input tap 540 2190; sleep 1; snap r9; tap "Reminders"; sleep 2; adb shell input tap 540 2190; sleep 1; snap r10; tap "Reminders"; sleep 2; adb shell input tap 70 200; sleep 1; snap r11
+tap "Reminders"; sleep 2; adb shell input tap 930 2190; sleep 1; snap r12
 adb shell cmd uimode night yes; sleep 2; open --ei tab 5; snap r8; adb shell cmd uimode night no
 timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -90 > shots/applog.txt
 adb logcat -d -b crash > shots/crash.txt
