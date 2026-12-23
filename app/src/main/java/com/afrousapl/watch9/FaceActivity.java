@@ -19,6 +19,12 @@ public class FaceActivity extends Activity {
     private boolean saved;
     private Button nextFrame;
     private int frameNo;
+    private Bitmap[] moving = {};      // every picture of a moving face, at most five
+    private CheckBox move;
+    private final Runnable play = new Runnable() { @Override public void run() {
+        if (move == null || !move.isChecked() || moving.length < 2) return;
+        show(frameNo + 1); preview.postDelayed(this, 200);
+    } };
     private TextView state;
     private ProgressBar bar;
     private Button send, choose;
@@ -49,6 +55,9 @@ public class FaceActivity extends Activity {
         Button frame = Ui.button(this, "", false, null);
         LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, dp(52)); fp.topMargin = dp(8); root.addView(frame, fp); frame.setVisibility(View.GONE);
         nextFrame = frame;
+        move = new CheckBox(this); move.setText("Moving on the watch"); move.setTextColor(ink); move.setTextSize(16); move.setVisibility(View.GONE);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, dp(48)); cp.topMargin = dp(4); root.addView(move, cp);
+        move.setOnCheckedChangeListener((v, on) -> { nextFrame.setVisibility(on ? View.GONE : View.VISIBLE); preview.removeCallbacks(play); if (on) preview.post(play); });
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, dp(52)); mp.topMargin = dp(8);
         root.addView(Ui.button(this, "Flip picture left to right", false, v -> { if (preview.photo == null) toast("Choose a photo first"); else preview.flip(); }), mp);
         TextView t = new TextView(this); t.setText("Clock position"); t.setTextColor(ink); t.setPadding(0, dp(12), 0, 0); root.addView(t, new LinearLayout.LayoutParams(-1, -2));
@@ -79,18 +88,28 @@ public class FaceActivity extends Activity {
             java.io.File file = new java.io.File(face);
             int count = Faces.frames(file);
             if (m != null && count > 1) {
-                nextFrame.setVisibility(View.VISIBLE); nextFrame.setText("Moving face: picture 1 of " + count + ". Tap for the next");
-                nextFrame.setOnClickListener(v -> {
-                    frameNo = (frameNo + 1) % count;
-                    Bitmap n = BitmapFactory.decodeFile(Faces.frame(file, frameNo).getPath());
-                    if (n != null) preview.load(preview.flipped ? preview.mirror(n) : n);
-                    nextFrame.setText("Moving face: picture " + (frameNo + 1) + " of " + count + ". Tap for the next");
-                });
+                int n = Math.min(count, Proto.MAX_MOVING);
+                Bitmap[] all = new Bitmap[n];
+                boolean ok = true;
+                for (int k = 0; k < n; k++) { all[k] = BitmapFactory.decodeFile(Faces.frame(file, k * count / n).getPath()); ok &= all[k] != null && all[k].getWidth() == m.getWidth() && all[k].getHeight() == m.getHeight(); }
+                if (ok) {
+                    moving = all;
+                    nextFrame.setVisibility(View.VISIBLE); nextFrame.setText(frameText());
+                    nextFrame.setOnClickListener(v -> show(frameNo + 1));
+                    if ("Yes".equals(WatchService.features.get("Video watch face"))) { move.setVisibility(View.VISIBLE); preview.post(() -> move.setChecked(true)); }
+                }
             }
             if (m != null) { saved = true; preview.post(() -> { preview.load(m); state.setText("Drag to move, pinch to zoom. The watch draws its own clock on this picture."); }); }
         }
     }
-    @Override protected void onDestroy() { super.onDestroy(); WatchService.faceListener = null; }
+    private String frameText() { return "Moving face: picture " + (frameNo + 1) + " of " + moving.length + ". Tap for the next"; }
+    private void show(int n) {
+        if (preview.photo == null) return;
+        frameNo = n % moving.length;
+        preview.photo = preview.flipped ? preview.mirror(moving[frameNo]) : moving[frameNo]; preview.invalidate();
+        nextFrame.setText(frameText());
+    }
+    @Override protected void onDestroy() { super.onDestroy(); preview.removeCallbacks(play); WatchService.faceListener = null; }
     private void paint() {
         for (int i = 0; i < swatches.getChildCount(); i++) {
             View s = swatches.getChildAt(i); int c = (int) s.getTag();
@@ -100,11 +119,18 @@ public class FaceActivity extends Activity {
     private void ask() {
         if (preview.photo == null) { toast("Choose a photo first"); return; }
         if (!WatchService.ready) { toast("Connect the watch first"); return; }
-        new AlertDialog.Builder(this).setTitle("Send this face?").setMessage("This is new and has not been tried on many watches. Keep the watch next to the phone and don't use either for about a minute. It replaces the watch's current photo face.")
+        boolean all = move.isChecked() && moving.length > 1;
+        new AlertDialog.Builder(this).setTitle(all ? "Send this moving face?" : "Send this face?").setMessage((all ? "It is " + moving.length + " pictures, so it takes about " + moving.length + " times as long as a normal face. Moving faces are new and not tried on a real watch yet. "
+                : "It takes about a minute. ") + "Keep the watch next to the phone and leave both alone until it is done. It replaces the watch's current photo face.")
                 .setPositiveButton("Send", (d, i) -> {
-                    int[] big = pixels(w, h, false), small = pixels(sw, sh, true);
+                    preview.removeCallbacks(play);
+                    int[][] many = new int[all ? moving.length : 1][];
+                    for (int k = 0; k < many.length; k++) { if (all) show(k); many[k] = pixels(w, h, false); }
+                    if (all) show(0);
+                    int[] big = many[0], small = pixels(sw, sh, true);
                     if (!saved) try { Faces.save(this, "Photo", Bitmap.createBitmap(big, w, h, Bitmap.Config.ARGB_8888), null); saved = true; } catch (Exception e) { WatchService.log("! Could not keep the face: " + e); }
-                    WatchService.sendFace(Proto.photoFace(place, color, w, h, sw, sh, big, small));
+                    WatchService.sendFace(Proto.photoFace(place, color, w, h, sw, sh, many, small));
+                    if (all) preview.post(play);
                 }).setNegativeButton("Cancel", null).show();
     }
     private int[] pixels(int pw, int ph, boolean clock) {
@@ -122,7 +148,7 @@ public class FaceActivity extends Activity {
                 d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int m = Math.min(inf.getSize().getWidth(), inf.getSize().getHeight()) / 900; if (m > 1) d.setTargetSampleSize(m);
             }));
-            saved = false; nextFrame.setVisibility(View.GONE);
+            saved = false; moving = new Bitmap[0]; frameNo = 0; move.setChecked(false); move.setVisibility(View.GONE); nextFrame.setVisibility(View.GONE);
             state.setText("Drag to move, pinch to zoom.");
         } catch (Exception e) { WatchService.log("! Could not open the photo: " + e); toast("Could not open this photo"); }
     }

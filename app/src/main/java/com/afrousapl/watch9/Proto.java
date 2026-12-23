@@ -46,13 +46,17 @@ final class Proto {
         return frame(NOTIFY, 2, p);
     }
     /** Photo face: 16-byte header, the screen picture, the preview picture, one zero. Pixels are RGB565, high byte first. Place: 0 top right, 1 bottom left, 2 no clock (only if the watch says it can). */
-    static byte[] photoFace(int place, int rgb, int w, int h, int sw, int sh, int[] big, int[] small) {
-        if (big.length != w * h || small.length != sw * sh) throw new IllegalArgumentException("picture size");
-        byte[] f = new byte[17 + 2 * (big.length + small.length)];
-        int[] head = {place, 0, 0, rgb >> 16, rgb >> 8, rgb, 0, 0, h, h >> 8, w, w >> 8, sh, sh >> 8, sw, sw >> 8};
+    static byte[] photoFace(int place, int rgb, int w, int h, int sw, int sh, int[] big, int[] small) { return photoFace(place, rgb, w, h, sw, sh, new int[][]{big}, small); }
+    /** Several pictures make a moving face: their number goes in byte 6, and they follow each other before the preview. The original app sends 5. */
+    static final int MAX_MOVING = 5;
+    static byte[] photoFace(int place, int rgb, int w, int h, int sw, int sh, int[][] big, int[] small) {
+        if (big.length < 1 || big.length > MAX_MOVING || small.length != sw * sh) throw new IllegalArgumentException("pictures");
+        for (int[] b : big) if (b.length != w * h) throw new IllegalArgumentException("picture size");
+        byte[] f = new byte[17 + 2 * (big.length * w * h + small.length)];
+        int[] head = {place, 0, 0, rgb >> 16, rgb >> 8, rgb, big.length > 1 ? big.length : 0, 0, h, h >> 8, w, w >> 8, sh, sh >> 8, sw, sw >> 8};
         int o = 0;
         for (int x : head) f[o++] = (byte) x;
-        for (int[] px : new int[][]{big, small}) for (int c : px) {
+        for (int k = 0; k <= big.length; k++) for (int c : k < big.length ? big[k] : small) {
             int v = (c >> 8 & 0xF800) | (c >> 5 & 0x07E0) | (c >> 3 & 0x001F);
             f[o++] = (byte) (v >> 8); f[o++] = (byte) v;
         }

@@ -10,7 +10,7 @@ for m in re.finditer(r'text=\"([^\"]*)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d
     if m[1].lower()=='$1'.lower(): print((int(m[2])+int(m[4]))//2,(int(m[3])+int(m[5]))//2); break
 "); adb shell input tap $1 $2; }
 adb shell cmd uimode night no
-open --ei tab 3; snap faces; adb shell input swipe 500 1700 500 900 300; sleep 1; tap "Meadow"; sleep 3; snap frame
+open --ei tab 3; snap faces; adb shell input swipe 500 1700 500 900 300; sleep 1; tap "Meadow"; sleep 3; snap frame; tap "Moving on the watch"; sleep 1; snap still; tap "Moving on the watch"; sleep 1; tap "Send to watch"; sleep 1; snap ask; tap "Cancel"; sleep 1
 tap "Bottom left"; sleep 1; snap bottom
 tap "Flip picture left to right"; sleep 1; snap flip
 adb logcat -d -b crash > shots/crash.txt

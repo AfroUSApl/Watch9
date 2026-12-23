@@ -1,3 +1,7 @@
+## 0.10 (code 10)
+- Moving faces: animated Wearfit faces can now move on the watch too (new, still being tested). Up to 5 pictures, shown moving in the preview
+- Steadier sending of large faces
+
 ## 0.9 (code 9)
 - Analog Wearfit faces open too. The preview sketches the hands, the watch adds its own digital clock
 - A ":" painted into the background is removed, so it is not left over next to the watch's clock

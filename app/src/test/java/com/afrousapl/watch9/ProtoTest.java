@@ -41,6 +41,13 @@ public class ProtoTest {
         for (int i = 0; i < 877; i++) for (Proto.Frame x : r.add(Proto.facePacket(f, i))) { assertEquals(n++, Proto.u16(x.data, 0)); o.write(x.data, 2, x.data.length - 2); }
         assertTrue(java.util.Arrays.equals(f, o.toByteArray()));
     }
+    @Test public void movingFace() {
+        int[] a = new int[240 * 294], b = new int[240 * 294], small = new int[160 * 189];
+        b[0] = 0xFFFFFFFF;
+        byte[] f = Proto.photoFace(0, 0xFFFFFFFF, 240, 294, 160, 189, new int[][]{a, b}, small);
+        assertEquals(17 + 2 * (2 * a.length + small.length), f.length); assertEquals(2, f[6]);
+        assertEquals(0, f[16]); assertEquals(-1, f[16 + 2 * a.length]); assertEquals(-1, f[17 + 2 * a.length]); assertEquals(0, f[18 + 2 * a.length]);
+    }
     @Test public void faceFile() {
         byte[] b = Demo.face(0x000000, 0xFFFFFF);
         FaceFile f = FaceFile.read(b);
