@@ -1,3 +1,8 @@
+## 0.9 (code 9)
+- Analog Wearfit faces open too. The preview sketches the hands, the watch adds its own digital clock
+- A ":" painted into the background is removed, so it is not left over next to the watch's clock
+- Battery and sleep look right in previews
+
 ## 0.8 (code 8)
 - Opens many more Wearfit faces: with weather, steps, heart rate, battery, month and AM/PM, and faces built from several pieces
 - Previews show those parts with sample values

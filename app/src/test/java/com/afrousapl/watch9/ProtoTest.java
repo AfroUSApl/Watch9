@@ -69,6 +69,9 @@ public class ProtoTest {
         assertEquals(240, f.width); assertEquals(280, f.height); assertEquals(1, f.frames.length);
         assertEquals(0xFF000000, f.frames[0][0]); assertEquals(0xFFFF0000, f.frames[0][30 * 240 + 20]);
         assertEquals(0xFF00FF00, f.frames[0][40 * 240 + 40]); assertEquals(0xFFFF0000, f.frames[0][40 * 240 + 41]);
+        b[44] = 0x1E; b[45] = 12; b[48] = 120; b[50] = 100; b[52] = 10; b[54] = 50;      // an hour hand
+        f = FaceFile.read(b);
+        assertEquals(0xFFFFFFFF, f.preview[100 * 240 + 120]); assertEquals(0xFF000000, f.frames[0][100 * 240 + 120]);
         b[4] = 0x22; b[24] = 0x22; assertTrue(FaceFile.read(b) == null);
     }
     @Test public void sleep() {
