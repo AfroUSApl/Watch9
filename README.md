@@ -45,6 +45,8 @@ Readings from this watch are estimates, not medical measurements. Don't rely on 
 - **`.bin` files.** Faces made for this watch are sent as they are. From Wearfit faces, the app takes the picture or animation and you add the live parts.
 - **Download faces from GitHub.** Shows the [`Faces`](Faces) folder of this page, and 1,000 Wearfit faces from [fbiego's collection](https://github.com/fbiego/watch-face-wearfit), which are read from there and not copied here.
 
+- **Sent faces.** The app keeps every face it sends, with its settings, to send again or edit. The watch itself cannot give a face back.
+
 ### Add a face to this page
 Upload a `.bin` file to the [`Faces`](Faces) folder. The file name becomes the title, and the app draws the picture from the file, so no screenshot is needed. Please add only faces that you made or are allowed to share.
 

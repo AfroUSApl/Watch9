@@ -252,6 +252,37 @@ public class FaceActivity extends Activity {
         } catch (Exception e) { WatchService.log("! Test: " + e); }
     }
 
+    /** Everything that was set here, to open the face again later. */
+    private org.json.JSONObject settings(boolean isMoving) {
+        org.json.JSONObject o = new org.json.JSONObject(), p = new org.json.JSONObject();
+        History.put(o, "own", own()); History.put(o, "analog", hands()); History.put(o, "second", secondBox.isChecked()); History.put(o, "color", color); History.put(o, "handColor", handColor); History.put(o, "secondColor", secondColor);
+        History.put(o, "handStyle", handStyle); History.put(o, "marks", marks); History.put(o, "size", bigness); History.put(o, "speed", speed); History.put(o, "place", place); History.put(o, "moving", isMoving);
+        for (Part q : parts) { org.json.JSONObject x = new org.json.JSONObject(); History.put(x, "on", q.on); History.put(x, "x", (double) q.x); History.put(x, "y", (double) q.y); History.put(p, q.name, x); }
+        History.put(o, "parts", p);
+        return o;
+    }
+    private static int in(org.json.JSONObject o, String k, int most, int other) { int v = o.optInt(k, other); return v < 0 || v > most ? other : v; }
+    /** The settings that the buttons show, read before the buttons are made. */
+    private void early(org.json.JSONObject o) {
+        color = o.optInt("color", color); handColor = o.optInt("handColor", handColor); secondColor = o.optInt("secondColor", secondColor);
+        handStyle = in(o, "handStyle", 2, 0); marks = in(o, "marks", 2, 1); bigness = in(o, "size", 2, 1); speed = in(o, "speed", SPEEDS.length - 1, 1); place = in(o, "place", 2, 0);
+    }
+    private void late(org.json.JSONObject o) {
+        secondBox.setChecked(o.optBoolean("second", true));
+        if (o.optBoolean("analog")) analog.setChecked(true); else if (o.optBoolean("own")) free.setChecked(true);
+        org.json.JSONObject p = o.optJSONObject("parts");
+        if (p != null) for (int i = 0; i < parts.length; i++) {
+            org.json.JSONObject x = p.optJSONObject(parts[i].name);
+            if (x == null) continue;
+            boxes[i].setChecked(x.optBoolean("on")); parts[i].x = (float) x.optDouble("x", parts[i].x); parts[i].y = (float) x.optDouble("y", parts[i].y);
+        }
+        arrange(); preview.invalidate();
+    }
+    private final CheckBox[] boxes = new CheckBox[10];
+    private String title = "Photo";
+    private WatchService.FaceProgress mine;
+    private History.Draft draft(byte[] f, Bitmap look) { return new History.Draft(title, f, look, w, h); }
+
     private java.io.File whole;        // a complete face made for this watch: sent as it is, nothing to adjust
     private Clip clip;                 // the GIF or video the pictures come from
     private int clipLength, grabbing;
@@ -275,6 +306,9 @@ public class FaceActivity extends Activity {
         boolean dark = Ui.dark(this);
         int ink = dark ? 0xFFE8EDEA : 0xFF1C2320;
         if (WatchService.screen != null) { int[] s = WatchService.screen; w = s[0]; h = s[1]; sw = s[2]; sh = s[3]; }
+        History.Item sent = getIntent().hasExtra("sent") ? History.find(this, getIntent().getStringExtra("sent")) : null;
+        org.json.JSONObject was = sent == null ? null : sent.settings();
+        if (was != null) early(was);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL); root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setPadding(dp(16), dp(12), dp(16), dp(24));
@@ -320,7 +354,7 @@ public class FaceActivity extends Activity {
         partList = new LinearLayout(this); partList.setOrientation(LinearLayout.VERTICAL); partList.setVisibility(View.GONE); root.addView(partList, new LinearLayout.LayoutParams(-1, -2));
         for (int i = 0; i < parts.length; i += 2) {
             LinearLayout line = new LinearLayout(this); partList.addView(line, new LinearLayout.LayoutParams(-1, dp(44)));
-            for (int k = i; k < i + 2; k++) { Part q = parts[k]; CheckBox b1 = new CheckBox(this); b1.setText(q.name); b1.setTextColor(ink); b1.setChecked(q.on); if (q == time) timeBox = b1; b1.setOnCheckedChangeListener((v, on) -> { q.on = on; preview.invalidate(); }); line.addView(b1, new LinearLayout.LayoutParams(0, -1, 1)); }
+            for (int k = i; k < i + 2; k++) { Part q = parts[k]; CheckBox b1 = new CheckBox(this); b1.setText(q.name); b1.setTextColor(ink); b1.setChecked(q.on); boxes[k] = b1; if (q == time) timeBox = b1; b1.setOnCheckedChangeListener((v, on) -> { q.on = on; preview.invalidate(); }); line.addView(b1, new LinearLayout.LayoutParams(0, -1, 1)); }
         }
         analog = new CheckBox(this); analog.setText("Analog clock hands"); analog.setTextColor(ink); analog.setTextSize(16); root.addView(analog, root.indexOfChild(partList), new LinearLayout.LayoutParams(-1, dp(48)));
         handBox = new LinearLayout(this); handBox.setOrientation(LinearLayout.VERTICAL); handBox.setVisibility(View.GONE); root.addView(handBox, root.indexOfChild(partList), new LinearLayout.LayoutParams(-1, -2));
@@ -343,14 +377,14 @@ public class FaceActivity extends Activity {
             if (on && !free.isChecked()) free.setChecked(true); else layoutMode();
         });
         String[] names = {"small", "medium", "large"};
-        timeSize = Ui.button(this, "Time size: medium. Tap to change", false, v -> { bigness = (bigness + 1) % 3; arrange(); timeSize.setText("Time size: " + names[bigness] + ". Tap to change"); preview.invalidate(); });
+        timeSize = Ui.button(this, "Time size: " + names[bigness] + ". Tap to change", false, v -> { bigness = (bigness + 1) % 3; arrange(); timeSize.setText("Time size: " + names[bigness] + ". Tap to change"); preview.invalidate(); });
         partList.addView(timeSize, new LinearLayout.LayoutParams(-1, dp(52)));
         speedButton = Ui.button(this, "", false, v -> { speed = (speed + 1) % SPEEDS.length; speedText(); });
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, dp(52)); sp.topMargin = dp(8); partList.addView(speedButton, sp); speedText();
         startLayout();
         RadioGroup g = new RadioGroup(this); g.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < 3; i++) { RadioButton r = new RadioButton(this); r.setText(PLACES[i]); r.setId(100 + i); r.setTextColor(ink); g.addView(r, new RadioGroup.LayoutParams(0, dp(48), 1)); }
-        g.check(100); g.setOnCheckedChangeListener((x, id) -> { place = id - 100; preview.invalidate(); });
+        g.check(100 + place); g.setOnCheckedChangeListener((x, id) -> { place = id - 100; preview.invalidate(); });
         root.addView(g, new LinearLayout.LayoutParams(-1, -2));
         places = g;
         g.getChildAt(2).setVisibility("Yes".equals(WatchService.features.get("Face without clock")) ? View.VISIBLE : View.GONE);
@@ -367,13 +401,24 @@ public class FaceActivity extends Activity {
         send = Ui.button(this, "Send to watch", true, v -> ask());
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(56)); p.topMargin = dp(12); root.addView(send, p);
         setContentView(sv);
-        WatchService.faceListener = (percent, text) -> {
+        WatchService.faceListener = mine = (percent, text) -> {
             state.setText(text); bar.setProgress(Math.max(0, percent)); bar.setVisibility(percent < 0 ? View.INVISIBLE : View.VISIBLE); send.setEnabled(percent < 0 || percent == 100);
         };
         send.setEnabled(!WatchService.sendingFace());
         String face = getIntent().getStringExtra("face"), test = getIntent().getStringExtra("clip");
         if (test != null && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) preview.post(() -> onActivityResult(1, RESULT_OK, new Intent().setData(Uri.parse(test))));
+        if (was != null) {
+            title = sent.name(); saved = true;
+            Bitmap[] all = new Bitmap[Math.min(MOST, sent.pictures())];
+            for (int k = 0; k < all.length; k++) if ((all[k] = BitmapFactory.decodeFile(sent.picture(k).getPath())) == null) { toast("This face could not be opened"); finish(); return; }
+            if (all.length > 1) {
+                moving = all; move.setVisibility(View.VISIBLE); nextFrame.setText(frameText()); nextFrame.setOnClickListener(v -> show(frameNo + 1));
+            }
+            preview.post(() -> { preview.load(all[0]); late(was); if (all.length > 1) move.setChecked(true); state.setText("Opened with the settings it was sent with. Change what you like and send it."); });
+            return;
+        }
         if (face != null) {
+            title = Faces.name(new java.io.File(face));
             Bitmap m = BitmapFactory.decodeFile(face);
             java.io.File file = new java.io.File(face);
             int count = Faces.frames(file);
@@ -438,7 +483,7 @@ public class FaceActivity extends Activity {
         preview.photo = preview.flipped ? preview.mirror(moving[frameNo]) : moving[frameNo]; preview.invalidate();
         nextFrame.setText(frameText());
     }
-    @Override protected void onDestroy() { super.onDestroy(); preview.removeCallbacks(play); noClip(); WatchService.faceListener = null; }
+    @Override protected void onDestroy() { super.onDestroy(); preview.removeCallbacks(play); noClip(); if (WatchService.faceListener == mine) WatchService.faceListener = null; }
     private void paint(LinearLayout row, int color) {
         for (int i = 0; i < row.getChildCount(); i++) {
             View s = row.getChildAt(i); int c = (int) s.getTag();
@@ -454,7 +499,7 @@ public class FaceActivity extends Activity {
             try { NativeFace n = NativeFace.read(java.nio.file.Files.readAllBytes(whole.toPath())); newer = n != null && n.newer; } catch (java.io.IOException ignored) {}
             new AlertDialog.Builder(this).setTitle("Send this face?").setMessage((newer ? "This face is of a newer kind, which this watch may show as coloured noise. " : "") + "This is a complete face made for this watch (" + whole.length() / 1024 + " KB). Keep the watch next to the phone and leave both alone until it is done.")
                     .setPositiveButton("Send", (d, i) -> {
-                        try { byte[] f = java.nio.file.Files.readAllBytes(whole.toPath()); if (NativeFace.read(f) == null) toast("The file is damaged"); else WatchService.sendFace(f); }
+                        try { byte[] f = java.nio.file.Files.readAllBytes(whole.toPath()); if (NativeFace.read(f) == null) toast("The file is damaged"); else WatchService.sendFace(f, draft(f, moving.length > 0 ? moving[0] : preview.photo)); }
                         catch (java.io.IOException e) { WatchService.log("! Could not read the face: " + e); toast("Could not read the file"); }
                     }).setNegativeButton("Cancel", null).show();
             return;
@@ -472,8 +517,13 @@ public class FaceActivity extends Activity {
                     if (!saved) try {
                         Bitmap[] keep = new Bitmap[many.length];
                         for (int k = 0; k < keep.length; k++) keep[k] = Bitmap.createBitmap(many[k], w, h, Bitmap.Config.ARGB_8888);
-                        Faces.save(this, all ? "Moving" : "Photo", keep); saved = true;
+                        title = Faces.name(Faces.save(this, all ? "Moving" : "Photo", keep)); saved = true;
                     } catch (Exception e) { WatchService.log("! Could not keep the face: " + e); }
+                    int[] look = pixels(w, h, true);
+                    Bitmap seen = Bitmap.createBitmap(look, w, h, Bitmap.Config.ARGB_8888);
+                    Bitmap[] base = new Bitmap[many.length];
+                    for (int k = 0; k < base.length; k++) base[k] = Bitmap.createBitmap(many[k], w, h, Bitmap.Config.ARGB_8888);
+                    java.util.function.Function<byte[], History.Draft> pack = f -> { History.Draft x = draft(f, seen); x.pictures = base; History.put(x.info, "settings", settings(all)); return x; };
                     if (own()) {
                         byte[] f = null;
                         try {
@@ -481,11 +531,12 @@ public class FaceActivity extends Activity {
                             NativeFace back = f.length > NativeMaker.MAX_BYTES ? null : NativeFace.read(f);
                             if (back == null) { WatchService.log("! Own face: " + f.length + " bytes, " + NativeFace.why); toast(f.length > NativeMaker.MAX_BYTES ? "This moving picture is too big. Untick Moving on the watch, or use a shorter part." : "The face could not be built, see the log"); f = null; }
                         } catch (RuntimeException e) { WatchService.log("! Own face: " + e); toast("The face could not be built, see the log"); }
-                        if (f != null) { WatchService.sendFace(f); }
+                        if (f != null) { WatchService.sendFace(f, pack.apply(f)); }
                         if (all) preview.post(play);
                         return;
                     }
-                    WatchService.sendFace(Proto.photoFace(place, color, w, h, sw, sh, many, small));
+                    byte[] f = Proto.photoFace(place, color, w, h, sw, sh, many, small);
+                    WatchService.sendFace(f, pack.apply(f));
                     if (all) preview.post(play);
                 }).setNegativeButton("Cancel", null).show();
     }

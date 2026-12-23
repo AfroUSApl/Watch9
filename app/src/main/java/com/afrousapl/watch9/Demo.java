@@ -32,6 +32,21 @@ final class Demo {
         WatchService.prefs(c).edit().putString("town", "Ealing, Greater London, United Kingdom").putLong("weatherAt", System.currentTimeMillis())
                 .putString("weather", "{\"current\":{\"temperature_2m\":8.2,\"weather_code\":61},\"daily\":{\"temperature_2m_min\":[4],\"temperature_2m_max\":[10]}}").apply();
     }
+    /** Saves all sent faces to a file, deletes them, brings them back and compares. */
+    static void backup(Context c) {
+        try {
+            List<History.Item> a = History.all(c);
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            History.backup(c, o);
+            List<byte[]> f = new ArrayList<>(); for (History.Item i : a) f.add(i.face());
+            int again = History.restore(c, new java.io.ByteArrayInputStream(o.toByteArray()));
+            for (History.Item i : a) History.remove(i.dir);
+            int back = History.restore(c, new java.io.ByteArrayInputStream(o.toByteArray()));
+            List<History.Item> b = History.all(c);
+            boolean same = b.size() == a.size(); for (int i = 0; same && i < a.size(); i++) same = Arrays.equals(f.get(i), b.get(i).face()) && b.get(i).info.toString().equals(a.get(i).info.toString()) && b.get(i).pictures() > 0;
+            WatchService.log("Backup test: " + a.size() + " faces, " + o.size() + " bytes, added while there " + again + ", restored " + back + ", same " + same);
+        } catch (Exception e) { WatchService.log("! Backup test: " + e); }
+    }
     /** A small made-up face in the same layout as a real file: a background of 200 colours and one row of digits. */
     static byte[] face(int from, int to) {
         int w = 240, h = 280, at = 44, dw = 30, dh = 400;

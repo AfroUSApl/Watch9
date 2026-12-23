@@ -74,7 +74,12 @@ public class WatchService extends Service {
     /** For private things: the log gets the name only. */
     static void secret(byte[] f, String name) { ui.post(() -> { if (self != null && ready) self.send(f, name, false); else log("Watch is not connected"); }); }
     static boolean sendingFace() { return self != null && self.face != null; }
-    static void sendFace(byte[] f) { ui.post(() -> { if (self != null && ready) self.faceBegin(f); else tell(-1, "The watch is not connected"); }); }
+    static Context pretend;                // screenshot test only: there is no watch, so every face arrives
+    private History.Draft draft;           // kept in the list of sent faces once the watch has it
+    private static void arrived(Context c, History.Draft d) {
+        if (d != null) new Thread(() -> { try { History.keep(c, d); log("Kept in Sent faces: " + d.info.optString("name")); } catch (Exception e) { log("! Could not keep the sent face: " + e); } }).start();
+    }
+    static void sendFace(byte[] f, History.Draft d) { ui.post(() -> { if (pretend != null) { arrived(pretend, d); tell(100, "Done! The new face is on the watch."); } else if (self != null && ready) self.faceBegin(f, d); else tell(-1, "The watch is not connected"); }); }
     private static void tell(int percent, String s) { if (percent < 0 || percent == 100) log((percent < 0 ? "! " : "") + "Watch face: " + s); if (faceListener != null) faceListener.at(percent, s); }
     static void refresh() {
         command(Proto.read(Proto.BATTERY), "read battery");
@@ -261,12 +266,12 @@ public class WatchService extends Service {
         if (++faceNudges > 6) { faceStop(-1, "The watch did not confirm the face. Try again."); return; }
         faceAt = Math.max(0, faceAt - 1); ui.removeCallbacks(this); next();
     } };
-    private void faceBegin(byte[] f) {
+    private void faceBegin(byte[] f, History.Draft d) {
         if (face != null) return;
         if (mtu < 240) { tell(-1, "This phone's Bluetooth packets are too small (" + mtu + ")"); return; }
         String b = info.get("Battery");
         if (b == null || Integer.parseInt(b.replace("%", "")) < 30) { tell(-1, "Charge the watch to at least 30% first"); return; }
-        queue.clear(); face = f; faceAt = -1; faceTries = 0; faceNudges = 0; facePercent = 0; facePaused = false;
+        queue.clear(); draft = d; face = f; faceAt = -1; faceTries = 0; faceNudges = 0; facePercent = 0; facePaused = false;
         tell(0, "Asking the watch…");
         byte[] s = Proto.faceStart(f);
         log("> watch face start, " + Proto.facePackets(f) + " packets  " + Proto.hex(s));
@@ -276,7 +281,8 @@ public class WatchService extends Service {
     private void faceStop(int percent, String s) {
         if (face == null) return;
         boolean started = faceAt >= 0;
-        face = null; facePaused = false;
+        if (percent == 100) arrived(this, draft);
+        draft = null; face = null; facePaused = false;
         ui.removeCallbacks(faceTimeout); ui.removeCallbacks(faceNudge);
         queue.clear();
         if (started && ready) send(Proto.write(Proto.FACE_END, 5), "watch face end", true);

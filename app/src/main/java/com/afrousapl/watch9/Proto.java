@@ -62,6 +62,13 @@ final class Proto {
         }
         return f;
     }
+    /** Checks a photo face made by photoFace. screen: {width, height, preview width, preview height}, or null for any. */
+    static boolean isPhotoFace(byte[] f, int[] screen) {
+        if (f.length < 17 || u8(f, 0) > 2 || u8(f, 6) > MAX_MOVING) return false;
+        int h = u16(f, 8), w = u16(f, 10), sh = u16(f, 12), sw = u16(f, 14);
+        if (w < 100 || h < 100 || w > 600 || h > 600 || sw < 1 || sh < 1 || sw > w || sh > h || screen != null && (w != screen[0] || h != screen[1] || sw != screen[2] || sh != screen[3])) return false;
+        return f.length == 17 + 2 * (Math.max(1, u8(f, 6)) * w * h + sw * sh);
+    }
     static int facePackets(byte[] f) { return (f.length + FACE_CHUNK - 1) / FACE_CHUNK; }
     static byte[] faceStart(byte[] f) {
         int n = f.length, k = facePackets(f);

@@ -83,6 +83,7 @@ public class MainActivity extends Activity {
         if (demo && getIntent().hasExtra("online")) { if (!getIntent().getStringExtra("online").isEmpty()) { OnlineFaces.folder = getIntent().getStringExtra("online"); OnlineFaces.branch = "screens"; } OnlineFaces.start = getIntent().getIntExtra("from", 0); startActivity(new Intent(this, OnlineFaces.class)); }
         if (b == null) Updater.whatsNew(this);
         if (demo && b == null && getIntent().hasExtra("selfupdate")) { Updater.forceQuestion = getIntent().hasExtra("ask"); Updater.test(this, getIntent().getStringExtra("selfupdate")); }
+        if (demo) { WatchService.pretend = getIntent().hasExtra("pretend") ? getApplicationContext() : null; if (getIntent().hasExtra("backuptest")) Demo.backup(this); }
         if (demo && getIntent().hasExtra("camera")) { startActivity(new Intent(this, CameraActivity.class)); WatchService.ui.postDelayed(() -> WatchService.camera(this, 1), 9000); WatchService.ui.postDelayed(() -> WatchService.camera(this, 0), 16000); }
         if (demo && getIntent().hasExtra("update")) { Updater.pretendOld = true; WatchService.ui.postDelayed(() -> Updater.check(this, false), 300); }
         show(b == null ? getIntent().getIntExtra("tab", 0) % 5 : b.getInt("tab"));
@@ -208,6 +209,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> { if (isFinishing() || isDestroyed()) return; draw(); toast(added < 0 ? "Could not add them, see the log" : added == 0 ? "You already have them all" : "Added " + added + " moving faces"); });
             }).start();
         });
+        button(row(c), "Sent faces: send one again", v -> startActivity(new Intent(this, SentFaces.class)));
         faceBox = new LinearLayout(this); faceBox.setOrientation(LinearLayout.VERTICAL);
         page.addView(faceBox, new LinearLayout.LayoutParams(-1, -2));
     }

@@ -96,6 +96,15 @@ public class ProtoTest {
         assertEquals(0xFFFFFFFF, f.preview[100 * 240 + 120]); assertEquals(0xFF000000, f.frames[0][100 * 240 + 120]);
         b[4] = 0x22; b[24] = 0x22; assertTrue(FaceFile.read(b) == null);
     }
+    @Test public void photoFaceCheck() {
+        int[] s = {240, 294, 160, 189};
+        for (int n = 1; n <= 5; n += 2) {
+            byte[] f = Proto.photoFace(1, 0x12FF34, 240, 294, 160, 189, new int[n][240 * 294], new int[160 * 189]);
+            assertTrue(Proto.isPhotoFace(f, s)); assertTrue(Proto.isPhotoFace(f, null));
+            assertTrue(!Proto.isPhotoFace(java.util.Arrays.copyOf(f, f.length - 1), s)); assertTrue(!Proto.isPhotoFace(f, new int[]{240, 280, 160, 189}));
+        }
+        assertTrue(!Proto.isPhotoFace(new byte[500], null));
+    }
     @Test public void handsAndMidnight() {
         int w = 240, h = 294;
         int[][] hand = new int[16][60 * 60];
