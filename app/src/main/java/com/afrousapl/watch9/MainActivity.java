@@ -324,7 +324,7 @@ public class MainActivity extends Activity {
         wristText.setText((wr == null || allDay(wr) ? "All day" : String.format(Locale.UK, "From %02d:%02d to %02d:%02d", wr[2], wr[3], wr[4], wr[5])) + ". Tap to change");
         medOn.setChecked(m[0] == 1);
         StringBuilder mt = new StringBuilder();
-        for (int i = 2; i < 8; i += 2) if (m[i] + m[i + 1] > 0) mt.append(mt.length() == 0 ? "" : ", ").append(String.format(Locale.UK, "%02d:%02d", m[i], m[i + 1]));
+        for (int i = 2; i < 8; i += 2) if (m[i] + m[i + 1] > 0 && (i == 2 || m[i] != m[2] || m[i + 1] != m[3])) mt.append(mt.length() == 0 ? "" : ", ").append(String.format(Locale.UK, "%02d:%02d", m[i], m[i + 1]));
         medText.setText(mt.length() == 0 ? "Up to 3 times a day. Tap to set" : mt + ", " + days(new int[]{0, 3, m[1]}) + ". Tap to change");
         cycleOn.setChecked(cy[0] == 1);
         if (!p.contains("cycleDay")) cycleText.setText("Reminds before the next period. Tap to set");
@@ -486,6 +486,7 @@ public class MainActivity extends Activity {
     private static boolean anyTime(int[] m) { return m[2] + m[3] + m[4] + m[5] + m[6] + m[7] > 0; }
     private void sendMedicine(int[] m) {
         if (offline()) { draw(); return; }
+        Proto.fillMedicine(m);
         WatchService.medicine = m;
         WatchService.command(Proto.medicine(m), "medicine reminder"); WatchService.command(Proto.read(Proto.CONFIG), "read watch settings"); draw();
     }

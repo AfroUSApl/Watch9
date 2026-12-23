@@ -92,6 +92,15 @@ final class Proto {
         return a;
     }
     /** {on, days (bit 0 = Sunday), then three times of hour and minute}. A time that is not used is 0, 0. */
+    /** The watch checks all three times, so an unused one left at 00:00 would ring at midnight. It gets a copy of a used one, which rings only once. Returns true if something changed. */
+    static boolean fillMedicine(int[] m) {
+        int used = 0;
+        for (int i = 6; i >= 2; i -= 2) if (m[i] + m[i + 1] > 0) used = i;
+        if (used == 0) return false;
+        boolean changed = false;
+        for (int i = 2; i < 8; i += 2) if (m[i] + m[i + 1] == 0) { m[i] = m[used]; m[i + 1] = m[used + 1]; changed = true; }
+        return changed;
+    }
     static byte[] medicine(int[] m) { if (m.length != 8) throw new IllegalArgumentException("medicine"); return write(MEDICINE, m); }
     /** {on, days before, days of period, days of cycle, hour, minute} and the first day of the last period, as days since 1970. */
     static byte[] women(int[] w, long firstDay) {

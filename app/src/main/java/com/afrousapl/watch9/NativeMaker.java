@@ -5,13 +5,13 @@ import java.util.*;
 
 /** Builds a complete face in the watch's own format (see NativeFace), laid out like the faces made for this watch. No Android code here.
  * Firmware NJY-N4Q-1.1.7 does not know packing 3 and 4 of the newest faces and shows noise (seen on the real watch), so 0 and 1 are used.
- * Hands use 8, as in the only genuine face with hands that is known. Not yet confirmed on the real watch.
+ * It knows packing 0, 1 and 2 only. It does not turn hands either: it wants 16 pictures of each, from 0 to 90 degrees, and mirrors them for the rest of the dial.
  */
 final class NativeMaker {
     /** What a number shows. The first digit of the code is the kind of element, the rest is the value. */
-    static final int TIME = 0x101, SECONDS = 0x104, DAY = 0x109, STEPS = 0x200, KCAL = 0x201, DISTANCE = 0x202, HEART = 0x203, BATTERY = 0x208;
+    static final int TIME = 0x101, SECONDS = 0x104, DAY = 0x109, STEPS = 0x200, KCAL = 0x201, DISTANCE = 0x202, HEART = 0x203, BATTERY = 0x208, TEMPERATURE = 0x20A;
     static final int LEFT = 0, CENTRE = 1, RIGHT = 2;
-    static final int WEEKDAY = 1, DISTANCE_UNIT = 11;
+    static final int WEEKDAY = 1, DISTANCE_UNIT = 11, WEATHER = 8;
     static final int SERIAL = 60009, MAX_BYTES = 1_090_000;
     /** A small picture of one colour: only its opacity is kept. */
     static final class Glyph { final int w, h; final byte[] a; Glyph(int w, int h, byte[] a) { this.w = w; this.h = h; this.a = a; } }
@@ -36,10 +36,10 @@ final class NativeMaker {
         }
         return this;
     }
-    /** Digits 0 to 9, then the sign for the place it is used in: 11 point, 12 colon. */
-    NativeMaker number(int what, int x, int y, int w, int align, Glyph[] digits, Glyph point, Glyph colon) {
-        element(what >> 8, pics.size(), x, y, w, align, what & 255, 10 + (point == null ? 0 : 1) + (colon == null ? 0 : 1), 0);
-        for (int i = 0; i < 17; i++) { Glyph g = i < 10 ? digits[i] : i == 11 ? point : i == 12 ? colon : null; pics.add(g == null ? new Pic() : glyph(g)); }
+    /** Digits 0 to 9, then the sign for the place it is used in: 10 minus, 11 point, 12 colon. */
+    NativeMaker number(int what, int x, int y, int w, int align, Glyph[] digits, Glyph minus, Glyph point, Glyph colon) {
+        element(what >> 8, pics.size(), x, y, w, align, what & 255, 10 + (point == null ? 0 : 1) + (colon == null ? 0 : 1) + (minus == null ? 0 : 1), 0);
+        for (int i = 0; i < 17; i++) { Glyph g = i < 10 ? digits[i] : i == 10 ? minus : i == 11 ? point : i == 12 ? colon : null; pics.add(g == null ? new Pic() : glyph(g)); }
         return this;
     }
     /** Seven days from Sunday. The watch has two languages, both get the same names. */
@@ -51,14 +51,25 @@ final class NativeMaker {
         return this;
     }
     static final int HOUR_HAND = 5, MINUTE_HAND = 6, SECOND_HAND = 7;
-    /** A hand pointing up, already in its place. The watch turns it around the middle of the screen. Add hands last, so that they are on top. */
-    NativeMaker hand(int kind, int x, int y, int w, int h, int[] argb) {
-        element(kind, pics.size(), x, y, 0, 0, 0, 1, 0);
-        int row = (3 * w + 3) / 4 * 4;
-        Pic p = new Pic(); p.w = w; p.h = h; p.packing = 8; p.data = new byte[row * h];
-        for (int i = 0; i < w * h; i++) { int o = i / w * row + i % w * 3, v = rgb565(argb[i]); p.data[o] = (byte) (argb[i] >>> 24); p.data[o + 1] = (byte) (v >> 8); p.data[o + 2] = (byte) v; }
-        pics.add(p);
+    /** Pictures in full colour with soft edges, all of one size, of which the watch shows one. */
+    NativeMaker choice(int what, int x, int y, int w, int h, int[][] argb) {
+        element(3, pics.size(), x, y, 0, 0, what, argb.length, 0);
+        for (int[] a : argb) pics.add(soft(a, w, h));
         return this;
+    }
+    static final int HAND_PICTURES = 16;
+    /** A hand turned by 0, 6, 12 … 90 degrees, each picture of the same size with its corner at x, y. The watch mirrors them around the middle of the screen. Add hands last, so that they are on top. */
+    NativeMaker hand(int kind, int x, int y, int w, int h, int[][] argb) {
+        if (argb.length != HAND_PICTURES) throw new IllegalArgumentException("hand");
+        element(kind, pics.size(), x, y, 0, 0, 0, HAND_PICTURES, 0);
+        for (int[] a : argb) pics.add(soft(a, w, h));
+        return this;
+    }
+    private static Pic soft(int[] argb, int w, int h) {
+        if (argb.length != w * h) throw new IllegalArgumentException("picture size");
+        int[] v = new int[argb.length];
+        for (int i = 0; i < v.length; i++) v[i] = (argb[i] >>> 24) << 16 | rgb565(argb[i]);
+        return pack(v, w, h);
     }
     byte[] build(int[] preview, int pw, int ph) {
         element(8, pics.size(), 0, 0, 0, 0, 0, 1, 0);
@@ -69,7 +80,6 @@ final class NativeMaker {
         for (int i = 0; i < pics.size(); i++) {
             Pic p = pics.get(i);
             if (p.w == 0) continue;
-            if (p.packing == 8) while (data.size() % 4 != 0) data.write(0);
             le(table, 12 * i, p.w, 2); le(table, 12 * i + 2, p.h, 2); le(table, 12 * i + 4, data.size(), 4); le(table, 12 * i + 8, p.packing, 4);
             data.write(p.data, 0, p.data.length);
         }

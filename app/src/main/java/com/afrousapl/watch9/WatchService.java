@@ -337,7 +337,8 @@ public class WatchService extends Service {
             case Proto.CONFIG:
                 if (n < 118) { log("! Watch settings reply is shorter than expected (" + n + ")"); break; }
                 sit = part(p, 88); drink = part(p, 96); wrist = part(p, 112);
-                if (n > 131) { int[] d = new int[8]; for (int i = 0; i < 8; i++) d[i] = Proto.u8(p, 124 + i); medicine = d[2] > 23 || d[4] > 23 || d[6] > 23 || d[3] > 59 || d[5] > 59 || d[7] > 59 ? null : d; }
+                if (n > 131) { int[] d = new int[8]; for (int i = 0; i < 8; i++) d[i] = Proto.u8(p, 124 + i); medicine = d[2] > 23 || d[4] > 23 || d[6] > 23 || d[3] > 59 || d[5] > 59 || d[7] > 59 ? null : d;
+                    if (medicine != null && medicine[0] == 1 && Proto.fillMedicine(medicine)) command(Proto.medicine(medicine), "medicine reminder without the extra one at 00:00"); }
                 break;
             case Proto.WEATHER_NOW: Weather.update(this, false); break;
             case Proto.FIND_PHONE: if (p[0] == 1) startRing(); else stopRing(); break;

@@ -48,7 +48,7 @@ public class ProtoTest {
         for (int k = 0; k < 3; k++) for (int i = 0; i < w * h; i++) f[k][i] = 0xFF000000 | (i % w > 200 + k * 10 ? 0xF80000 : (i / w % 32) << 3);
         NativeMaker.Glyph[] d = new NativeMaker.Glyph[10];
         for (int i = 0; i < 10; i++) { d[i] = new NativeMaker.Glyph(14, 20, new byte[280]); java.util.Arrays.fill(d[i].a, (byte) 255); }
-        byte[] b = new NativeMaker(w, h, 0xFFFFFFFF).pictures(f, 20).number(NativeMaker.STEPS, 100, 200, 70, NativeMaker.CENTRE, d, null, null).build(new int[160 * 196], 160, 196);
+        byte[] b = new NativeMaker(w, h, 0xFFFFFFFF).pictures(f, 20).number(NativeMaker.STEPS, 100, 200, 70, NativeMaker.CENTRE, d, null, null, null).build(new int[160 * 196], 160, 196);
         NativeFace n = NativeFace.read(b);
         assertTrue(!n.newer);
         assertEquals(3, n.frames.length); assertEquals(w, n.width); assertEquals(h, n.height);
@@ -95,6 +95,17 @@ public class ProtoTest {
         f = FaceFile.read(b);
         assertEquals(0xFFFFFFFF, f.preview[100 * 240 + 120]); assertEquals(0xFF000000, f.frames[0][100 * 240 + 120]);
         b[4] = 0x22; b[24] = 0x22; assertTrue(FaceFile.read(b) == null);
+    }
+    @Test public void handsAndMidnight() {
+        int w = 240, h = 294;
+        int[][] hand = new int[16][60 * 60];
+        for (int[] a : hand) java.util.Arrays.fill(a, 0xFFFF0000);
+        byte[] b = new NativeMaker(w, h, -1).pictures(new int[][]{new int[w * h]}, 6).hand(NativeMaker.MINUTE_HAND, 119, 87, 60, 60, hand).build(new int[160 * 196], 160, 196);
+        NativeFace n = NativeFace.read(b);
+        assertTrue(!n.newer);
+        assertEquals(0xFFFF0000, n.frames[0][100 * w + 150]); assertEquals(0xFF000000, n.frames[0][100 * w + 90]); assertEquals(0xFF000000, n.frames[0][200 * w + 150]);
+        int[] m = {1, 127, 8, 0, 0, 0, 0, 0};
+        assertTrue(Proto.fillMedicine(m)); assertEquals("[1, 127, 8, 0, 8, 0, 8, 0]", java.util.Arrays.toString(m)); assertTrue(!Proto.fillMedicine(m)); assertTrue(!Proto.fillMedicine(new int[8]));
     }
     @Test public void medicineAndCycle() {
         assertEquals("BC 7B 02 08 01 7F 08 00 14 1E 00 00 BA", Proto.hex(Proto.medicine(new int[]{1, 127, 8, 0, 20, 30, 0, 0})));

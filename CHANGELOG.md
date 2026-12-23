@@ -1,3 +1,9 @@
+## 0.22 (code 22)
+- Analog hands rebuilt the way this watch draws them. The hands of 0.18 to 0.21 would not have worked
+- New for My own layout: live weather picture and temperature
+- Fixed: a medicine reminder set once or twice a day also rang at midnight. The app corrects it when the watch connects
+- Fixed: the names of the moving speeds were the wrong way round
+
 ## 0.21 (code 21)
 - About the watch now shows the hardware code, with a Copy button
 

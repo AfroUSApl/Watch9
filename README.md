@@ -40,7 +40,7 @@ Readings from this watch are estimates, not medical measurements. Don't rely on 
 | ![Download faces](docs/download.png) | ![Own layout](docs/layout.png) | ![Analog hands](docs/analog.png) |
 
 - **From a photo, GIF or video.** Drag and pinch to fit it. Faces can move.
-- **My own layout.** Put live time, date, steps, battery, heart rate, calories, distance and seconds anywhere on the picture.
+- **My own layout.** Put live time, date, steps, battery, heart rate, calories, distance, seconds, weather and temperature anywhere on the picture.
 - **Analog hands** in three styles, with your own colours and dial marks.
 - **`.bin` files.** Faces made for this watch are sent as they are. From Wearfit faces, the app takes the picture or animation and you add the live parts.
 - **Download faces from GitHub.** Shows the [`Faces`](Faces) folder of this page, and 1,000 Wearfit faces from [fbiego's collection](https://github.com/fbiego/watch-face-wearfit), which are read from there and not copied here.
@@ -54,7 +54,7 @@ Upload a `.bin` file to the [`Faces`](Faces) folder. The file name becomes the t
 |---|---|
 | Connection and time | Analog hands |
 | Find watch | Medicine and cycle reminders |
-| Test message | Watch camera |
+| Test message | Watch camera, weather on a face |
 | Photo faces, both clock places and clock colours | Raise to wake hours |
 | Moving faces | Seconds, heart rate and calories on a face |
 | Own layout with time, date, steps, distance and battery | Rejecting a real call |

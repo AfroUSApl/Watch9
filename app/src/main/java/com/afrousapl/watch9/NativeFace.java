@@ -65,11 +65,12 @@ final class NativeFace {
                 if (kind == 0) draw(to, p, x, y);
                 else if (kind == 4 && count > 0) draw(to, p + k % count, x, y);
                 else if (kind == 3) draw(to, p + (what == 1 && count >= 7 ? 3 : what == 6 ? Math.max(0, count - 2) : 0), x, y);
-                else if (kind == 5) turned(to, p, 10.15 / 12);
-                else if (kind == 6) turned(to, p, 9 / 60.0);
-                else if (kind == 7) turned(to, p, 35 / 60.0);
+                else if (kind >= 5 && kind <= 7) {
+                    int at = kind == 5 ? 50 : kind == 6 ? 9 : 35;       // ten past ten, in sixtieths of a turn
+                    if (count == 16 && p + 16 <= pictures) mirrored(to, p, x, y, at); else { newer = true; turned(to, p, at / 60.0); }
+                }
                 else if ((kind == 1 || kind == 2) && w(p) > 0) {
-                    String s = kind == 2 ? (what == 0 ? "6825" : what == 1 ? "236" : what == 2 ? "4.36" : what == 8 ? "80" : what == 9 ? "80%" : "72")
+                    String s = kind == 2 ? (what == 0 ? "6825" : what == 1 ? "236" : what == 2 ? "4.36" : what == 10 || what == 11 ? "12" : what == 8 ? "80" : what == 9 ? "80%" : "72")
                             : what == 1 ? "10:09" : what == 2 ? "10" : what == 3 ? "09" : what == 4 ? "52" : what == 5 ? "2026/12/23" : what == 7 ? "12/23" : "23";
                     int gap = b[o + 11] & 255, wide = -gap;
                     for (char c : s.toCharArray()) if (slot(p, c) < pictures) wide += w(slot(p, c)) + gap;
@@ -80,6 +81,15 @@ final class NativeFace {
         }
     }
     private static int slot(int p, char c) { return c == '.' ? p + 11 : c == ':' ? p + 12 : c == '/' ? p + 13 : c == '%' ? p + 14 : p + c - '0'; }
+    /** As firmware 1.1.7 does it: 16 pictures for a quarter of the dial, mirrored for the other three. */
+    private void mirrored(int[] to, int first, int x, int y, int at) {
+        int quarter = at < 16 ? 0 : at < 30 ? 1 : at < 45 ? 2 : 3, p = first + (quarter == 0 ? at : quarter == 2 ? at % 15 : 15 - at % 15), w = w(p), h = h(p);
+        int[] under = new int[width * height];
+        boolean right = quarter < 2, up = quarter == 0 || quarter == 3;
+        for (int b = 0; b < height; b++) for (int a = 0; a < width; a++) { int c = right ? a : width - 2 - a, d = up ? b : height - 1 - b; if (c >= 0) under[d * width + c] = to[b * width + a]; }
+        draw(under, p, x, y);
+        for (int b = y; b < y + h && b < height; b++) for (int a = x; a < x + w && a < width; a++) { int c = right ? a : width - 2 - a, d = up ? b : height - 1 - b; if (c >= 0) to[d * width + c] = under[b * width + a]; }
+    }
     /** Sketches a hand, turned around the middle of the screen. */
     private void turned(int[] to, int p, double part) {
         int w = w(p), h = h(p);
