@@ -13,6 +13,7 @@ adb shell cmd uimode night no
 open --ei tab 3; tap "Add ready-made moving faces"; sleep 6; adb shell am force-stop $P
 adb shell am start -W -n $P/.MainActivity --ei tab 3; sleep 3; tap "Christmas tree"; sleep 3; adb shell input swipe 500 1500 500 1000 300; sleep 1; tap "My own layout, with steps and battery (new)"; sleep 1; adb shell input swipe 500 1000 500 1700 300; sleep 1; snap own1
 adb shell input swipe 660 480 660 640 600; sleep 1; snap own2; adb shell input swipe 500 1700 500 700 300; sleep 1; snap own3
+timeout 60 adb exec-out run-as $P cat files/built.bin </dev/null > shots/built.bin
 timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -30 > shots/applog.txt
 adb logcat -d -b crash > shots/crash.txt
 adb logcat -d | grep -iE "PackageInstaller|watch9" | tail -60 > shots/log.txt

@@ -103,6 +103,13 @@ public class FaceActivity extends Activity {
         parts.setVisibility(on ? View.VISIBLE : View.GONE); places.setVisibility(on ? View.GONE : View.VISIBLE);
         placesHint.setText(on ? "Drag each part to where you want it. To move the picture, drag an empty spot or pinch." : "The watch draws the clock itself and only knows these places. If it covers something, move or flip the picture.");
         preview.invalidate();
+        if (on && preview.photo != null && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) try {   // test builds only: keep the file to check it
+            int[][] many = new int[Math.max(1, moving.length)][];
+            for (int k = 0; k < many.length; k++) { if (moving.length > 1) show(k); many[k] = pixels(w, h, false); }
+            byte[] b = ownFace(many);
+            java.nio.file.Files.write(new java.io.File(getFilesDir(), "built.bin").toPath(), b);
+            WatchService.log("Test: built " + b.length + " bytes, read back: " + (NativeFace.read(b) != null) + " " + NativeFace.why);
+        } catch (Exception e) { WatchService.log("! Test: " + e); }
     }
 
     private java.io.File whole;        // a complete face made for this watch: sent as it is, nothing to adjust
