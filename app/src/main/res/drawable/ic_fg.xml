@@ -1,1 +1,8 @@
-<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/ic_watch" android:inset="27%" />
+<!-- Pink band, gold case, lime 9. 108 x 108 adaptive icon canvas; the middle 72 is visible. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F3CDC9" android:strokeColor="#F3CDC9" android:strokeWidth="3" android:strokeLineJoin="round" android:pathData="M41,36l2,-15h22l2,15zM41,72l2,15h22l2,-15z" />
+    <path android:fillColor="#C98F55" android:pathData="M74,47h1a2,2 0,0 1,2 2v7a2,2 0,0 1,-2 2h-1a2,2 0,0 1,-2 -2v-7a2,2 0,0 1,2 -2z" />
+    <path android:fillColor="#DDA871" android:pathData="M46,32h16a11,11 0,0 1,11 11v22a11,11 0,0 1,-11 11h-16a11,11 0,0 1,-11 -11v-22a11,11 0,0 1,11 -11z" />
+    <path android:fillColor="#0B0F0D" android:pathData="M46.5,35h15a8.5,8.5 0,0 1,8.5 8.5v21a8.5,8.5 0,0 1,-8.5 8.5h-15a8.5,8.5 0,0 1,-8.5 -8.5v-21a8.5,8.5 0,0 1,8.5 -8.5z" />
+    <path android:strokeColor="#D9F23C" android:strokeWidth="6.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M62.2,48.9a8.2,8.2 0,1 0,-16.4 0a8.2,8.2 0,1 0,16.4 0V57.5a9.4,9.4 0,0 1,-9.4 9.4h-3.7" />
+</vector>
