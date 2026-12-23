@@ -42,7 +42,7 @@ public class FaceActivity extends Activity {
     private static int tall(int size) { return Math.round(size * .82f); }
     private static final int SMALL = 21, LABEL = 13;
     private int daysWide() { Paint p = letters(SMALL); float m = 0; for (String d : DAYS) m = Math.max(m, p.measureText(d)); return (int) Math.ceil(m) + 2; }
-    private void measure() {
+    private void arrange() {
         int t = SIZES[bigness], s = digit(SMALL);
         time.w = 4 * digit(t) + digit(t) / 2; time.h = tall(t);
         date.w = 2 * s + 6 + daysWide(); date.h = tall(SMALL);
@@ -50,7 +50,7 @@ public class FaceActivity extends Activity {
         battery.w = 3 * s + s * 3 / 2;
         for (Part p : all) { p.x = Math.max(0, Math.min(w - p.w, p.x)); p.y = Math.max(0, Math.min(h - p.h, p.y)); }
     }
-    private void startLayout() { measure(); time.x = w - time.w - 16; time.y = 22; date.x = w - date.w - 18; date.y = 28 + time.h; steps.x = 24; steps.y = h - 58; battery.x = w - battery.w - 24; battery.y = h - 58; measure(); }
+    private void startLayout() { arrange(); time.x = w - time.w - 16; time.y = 22; date.x = w - date.w - 18; date.y = 28 + time.h; steps.x = 24; steps.y = h - 58; battery.x = w - battery.w - 24; battery.y = h - 58; arrange(); }
     private static NativeMaker.Glyph glyph(String s, int w, int size) {
         int h = tall(size);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -176,7 +176,7 @@ public class FaceActivity extends Activity {
             for (int k = i; k < i + 2; k++) { Part q = all[k]; CheckBox b1 = new CheckBox(this); b1.setText(q.name); b1.setTextColor(ink); b1.setChecked(true); b1.setOnCheckedChangeListener((v, on) -> { q.on = on; preview.invalidate(); }); line.addView(b1, new LinearLayout.LayoutParams(0, -1, 1)); }
         }
         String[] names = {"small", "medium", "large"};
-        timeSize = Ui.button(this, "Time size: medium. Tap to change", false, v -> { bigness = (bigness + 1) % 3; measure(); timeSize.setText("Time size: " + names[bigness] + ". Tap to change"); preview.invalidate(); });
+        timeSize = Ui.button(this, "Time size: medium. Tap to change", false, v -> { bigness = (bigness + 1) % 3; arrange(); timeSize.setText("Time size: " + names[bigness] + ". Tap to change"); preview.invalidate(); });
         parts.addView(timeSize, new LinearLayout.LayoutParams(-1, dp(52)));
         startLayout();
         RadioGroup g = new RadioGroup(this); g.setOrientation(LinearLayout.HORIZONTAL);
@@ -382,7 +382,7 @@ public class FaceActivity extends Activity {
                     if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
                         held.x = tx - hx; held.y = ty - hy;
                         if (Math.abs(held.x + held.w / 2f - w / 2f) < 5) held.x = (w - held.w) / 2;      // snaps to the middle
-                        measure(); invalidate();
+                        arrange(); invalidate();
                     }
                     if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) held = null;
                     return true;
