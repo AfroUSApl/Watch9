@@ -1,3 +1,6 @@
+## 0.29 (code 29)
+- Watch face editor: the colour of the date, steps and other text is now right below the colours of the hands. It was at the very bottom and easy to miss
+
 ## 0.28 (code 28)
 - New: Theme. Follow the phone, or always light or dark, with six colours: green, blue, purple, pink, orange and graphite
 - New: Backup. Settings, the faces in the app and the sent faces in one file for another phone. Period dates only if you ask for them

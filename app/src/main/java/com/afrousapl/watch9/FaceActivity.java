@@ -298,7 +298,6 @@ public class FaceActivity extends Base {
     private TextView state;
     private ProgressBar bar;
     private Button send, choose;
-    private LinearLayout swatches;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -364,6 +363,9 @@ public class FaceActivity extends Base {
         hb[0] = Ui.button(this, "Hands: " + HANDS[handStyle], false, v -> { handStyle = (handStyle + 1) % 3; hb[0].setText("Hands: " + HANDS[handStyle]); preview.invalidate(); });
         hb[1] = Ui.button(this, "Dial marks: " + MARKS[marks], false, v -> { marks = (marks + 1) % 3; hb[1].setText("Dial marks: " + MARKS[marks]); preview.invalidate(); });
         for (int i = 0; i < 2; i++) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMargins(i == 0 ? 0 : dp(4), 0, i == 0 ? dp(4) : 0, 0); two.addView(hb[i], p); }
+        // Right under the colours of the hands, and above the list of parts, so that it is not missed.
+        LinearLayout textBox = new LinearLayout(this); textBox.setOrientation(LinearLayout.VERTICAL); root.addView(textBox, root.indexOfChild(partList), new LinearLayout.LayoutParams(-1, -2));
+        colours(textBox, "Colour of text and numbers", ink, () -> color, c -> color = c);
         colours(handBox, "Colour of hands and marks", ink, () -> handColor, c -> handColor = c);
         colours(handBox, "Colour of the second hand", ink, () -> secondColor, c -> secondColor = c);
         analog.setOnCheckedChangeListener((v, on) -> {
@@ -390,14 +392,6 @@ public class FaceActivity extends Base {
         g.getChildAt(2).setVisibility("Yes".equals(WatchService.features.get("Face without clock")) ? View.VISIBLE : View.GONE);
         t = new TextView(this); t.setText("The watch draws the clock itself and only knows these places. If it covers something, move or flip the picture."); t.setTextColor(dark ? 0xFFA9B5AF : 0xFF5C6661); t.setTextSize(13); t.setPadding(0, 0, 0, dp(10)); root.addView(t, new LinearLayout.LayoutParams(-1, -2)); placesHint = t;
         free.setOnCheckedChangeListener((v, on) -> { if (!on && analog.isChecked()) analog.setChecked(false); else layoutMode(); });
-        t = new TextView(this); t.setText("Colour of numbers"); t.setTextColor(ink); root.addView(t, new LinearLayout.LayoutParams(-1, -2));
-        swatches = new LinearLayout(this); root.addView(swatches, new LinearLayout.LayoutParams(-1, dp(52)));
-        for (int c : COLORS) {
-            View s = new View(this); s.setTag(c); s.setContentDescription(String.format("Colour #%06X", c & 0xFFFFFF));
-            s.setOnClickListener(x -> { color = c; paint(swatches, c); preview.invalidate(); });
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMargins(dp(3), dp(6), dp(3), dp(6)); swatches.addView(s, p);
-        }
-        paint(swatches, color);
         send = Ui.button(this, "Send to watch", true, v -> ask());
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(56)); p.topMargin = dp(12); root.addView(send, p);
         setContentView(sv);
