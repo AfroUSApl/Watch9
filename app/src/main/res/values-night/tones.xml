@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tone_green">#4CC79C</color>
+    <color name="tone_blue">#7DB4F5</color>
+    <color name="tone_purple">#B9A0F0</color>
+    <color name="tone_pink">#F59AC4</color>
+    <color name="tone_orange">#F5A564</color>
+    <color name="tone_graphite">#B5C0C8</color>
+</resources>

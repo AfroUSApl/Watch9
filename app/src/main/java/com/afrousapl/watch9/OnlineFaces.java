@@ -20,7 +20,7 @@ import org.json.*;
 /** Faces from GitHub: the "Faces" folder of this app, and fbiego's public collection of Wearfit faces, read where it is and not copied.
  * Its list is in the app (assets/collection.txt: the commit, then folder, name, size and fingerprints), without the files the app cannot read, because GitHub answers only 60 list requests an hour per internet address.
  * Faces of the folder are fetched when they come on screen and drawn from the file itself. The collection has a small picture for each face. */
-public class OnlineFaces extends Activity {
+public class OnlineFaces extends Base {
     private static final String REPO = "https://api.github.com/repos/AfroUSApl/Watch9/contents",
             LIST = "https://raw.githubusercontent.com/AfroUSApl/Watch9/faces-list/list.json", COLLECTION = "https://raw.githubusercontent.com/fbiego/watch-face-wearfit/";
     private static final class Source {
@@ -60,11 +60,11 @@ public class OnlineFaces extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setTitle("Faces from GitHub"); Ui.bars(this);
+        setTitle("Faces from GitHub");
         boolean dark = Ui.dark(this);
-        ink = dark ? 0xFFE8EDEA : 0xFF1C2320; mute = dark ? 0xFF9AA69F : 0xFF5D6862; card = dark ? 0xFF1B211E : Color.WHITE;
+        ink = dark ? 0xFFE8EDEA : 0xFF1C2320; mute = dark ? 0xFF9AA69F : 0xFF5D6862; card = Ui.card(this);
         LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL); root.setPadding(dp(12), dp(8), dp(12), 0); root.setBackgroundColor(dark ? 0xFF121614 : 0xFFF4F5F3);
+        root.setOrientation(LinearLayout.VERTICAL); root.setPadding(dp(12), dp(8), dp(12), 0); root.setBackgroundColor(Ui.back(this));
         Spinner sp = new Spinner(this);
         sp.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, SOURCES)); sp.setContentDescription("Collection");
         sp.setSelection(Math.max(0, Math.min(SOURCES.length - 1, start)), false);

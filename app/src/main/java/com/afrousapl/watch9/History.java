@@ -83,10 +83,11 @@ final class History {
 
     // ---- one file with all of them
     static int backup(Context c, OutputStream to) throws IOException {
+        try (ZipOutputStream z = new ZipOutputStream(to)) { return entries(c, z); }
+    }
+    static int entries(Context c, ZipOutputStream z) throws IOException {
         List<Item> l = all(c);
-        try (ZipOutputStream z = new ZipOutputStream(to)) {
             for (Item i : l) { File[] f = i.dir.listFiles(); if (f != null) for (File x : f) if (allowed(x.getName())) { z.putNextEntry(new ZipEntry(i.dir.getName() + "/" + x.getName())); Files.copy(x.toPath(), z); z.closeEntry(); } }
-        }
         return l.size();
     }
     private static boolean allowed(String n) { return n.matches("face\\.bin|preview\\.png|info\\.json|\\d{1,2}\\.png"); }

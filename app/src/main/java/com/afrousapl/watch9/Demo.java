@@ -45,6 +45,21 @@ final class Demo {
             List<History.Item> b = History.all(c);
             boolean same = b.size() == a.size(); for (int i = 0; same && i < a.size(); i++) same = Arrays.equals(f.get(i), b.get(i).face()) && b.get(i).info.toString().equals(a.get(i).info.toString()) && b.get(i).pictures() > 0;
             WatchService.log("Backup test: " + a.size() + " faces, " + o.size() + " bytes, added while there " + again + ", restored " + back + ", same " + same);
+            android.content.SharedPreferences p = WatchService.prefs(c);
+            p.edit().putInt("goal", 9100).putInt("tone", 2).putString("place", "51.51,-0.31").putString("town", "Ealing").apply();
+            java.io.ByteArrayOutputStream z = new java.io.ByteArrayOutputStream(), y = new java.io.ByteArrayOutputStream();
+            String said = Backup.write(c, z, false); Backup.write(c, y, true);
+            boolean hidden = !Backup.settings(c, false).toString().contains("cycle"), shown = Backup.settings(c, true).has("cycleDay");
+            long day = p.getLong("cycleDay", 0);
+            Map<String, Long> had = new TreeMap<>(); for (java.io.File x : Faces.dir(c).listFiles()) had.put(x.getName(), x.length());
+            for (java.io.File x : Faces.all(c)) Faces.delete(x);
+            p.edit().putInt("goal", 500).putInt("tone", 5).remove("cycleDay").remove("town").remove("place").apply();
+            String only = Backup.read(c, () -> new java.io.ByteArrayInputStream(z.toByteArray()), false); boolean kept = p.getInt("goal", 0) == 500;
+            Map<String, Long> has = new TreeMap<>(); for (java.io.File x : Faces.dir(c).listFiles()) has.put(x.getName(), x.length());
+            String full = Backup.read(c, () -> new java.io.ByteArrayInputStream(z.toByteArray()), true); boolean set = p.getInt("goal", 0) == 9100 && p.getInt("tone", 0) == 2 && "Ealing".equals(p.getString("town", "")) && !p.contains("cycleDay");
+            Backup.read(c, () -> new java.io.ByteArrayInputStream(y.toByteArray()), true);
+            WatchService.log("Full backup test: " + said + " | " + only + " | " + full + " | period left out " + hidden + ", asked for " + shown + " " + (p.getLong("cycleDay", 0) == day) + ", faces same " + had.equals(has) + ", settings kept " + kept + ", settings back " + set);
+            p.edit().remove("tone").remove("goal").apply();
         } catch (Exception e) { WatchService.log("! Backup test: " + e); }
     }
     /** A small made-up face in the same layout as a real file: a background of 200 colours and one row of digits. */

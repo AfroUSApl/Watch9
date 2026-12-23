@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /** Log reader: filter, search, copy, share or save. */
-public class LogActivity extends Activity {
+public class LogActivity extends Base {
     private static final String[] FILTERS = {"Everything", "Problems only", "Without Bluetooth data", "Bluetooth data only"};
     private int filter;
     private String find = "";
@@ -23,12 +23,12 @@ public class LogActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setTitle("Log"); Ui.bars(this);
+        setTitle("Log");
         dark = Ui.dark(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), 0);
-        root.setBackgroundColor(dark ? 0xFF121614 : 0xFFF4F5F3);
+        root.setBackgroundColor(Ui.back(this));
         Spinner sp = new Spinner(this);
         sp.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, FILTERS));
         sp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {

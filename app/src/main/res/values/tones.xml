@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tone_green">#1F8F6D</color>
+    <color name="tone_blue">#1F5FA8</color>
+    <color name="tone_purple">#6A45B0</color>
+    <color name="tone_pink">#B0306E</color>
+    <color name="tone_orange">#A34A0B</color>
+    <color name="tone_graphite">#3F4A52</color>
+    <style name="Popup.Green">
+        <item name="android:colorAccent">@color/tone_green</item>
+        <item name="android:colorControlActivated">@color/tone_green</item>
+    </style>
+    <style name="Tone_Green" parent="">
+        <item name="android:colorAccent">@color/tone_green</item>
+        <item name="android:colorControlActivated">@color/tone_green</item>
+        <item name="android:alertDialogTheme">@style/Popup.Green</item>
+    </style>
+    <style name="Popup.Blue">
+        <item name="android:colorAccent">@color/tone_blue</item>
+        <item name="android:colorControlActivated">@color/tone_blue</item>
+    </style>
+    <style name="Tone_Blue" parent="">
+        <item name="android:colorAccent">@color/tone_blue</item>
+        <item name="android:colorControlActivated">@color/tone_blue</item>
+        <item name="android:alertDialogTheme">@style/Popup.Blue</item>
+    </style>
+    <style name="Popup.Purple">
+        <item name="android:colorAccent">@color/tone_purple</item>
+        <item name="android:colorControlActivated">@color/tone_purple</item>
+    </style>
+    <style name="Tone_Purple" parent="">
+        <item name="android:colorAccent">@color/tone_purple</item>
+        <item name="android:colorControlActivated">@color/tone_purple</item>
+        <item name="android:alertDialogTheme">@style/Popup.Purple</item>
+    </style>
+    <style name="Popup.Pink">
+        <item name="android:colorAccent">@color/tone_pink</item>
+        <item name="android:colorControlActivated">@color/tone_pink</item>
+    </style>
+    <style name="Tone_Pink" parent="">
+        <item name="android:colorAccent">@color/tone_pink</item>
+        <item name="android:colorControlActivated">@color/tone_pink</item>
+        <item name="android:alertDialogTheme">@style/Popup.Pink</item>
+    </style>
+    <style name="Popup.Orange">
+        <item name="android:colorAccent">@color/tone_orange</item>
+        <item name="android:colorControlActivated">@color/tone_orange</item>
+    </style>
+    <style name="Tone_Orange" parent="">
+        <item name="android:colorAccent">@color/tone_orange</item>
+        <item name="android:colorControlActivated">@color/tone_orange</item>
+        <item name="android:alertDialogTheme">@style/Popup.Orange</item>
+    </style>
+    <style name="Popup.Graphite">
+        <item name="android:colorAccent">@color/tone_graphite</item>
+        <item name="android:colorControlActivated">@color/tone_graphite</item>
+    </style>
+    <style name="Tone_Graphite" parent="">
+        <item name="android:colorAccent">@color/tone_graphite</item>
+        <item name="android:colorControlActivated">@color/tone_graphite</item>
+        <item name="android:alertDialogTheme">@style/Popup.Graphite</item>
+    </style>
+</resources>

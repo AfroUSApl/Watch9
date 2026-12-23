@@ -38,7 +38,7 @@ final class Updater {
         new Thread(() -> {
             try {
                 JSONObject o = new JSONObject(new String(get(BASE + "update.json", 200_000), StandardCharsets.UTF_8));
-                p.edit().putLong("checked", now).apply();
+                p.edit().putLong("checked", now).putLong("latest", o.getLong("versionCode")).apply();
                 boolean newer = pretendOld || o.getLong("versionCode") > info(a).getLongVersionCode();
                 WatchService.log("Update check: newest is " + o.getString("versionName") + (newer ? " (new)" : ""));
                 WatchService.ui.post(() -> {
@@ -51,6 +51,11 @@ final class Updater {
                 if (w != null) WatchService.ui.post(() -> w.end("Could not check for updates", reason(e), () -> check(a, false)));
             } finally { checking = false; }
         }).start();
+    }
+    /** One line for Settings. */
+    static String state(Context c) {
+        long l = WatchService.prefs(c).getLong("latest", 0); String v = "v" + versionName(c);
+        try { return l == 0 ? v : l > info(c).getLongVersionCode() ? v + ", an update is ready" : v + ", up to date"; } catch (Exception e) { return v; }
     }
     private static boolean gone(Activity a) { return a.isFinishing() || a.isDestroyed(); }
     private static String reason(Exception e) {

@@ -17,8 +17,8 @@ Made for the "Watch 9" with firmware `NJY-N4Q-1.1.7` and a 240 × 294 screen. Ma
 1. Download `Watch9.apk` from [Releases](../../releases/latest) and open it. Allow your browser or file app to install apps if Android asks. Needs Android 10 or newer.
 2. Close or uninstall the watch's original app, because the watch talks to one app at a time.
 3. Open Watch9, allow **Nearby devices** (Location on Android 10 and 11) and choose your watch.
-4. For messages on the watch, go to **Settings → Notification access** and turn on Watch9.
-5. If the connection drops when the screen is off, use **Settings → Allow running in background**.
+4. For messages on the watch, go to **Settings → Notifications → Notification access** and turn on Watch9.
+5. If the connection drops when the screen is off, use **Settings → Connection → Allow running in background**.
 
 The app checks for updates here on GitHub and installs them when you agree.
 
@@ -30,6 +30,8 @@ The app checks for updates here on GitHub and installs them when you agree.
 - **Tools:** find watch, find phone, take a photo from the watch
 - **Watch settings:** raise to wake, step goal, 12 or 24-hour clock, units, all-day heart rate
 - **Watch faces:** see below
+- **Theme:** light, dark or the same as the phone, in six colours
+- **Backup:** settings and faces in one file, to move to another phone
 - **Log:** see what the app and the watch say to each other, then copy, share or save it
 
 Readings from this watch are estimates, not medical measurements. Don't rely on it alone for important medicine.
@@ -81,7 +83,7 @@ The text of your messages and your cycle dates are kept out of the log. Look thr
 - **A face looks wrong:** hold the watch screen and pick another face.
 - **A face will not send:** charge the watch to at least 30% and leave both devices alone until it is done.
 - **An update hangs:** wait for **Try again** to appear.
-- **Anything else:** open an [issue](../../issues) with the log from **Settings → Open log**.
+- **Anything else:** open an [issue](../../issues) with the log from **Settings → About the app → Open log**.
 
 ## For developers
 Plain Java with no libraries, built by GitHub Actions. `./gradlew testDebugUnitTest assembleDebug` builds and tests it. Useful places to start:

@@ -21,10 +21,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @SuppressLint({"MissingPermission", "SetTextI18n"})
-public class MainActivity extends Activity {
+public class MainActivity extends Base {
     private static final String[] TABS = {"Home", "Health", "Watch", "Faces", "Settings"}, DAYS = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-    private static final int WATCH = 2, REMINDERS = 5, WATCH_SETTINGS = 6;
-    private static final String[] SUB = {"Reminders", "Watch settings"};   // pages opened from Watch, from number 5
+    private static final int WATCH = 2, REMINDERS = 5, WATCH_SETTINGS = 6, SETTINGS = 4, NOTICES = 7, CALLS = 8, WEATHER = 9, CONNECTION = 10, THEME = 11, BACKUP = 12, ABOUT = 13;
+    private static final String[] SUB = {"Reminders", "Watch settings", "Notifications", "Calls", "Weather", "Connection", "Theme", "Backup", "About the app"};   // from number 5: two opened from Watch, the others from Settings
+    private static int parent(int n) { return n < 5 ? n : n <= WATCH_SETTINGS ? WATCH : SETTINGS; }
     private int ink, mute, card, accent, line, tab;
     private final ScrollView[] pages = new ScrollView[5 + SUB.length];
     private final LinearLayout[] tabs = new LinearLayout[5];
@@ -34,13 +35,15 @@ public class MainActivity extends Activity {
     private WeekView stepWeek, heartWeek, oxWeek, sleepWeek;
     private Button dayMode, weekMode;
     private boolean week;
-    private LinearLayout page, alarmBox;
+    private LinearLayout page, alarmBox, fixBox;
+    private String fixDrawn = "";
+    private boolean withCycle;
     private TextView status, battery, distance, kcal, heart, oxygen, sleep, weather, day, stepSum, heartSum, oxSum, sleepSum, access, town, goalSet;
     private ChartView stepChart, heartChart, oxChart;
     private SleepView sleepChart;
     private Button connect;
     private Switch sitOn, drinkOn, wristOn, medOn, cycleOn;
-    private TextView remindersOn, settingsOn, aboutOn, sitText, drinkText, medText, cycleText, wristText;
+    private TextView remindersOn, settingsOn, aboutOn, noticesOn, callsOn, weatherOn, linkOn, linkText, appOn, appText, sitText, drinkText, medText, cycleText, wristText;
     private LocalDate shown = LocalDate.now();
     private boolean drawPending, filling;
 
@@ -48,8 +51,8 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         if (getActionBar() != null) { getActionBar().setDisplayHomeAsUpEnabled(true); getActionBar().hide(); }
         boolean dark = Ui.dark(this);
-        ink = dark ? 0xFFE8EDEA : 0xFF1C2320; mute = dark ? 0xFF9AA69F : 0xFF5D6862; card = dark ? 0xFF1B211E : Color.WHITE; accent = dark ? 0xFF4CC79C : 0xFF0B6B50; line = dark ? 0xFF2E3733 : 0xFFDBE0DC;
-        int back = dark ? 0xFF121614 : 0xFFF4F5F3;
+        ink = dark ? 0xFFE8EDEA : 0xFF1C2320; mute = dark ? 0xFF9AA69F : 0xFF5D6862; card = Ui.card(this); accent = Ui.accent(this); line = Ui.line(this);
+        int back = Ui.back(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(back);
@@ -67,7 +70,8 @@ public class MainActivity extends Activity {
             pages[i] = new ScrollView(this);
             pages[i].addView(page);
             body.addView(pages[i], new FrameLayout.LayoutParams(-1, -1));
-            if (i == 0) home(); else if (i == 1) health(); else if (i == 2) watch(); else if (i == 3) faces(); else if (i == 4) settings(); else if (i == REMINDERS) reminders(); else watchSettings();
+            if (i == 0) home(); else if (i == 1) health(); else if (i == 2) watch(); else if (i == 3) faces(); else if (i == 4) settings(); else if (i == REMINDERS) reminders(); else if (i == WATCH_SETTINGS) watchSettings();
+            else if (i == NOTICES) notices(); else if (i == CALLS) calls(); else if (i == WEATHER) weatherPage(); else if (i == CONNECTION) connection(); else if (i == THEME) theme(); else if (i == BACKUP) backup(); else aboutApp();
             if (i > 4) continue;
             int n = i;
             LinearLayout t = tabs[i] = new LinearLayout(this);
@@ -89,7 +93,7 @@ public class MainActivity extends Activity {
         if (demo) { WatchService.pretend = getIntent().hasExtra("pretend") ? getApplicationContext() : null; if (getIntent().hasExtra("backuptest")) Demo.backup(this); }
         if (demo && getIntent().hasExtra("camera")) { startActivity(new Intent(this, CameraActivity.class)); WatchService.ui.postDelayed(() -> WatchService.camera(this, 1), 9000); WatchService.ui.postDelayed(() -> WatchService.camera(this, 0), 16000); }
         if (demo && getIntent().hasExtra("update")) { Updater.pretendOld = true; WatchService.ui.postDelayed(() -> Updater.check(this, false), 300); }
-        show(b == null ? getIntent().getIntExtra("tab", 0) % 7 : b.getInt("tab"));
+        show(b == null ? getIntent().getIntExtra("tab", 0) % pages.length : b.getInt("tab"));
         if (b == null && !demo) {
             if (!allowed()) askPermissions();
             else if (WatchService.prefs(this).getString("mac", null) != null && WatchService.status.equals("Not connected")) WatchService.start(this, WatchService.CONNECT);
@@ -102,7 +106,7 @@ public class MainActivity extends Activity {
         tab = n;
         if (getActionBar() != null) { if (n > 4) { getActionBar().setTitle(SUB[n - 5]); getActionBar().show(); } else getActionBar().hide(); }
         for (int i = 0; i < pages.length; i++) pages[i].setVisibility(i == n ? View.VISIBLE : View.GONE);
-        if (n > 4) n = WATCH;
+        n = parent(n);
         for (int i = 0; i < 5; i++) {
             int col = i == n ? Ui.onAccent(this) : mute;
             tabs[i].setBackground(Ui.round(this, i == n ? accent : card, 20)); tabs[i].setSelected(i == n);
@@ -110,8 +114,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override public void onBackPressed() { if (tab > 4) show(WATCH); else super.onBackPressed(); }
-    @Override public boolean onOptionsItemSelected(MenuItem i) { if (i.getItemId() == android.R.id.home) { show(WATCH); return true; } return super.onOptionsItemSelected(i); }
+    @Override public void onBackPressed() { if (tab > 4) show(parent(tab)); else super.onBackPressed(); }
+    @Override public boolean onOptionsItemSelected(MenuItem i) { if (i.getItemId() == android.R.id.home) { show(parent(tab)); return true; } return super.onOptionsItemSelected(i); }
 
     // ---- pages
     private void home() {
@@ -288,7 +292,11 @@ public class MainActivity extends Activity {
         }
     }
     @Override protected void onActivityResult(int q, int res, Intent i) {
-        if (q != 5 || res != RESULT_OK || i == null) return;
+        if (res != RESULT_OK || i == null) return;
+        if (q == 6 && i.getData() != null) copy(i.getData(), true, false);
+        if (q == 7 && i.getData() != null) new AlertDialog.Builder(this).setTitle("Restore").setMessage("Faces are added to the ones you have. Restoring the settings replaces the ones on this phone.")
+                .setPositiveButton("Settings and faces", (d, w) -> copy(i.getData(), false, true)).setNeutralButton("Faces only", (d, w) -> copy(i.getData(), false, false)).setNegativeButton("Cancel", null).show();
+        if (q != 5) return;
         List<Uri> l = new ArrayList<>();
         if (i.getClipData() != null) for (int k = 0; k < i.getClipData().getItemCount(); k++) l.add(i.getClipData().getItemAt(k).getUri()); else if (i.getData() != null) l.add(i.getData());
         toast(l.size() == 1 ? "Opening the face…" : "Opening " + l.size() + " faces…");
@@ -299,39 +307,124 @@ public class MainActivity extends Activity {
         }).start();
     }
     private void settings() {
-        LinearLayout c = section("Notifications"), r;
+        fixBox = section("Needs your attention");
+        noticesOn = opener("Notifications", v -> sub(NOTICES));
+        callsOn = opener("Calls", v -> sub(CALLS));
+        weatherOn = opener("Weather", v -> sub(WEATHER));
+        linkOn = opener("Connection", v -> sub(CONNECTION));
+        opener("Theme", v -> sub(THEME)).setText(Ui.THEMES[Ui.theme(this)] + ", " + Ui.TONES[Ui.tone(this)].toLowerCase(Locale.UK));
+        opener("Backup", v -> sub(BACKUP)).setText("Settings and faces in one file");
+        appOn = opener("About the app", v -> sub(ABOUT));
+    }
+    private void notices() {
+        LinearLayout c = section("Messages on the watch");
         access = text(c, "", 14, mute);
         pref(c, "Send notifications to the watch", "forward", true);
-        pref(c, "Include incoming calls", "calls", true);
-        Switch[] rej = new Switch[1];
-        rej[0] = sw(c, "Reject phone calls from the watch", on -> {
-            WatchService.prefs(this).edit().putBoolean("reject", on).apply();
+        LinearLayout r = row(c);
+        button(r, "Notification access", v -> noticeAccess());
+        button(r, "Choose apps", v -> apps());
+        button(row(c), "Send a test message", v -> WatchService.push(Proto.T_WHATSAPP, "Watch9", "Hello from our own app", "test"));
+    }
+    private void calls() {
+        LinearLayout c = section("Phone calls");
+        pref(c, "Show incoming calls on the watch", "calls", true);
+        rejectSwitch = sw(c, "Reject calls from the watch", on -> {
+            WatchService.prefs(this).edit().putBoolean("reject", on).apply(); later();
             if (on && checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.ANSWER_PHONE_CALLS}, 2);
         });
-        rejectSwitch = rej[0];
-        r = row(c);
-        button(r, "Notification access", v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
-        button(r, "Choose apps", v -> apps());
-        r = row(c);
-        button(r, "Test message", v -> WatchService.push(Proto.T_WHATSAPP, "Watch9", "Hello from our own app", "test"));
-        button(r, "Test call", v -> WatchService.push(Proto.T_CALL, "Watch9", "Incoming call", "test call"));
-
-        c = section("Weather");
-        town = text(c, "", 15, ink);
+        button(row(c), "Send a test call", v -> WatchService.push(Proto.T_CALL, "Watch9", "Incoming call", "test call"));
+        text(c, "Calls need notification access, and \"Send notifications to the watch\" must be on.", 13, mute).setPadding(0, dp(8), 0, 0);
+    }
+    private void weatherPage() {
+        LinearLayout c = section("Your town"), r;
+        town = text(c, "", 16, ink);
         r = row(c);
         button(r, "Choose town", v -> chooseTown());
         button(r, "Update now", v -> { if (WatchService.prefs(this).getString("place", null) == null) chooseTown(); else Weather.update(this, true); });
-
-        c = section("Connection");
+        text(c, "The forecast comes from open-meteo.com and goes to the watch as well.", 13, mute).setPadding(0, dp(8), 0, 0);
+    }
+    private void connection() {
+        LinearLayout c = section("The watch");
+        linkText = text(c, "", 16, ink);
         button(row(c), "Choose another watch", v -> scan());
+        c = section("In the background");
+        text(c, "If the connection drops when the screen is off, let Android keep Watch9 running.", 15, mute);
         button(row(c), "Allow running in background", v -> background());
-
-        c = section("Log and updates");
-        text(c, "Watch9 v" + Updater.versionName(this), 15, ink);
-        r = row(c);
-        button(r, "Open log", v -> startActivity(new Intent(this, LogActivity.class)));
-        button(r, "Check for updates", v -> Updater.check(this, false));
+    }
+    private void theme() {
+        LinearLayout c = section("Theme"), r = row(c);
+        for (int i = 0; i < 3; i++) { int n = i; mode(button(r, Ui.THEMES[i], v -> look("theme", n)), Ui.theme(this) == i); }
+        c = section("Colour");
+        for (int i = 0; i < Ui.TONES.length; i++) {
+            if (i % 3 == 0) r = row(c);
+            int n = i; boolean on = Ui.tone(this) == i;
+            LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setGravity(Gravity.CENTER); l.setPadding(0, dp(10), 0, dp(10));
+            l.setBackground(Ui.round(this, on ? Ui.soft(this) : card, 14)); l.setSelected(on); l.setContentDescription(Ui.TONES[i] + (on ? ", chosen" : "")); l.setOnClickListener(v -> look("tone", n));
+            View dot = new View(this); GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL); g.setColor(Ui.accent(this, i)); dot.setBackground(g);
+            l.addView(dot, new LinearLayout.LayoutParams(dp(36), dp(36)));
+            TextView t = new TextView(this); t.setText(Ui.TONES[i]); t.setTextSize(14); t.setTextColor(on ? accent : ink); if (on) t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, dp(6), 0, 0); l.addView(t, new LinearLayout.LayoutParams(-2, -2));
+            r.addView(l, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+    }
+    private void look(String key, int n) {
+        if (WatchService.prefs(this).getInt(key, 0) == n) return;
+        WatchService.prefs(this).edit().putInt(key, n).apply(); recreate();
+    }
+    private void backup() {
+        LinearLayout c = section("Move to another phone");
+        text(c, "Saves your settings, the faces in the app and the sent faces in one file. Alarms and reminders are kept by the watch itself. Health readings and the log are not in the file.", 15, mute);
+        sw(c, "Include menstrual period dates", on -> withCycle = on);
+        text(c, "The file is not locked, so anyone who gets it can read what is in it.", 13, mute);
+        LinearLayout r = row(c);
+        button(r, "Back up", v -> file(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").putExtra(Intent.EXTRA_TITLE, "Watch9_backup_" + LocalDate.now() + ".zip"), 6));
+        button(r, "Restore", v -> file(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), 7));
+    }
+    private void file(Intent i, int q) { try { startActivityForResult(i.addCategory(Intent.CATEGORY_OPENABLE), q); } catch (ActivityNotFoundException e) { toast("No file picker on this phone"); } }
+    private void copy(Uri u, boolean save, boolean settings) {
+        toast("One moment…"); boolean cycle = withCycle;
+        new Thread(() -> {
+            String s; boolean good = false;
+            try {
+                if (save) try (java.io.OutputStream o = getContentResolver().openOutputStream(u)) { s = Backup.write(this, o, cycle); }
+                else s = Backup.read(this, () -> getContentResolver().openInputStream(u), settings);
+                good = true;
+            } catch (Exception e) { WatchService.log("! Backup: " + e); s = save ? "Could not save the file" : "This file could not be read"; }
+            String say = s; boolean again = good && settings;
+            runOnUiThread(() -> { toast(say); if (isFinishing() || isDestroyed()) return; if (again) recreate(); else draw(); });
+        }).start();
+    }
+    private void aboutApp() {
+        LinearLayout c = section("Watch9"), r;
+        appText = text(c, "", 16, ink);
+        button(row(c), "Check for updates", v -> Updater.check(this, false));
         pref(c, "Check for updates automatically", "autoupdate", true);
+        c = section("More");
+        r = row(c);
+        button(r, "What's new", v -> web("/blob/main/CHANGELOG.md"));
+        button(r, "GitHub page", v -> web(""));
+        button(row(c), "Open log", v -> startActivity(new Intent(this, LogActivity.class)));
+        text(c, "Made by AfroUSApl. Not connected with the maker of the watch.", 13, mute).setPadding(0, dp(8), 0, 0);
+    }
+    private void web(String page) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/AfroUSApl/Watch9" + page))); } catch (ActivityNotFoundException e) { toast("No browser on this phone"); } }
+    private void noticeAccess() { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
+    /** What stops the app from doing its job, each with a button to put it right. The card is hidden when all is well. */
+    private void drawFixes(boolean noticeAccess) {
+        SharedPreferences p = WatchService.prefs(this);
+        BluetoothAdapter ad = getSystemService(BluetoothManager.class).getAdapter();
+        boolean perm = !allowed(), blue = !perm && ad != null && !ad.isEnabled(), access = !noticeAccess && p.getBoolean("forward", true),
+                sleep = !p.getBoolean("sleepOk", false) && !getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+        String key = perm + " " + blue + " " + access + " " + sleep;
+        if (key.equals(fixDrawn)) return;
+        fixDrawn = key;
+        fixBox.removeViews(1, fixBox.getChildCount() - 1); fixBox.setVisibility(perm || blue || access || sleep ? View.VISIBLE : View.GONE);
+        if (perm) fix("Watch9 is not allowed to find the watch.", v -> askPermissions(), null);
+        if (blue) fix("Bluetooth is off.", v -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)), null);
+        if (access) fix("Messages and calls can't reach the watch: notification access is off.", v -> noticeAccess(), null);
+        if (sleep) fix("Android may stop Watch9 when the screen is off.", v -> background(), v -> { p.edit().putBoolean("sleepOk", true).apply(); draw(); });
+    }
+    private void fix(String what, View.OnClickListener a, View.OnClickListener hide) {
+        text(fixBox, what, 15, ink).setPadding(0, dp(8), 0, 0);
+        LinearLayout r = row(fixBox); button(r, "Fix", a); if (hide != null) button(r, "Hide", hide);
     }
     private Switch rejectSwitch;
 
@@ -386,7 +479,15 @@ public class MainActivity extends Activity {
         String fw = WatchService.info.get("Firmware");
         aboutOn.setText(WatchService.features.isEmpty() ? "Connect the watch to see its details" : fw == null ? "Details and what it supports" : "Firmware " + fw);
         String on = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
-        access.setText(on != null && on.contains(getPackageName()) ? "Notification access is on" : "Notification access is off. Turn it on with the button below.");
+        boolean can = on != null && on.contains(getPackageName()), send = p.getBoolean("forward", true), show = p.getBoolean("calls", true);
+        access.setText(can ? "Notification access is on" : "Notification access is off. Turn it on with the button below.");
+        Set<String> seen = new HashSet<>(p.getStringSet("seen", Collections.emptySet())); seen.removeAll(p.getStringSet("blocked", Collections.emptySet()));
+        noticesOn.setText(!send ? "Off" : !can ? "Access is off" : seen.isEmpty() ? "On" : "On, " + seen.size() + (seen.size() == 1 ? " app" : " apps"));
+        callsOn.setText(!show || !send ? "Not shown on the watch" : !can ? "Access is off" : "Shown on the watch" + (p.getBoolean("reject", false) ? ", can be rejected" : ""));
+        weatherOn.setText(name == null ? "No town chosen" : name.split(",")[0] + (w.isEmpty() ? "" : ", " + w.split("\n")[0]));
+        linkOn.setText(WatchService.status); linkText.setText(WatchService.status);
+        appOn.setText(Updater.state(this)); appText.setText(Updater.state(this));
+        drawFixes(can);
         rejectSwitch.setChecked(p.getBoolean("reject", false) && checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED);
         filling = false;
     }
@@ -769,7 +870,7 @@ public class MainActivity extends Activity {
     }
     private void pref(LinearLayout to, String s, String key, boolean def) {
         filling = true;
-        sw(to, s, on -> WatchService.prefs(this).edit().putBoolean(key, on).apply()).setChecked(WatchService.prefs(this).getBoolean(key, def));
+        sw(to, s, on -> { WatchService.prefs(this).edit().putBoolean(key, on).apply(); later(); }).setChecked(WatchService.prefs(this).getBoolean(key, def));
         filling = false;
     }
 }

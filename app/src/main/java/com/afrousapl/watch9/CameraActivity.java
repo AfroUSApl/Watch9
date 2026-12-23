@@ -21,7 +21,7 @@ import java.util.*;
 
 /** A small camera whose shutter can be pressed on the watch. Photos go to the phone's gallery, in DCIM/Watch9. */
 @SuppressLint("MissingPermission")
-public class CameraActivity extends Activity {
+public class CameraActivity extends Base {
     /** The screen that is open now, if any. */
     static CameraActivity open;
     private TextureView view;

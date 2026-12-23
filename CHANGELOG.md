@@ -1,3 +1,8 @@
+## 0.28 (code 28)
+- New: Theme. Follow the phone, or always light or dark, with six colours: green, blue, purple, pink, orange and graphite
+- New: Backup. Settings, the faces in the app and the sent faces in one file for another phone. Period dates only if you ask for them
+- Settings are sorted into pages, and a card at the top shows what needs fixing, such as notification access that is off
+
 ## 0.27 (code 27)
 - Watch settings have their own page, opened from Watch
 - About the watch opens in a window, with the hardware code to copy

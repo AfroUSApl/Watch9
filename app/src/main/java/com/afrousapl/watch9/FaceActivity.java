@@ -11,7 +11,7 @@ import android.widget.*;
 import java.util.Locale;
 
 /** Makes a watch face from a photo and sends it. Only pictures are sent, never program code. */
-public class FaceActivity extends Activity {
+public class FaceActivity extends Base {
     private static final int[] COLORS = {0xFFFFFFFF, 0xFF000000, 0xFFD9F23C, 0xFFF3CDC9, 0xFFFF5FA2, 0xFFFF9F1C, 0xFF2EC4F1, 0xFF3DDC84, 0xFFE53935};
     private static final String[] PLACES = {"Top right", "Bottom left", "No clock"};
     private int w = 240, h = 294, sw = 160, sh = 189, color = COLORS[0], place;
@@ -302,7 +302,7 @@ public class FaceActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setTitle("Watch face"); Ui.bars(this);
+        setTitle("Watch face");
         boolean dark = Ui.dark(this);
         int ink = dark ? 0xFFE8EDEA : 0xFF1C2320;
         if (WatchService.screen != null) { int[] s = WatchService.screen; w = s[0]; h = s[1]; sw = s[2]; sh = s[3]; }
@@ -312,7 +312,7 @@ public class FaceActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL); root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setPadding(dp(16), dp(12), dp(16), dp(24));
-        ScrollView sv = new ScrollView(this); sv.setFillViewport(true); sv.setBackgroundColor(dark ? 0xFF121614 : 0xFFF4F5F3); sv.addView(root);
+        ScrollView sv = new ScrollView(this); sv.setFillViewport(true); sv.setBackgroundColor(Ui.back(this)); sv.addView(root);
         preview = new Preview(this);
         root.addView(preview, new LinearLayout.LayoutParams(dp(240), dp(240) * h / w));
         state = new TextView(this); state.setTextColor(ink); state.setTextSize(15); state.setGravity(Gravity.CENTER); state.setPadding(0, dp(10), 0, dp(6));
@@ -487,7 +487,7 @@ public class FaceActivity extends Activity {
     private void paint(LinearLayout row, int color) {
         for (int i = 0; i < row.getChildCount(); i++) {
             View s = row.getChildAt(i); int c = (int) s.getTag();
-            GradientDrawable d = new GradientDrawable(); d.setColor(c); d.setCornerRadius(dp(10)); d.setStroke(dp(c == color ? 4 : 1), c == color ? 0xFF3FA37F : 0xFF8A9690); s.setBackground(d); s.setSelected(c == color);
+            GradientDrawable d = new GradientDrawable(); d.setColor(c); d.setCornerRadius(dp(10)); d.setStroke(dp(c == color ? 4 : 1), c == color ? Ui.accent(this) : 0xFF8A9690); s.setBackground(d); s.setSelected(c == color);
         }
     }
     private void ask() {

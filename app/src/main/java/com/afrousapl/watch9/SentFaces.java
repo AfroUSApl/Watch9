@@ -14,7 +14,7 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 /** The faces that were sent before: send one again exactly as it was, or open it in the editor with all its settings. */
-public class SentFaces extends Activity {
+public class SentFaces extends Base {
     private List<History.Item> items = new ArrayList<>();
     private TextView note;
     private ProgressBar bar;
@@ -35,11 +35,11 @@ public class SentFaces extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setTitle("Sent faces"); Ui.bars(this);
+        setTitle("Sent faces");
         boolean dark = Ui.dark(this);
-        ink = dark ? 0xFFE8EDEA : 0xFF1C2320; mute = dark ? 0xFF9AA69F : 0xFF5D6862; card = dark ? 0xFF1B211E : Color.WHITE;
+        ink = dark ? 0xFFE8EDEA : 0xFF1C2320; mute = dark ? 0xFF9AA69F : 0xFF5D6862; card = Ui.card(this);
         LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL); root.setPadding(dp(12), dp(8), dp(12), 0); root.setBackgroundColor(dark ? 0xFF121614 : 0xFFF4F5F3);
+        root.setOrientation(LinearLayout.VERTICAL); root.setPadding(dp(12), dp(8), dp(12), 0); root.setBackgroundColor(Ui.back(this));
         note = new TextView(this); note.setTextSize(15); note.setTextColor(mute); note.setPadding(dp(4), 0, dp(4), dp(8)); root.addView(note, new LinearLayout.LayoutParams(-1, -2));
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(100); bar.setVisibility(View.GONE); root.addView(bar, new LinearLayout.LayoutParams(-1, dp(16)));
         LinearLayout r = new LinearLayout(this); root.addView(r, new LinearLayout.LayoutParams(-1, -2));
