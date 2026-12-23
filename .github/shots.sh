@@ -12,8 +12,9 @@ for m in re.finditer(r'text=\"([^\"]*)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d
 adb shell cmd uimode night no
 open --ei tab 3; tap "Add ready-made moving faces"; sleep 6; snap faces
 # FaceActivity is not exported, so the clips are handed over through the main screen
-adb push .github/test.gif /sdcard/Android/data/$P/files/t.gif; adb push .github/test.mp4 /sdcard/Android/data/$P/files/t.mp4
-for k in gif mp4; do open --ei tab 3 --es clip file:///sdcard/Android/data/$P/files/t.$k; sleep 5; snap $k; sleep 1; snap $k-2; done
+for k in gif mp4; do adb push .github/test.$k /data/local/tmp/t.$k; adb shell chmod 644 /data/local/tmp/t.$k; adb shell run-as $P cp /data/local/tmp/t.$k files/t.$k; done
+for k in gif mp4; do open --ei tab 3 --es clip file:///data/data/$P/files/t.$k; sleep 5; snap $k; sleep 1; snap $k-2; done
 tap "Length: 1.0 s. Tap to change"; sleep 3; snap mp4-long
 adb logcat -d -b crash > shots/crash.txt
+adb shell run-as $P sh -c "cat files/*.txt files/*.log" | tail -30 > shots/applog.txt
 adb logcat -d | grep -iE "PackageInstaller|watch9" | tail -60 > shots/log.txt
