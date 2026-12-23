@@ -1,3 +1,8 @@
+## 0.7 (code 7)
+- Watch faces: the preview now shows the clock and date about where the watch really puts them
+- Clock positions have their real names: Top right and Bottom left. No clock appears only if the watch supports it
+- New button: Flip picture left to right, to move the picture out from under the clock
+
 ## 0.6 (code 6)
 - Update window: shows the download progress, the file check and the install, with Cancel and Try again
 - Fixed: Check for updates did nothing if the app was already checking by itself

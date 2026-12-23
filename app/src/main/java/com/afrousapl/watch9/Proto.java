@@ -11,10 +11,10 @@ final class Proto {
             UNITS = 66, CLOCK = 68, TEMP_UNIT = 69, GOAL = 73, WEATHER_WEEK = 82, WEATHER_NOW = 83, WRIST = 84, SIT = 86, DRINK = 87, ALARMS = 90, ALL_DAY = 98, CONFIG = 102, CALL_MAC = 122,
             FACE_START = 200, FACE_DATA = 201, FACE_END = 202, FACE_CHUNK = 230;
     static final int T_OTHER = 0, T_CALL = 1, T_SMS = 3, T_WECHAT = 4, T_FACEBOOK = 6, T_MESSENGER = 7, T_TWITTER = 8, T_WHATSAPP = 11, T_KAKAO = 13;
-    static final int[] FEATURE_BYTE = {16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 9, 10, 14};
+    static final int[] FEATURE_BYTE = {16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 9, 10, 14, 15};
     static final String[] FEATURE_NAME = {"Custom watch face", "Watch face library", "Bluetooth calls", "Find phone", "Find watch", "Heart rate",
             "Blood pressure", "Blood oxygen", "ECG", "Temperature", "Alarms", "Schedule", "Sit reminder", "Drink reminder", "Wash hands reminder",
-            "Weather", "Women's health", "Medicine reminder", "QR codes", "GPS workouts", "Map", "Lyrics", "Video watch face"};
+            "Weather", "Women's health", "Medicine reminder", "QR codes", "GPS workouts", "Map", "Lyrics", "Video watch face", "Face without clock"};
 
     static byte[] frame(int cmd, int control, byte... p) {
         byte[] f = new byte[p.length + 5];
@@ -45,7 +45,7 @@ final class Proto {
         System.arraycopy(b, 0, p, 3 + t.length, b.length);
         return frame(NOTIFY, 2, p);
     }
-    /** Photo face: 16-byte header, the screen picture, the preview picture, one zero. Pixels are RGB565, high byte first. Place: 0 top, 1 bottom, 2 other. */
+    /** Photo face: 16-byte header, the screen picture, the preview picture, one zero. Pixels are RGB565, high byte first. Place: 0 top right, 1 bottom left, 2 no clock (only if the watch says it can). */
     static byte[] photoFace(int place, int rgb, int w, int h, int sw, int sh, int[] big, int[] small) {
         if (big.length != w * h || small.length != sw * sh) throw new IllegalArgumentException("picture size");
         byte[] f = new byte[17 + 2 * (big.length + small.length)];

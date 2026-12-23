@@ -13,7 +13,7 @@ import java.util.Locale;
 /** Makes a watch face from a photo and sends it. Only pictures are sent, never program code. */
 public class FaceActivity extends Activity {
     private static final int[] COLORS = {0xFFFFFFFF, 0xFF000000, 0xFFD9F23C, 0xFFF3CDC9, 0xFFFF5FA2, 0xFFFF9F1C, 0xFF2EC4F1, 0xFF3DDC84};
-    private static final String[] PLACES = {"Top", "Bottom", "Other"};
+    private static final String[] PLACES = {"Top right", "Bottom left", "No clock"};
     private int w = 240, h = 294, sw = 160, sh = 189, color = COLORS[0], place;
     private Preview preview;
     private boolean saved;
@@ -37,7 +37,7 @@ public class FaceActivity extends Activity {
         preview = new Preview(this);
         root.addView(preview, new LinearLayout.LayoutParams(dp(240), dp(240) * h / w));
         state = new TextView(this); state.setTextColor(ink); state.setTextSize(15); state.setGravity(Gravity.CENTER); state.setPadding(0, dp(10), 0, dp(6));
-        state.setText("Choose a photo, then drag and pinch to fit it. The clock here is only a sketch: the watch draws its own.");
+        state.setText("Choose a photo, then drag and pinch to fit it. The clock shows about where the watch will draw its own.");
         root.addView(state, new LinearLayout.LayoutParams(-1, -2));
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(100); bar.setVisibility(View.INVISIBLE);
         root.addView(bar, new LinearLayout.LayoutParams(-1, dp(16)));
@@ -49,11 +49,15 @@ public class FaceActivity extends Activity {
         Button frame = Ui.button(this, "", false, null);
         LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, dp(52)); fp.topMargin = dp(8); root.addView(frame, fp); frame.setVisibility(View.GONE);
         nextFrame = frame;
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, dp(52)); mp.topMargin = dp(8);
+        root.addView(Ui.button(this, "Flip picture left to right", false, v -> { if (preview.photo == null) toast("Choose a photo first"); else preview.flip(); }), mp);
         TextView t = new TextView(this); t.setText("Clock position"); t.setTextColor(ink); t.setPadding(0, dp(12), 0, 0); root.addView(t, new LinearLayout.LayoutParams(-1, -2));
         RadioGroup g = new RadioGroup(this); g.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < 3; i++) { RadioButton r = new RadioButton(this); r.setText(PLACES[i]); r.setId(100 + i); r.setTextColor(ink); g.addView(r, new RadioGroup.LayoutParams(0, dp(48), 1)); }
         g.check(100); g.setOnCheckedChangeListener((x, id) -> { place = id - 100; preview.invalidate(); });
         root.addView(g, new LinearLayout.LayoutParams(-1, -2));
+        g.getChildAt(2).setVisibility("Yes".equals(WatchService.features.get("Face without clock")) ? View.VISIBLE : View.GONE);
+        t = new TextView(this); t.setText("The watch draws the clock itself and only knows these places. If it covers something, move or flip the picture."); t.setTextColor(dark ? 0xFFA9B5AF : 0xFF5C6661); t.setTextSize(13); t.setPadding(0, 0, 0, dp(10)); root.addView(t, new LinearLayout.LayoutParams(-1, -2));
         t = new TextView(this); t.setText("Clock colour"); t.setTextColor(ink); root.addView(t, new LinearLayout.LayoutParams(-1, -2));
         swatches = new LinearLayout(this); root.addView(swatches, new LinearLayout.LayoutParams(-1, dp(52)));
         for (int c : COLORS) {
@@ -79,7 +83,7 @@ public class FaceActivity extends Activity {
                 nextFrame.setOnClickListener(v -> {
                     frameNo = (frameNo + 1) % count;
                     Bitmap n = BitmapFactory.decodeFile(Faces.frame(file, frameNo).getPath());
-                    if (n != null) preview.load(n);
+                    if (n != null) preview.load(preview.flipped ? preview.mirror(n) : n);
                     nextFrame.setText("Moving face: picture " + (frameNo + 1) + " of " + count + ". Tap for the next");
                 });
             }
@@ -114,7 +118,7 @@ public class FaceActivity extends Activity {
         if (q != 1 || r != RESULT_OK || i == null || i.getData() == null) return;
         Uri u = i.getData();
         try {
-            preview.load(ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), u), (d, inf, s) -> {
+            preview.flipped = false; preview.load(ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), u), (d, inf, s) -> {
                 d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int m = Math.min(inf.getSize().getWidth(), inf.getSize().getHeight()) / 900; if (m > 1) d.setTargetSampleSize(m);
             }));
@@ -144,6 +148,9 @@ public class FaceActivity extends Activity {
             photo = b; scale = min = Math.max(getWidth() / (float) b.getWidth(), getHeight() / (float) b.getHeight());
             x = (getWidth() - b.getWidth() * scale) / 2; y = (getHeight() - b.getHeight() * scale) / 2; fit();
         }
+        boolean flipped;
+        Bitmap mirror(Bitmap b) { Matrix m = new Matrix(); m.setScale(-1, 1); return Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true); }
+        void flip() { x = getWidth() - x - photo.getWidth() * scale; photo = mirror(photo); flipped = !flipped; fit(); }
         private void fit() { x = Math.min(0, Math.max(getWidth() - photo.getWidth() * scale, x)); y = Math.min(0, Math.max(getHeight() - photo.getHeight() * scale, y)); invalidate(); }
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (photo == null) return false;
@@ -158,9 +165,13 @@ public class FaceActivity extends Activity {
             c.drawColor(0xFF000000);
             if (photo != null) { Matrix m = new Matrix(); m.setScale(scale, scale); m.postTranslate(x, y); c.drawBitmap(photo, m, p); }
             if (!clock || place == 2) return;
-            p.setColor(color); p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextSize(getHeight() * .2f);
-            c.drawText("10:09", getWidth() / 2f, getHeight() * (place == 0 ? .24f : .9f), p);
+            // Measured from a photo of the real watch: bottom left. Top right follows the original app, which mirrors the layout.
+            float W = getWidth(), H = getHeight(), left = W * (place == 1 ? .105f : .415f), base = H * (place == 1 ? .915f : .285f), day = H * (place == 1 ? .71f : .085f);
+            p.setColor(color); p.setTextAlign(Paint.Align.LEFT); p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            text(c, "10:09", left, base, W * .48f);
+            text(c, "23 WED", left + W * .025f, day, W * .355f);
         }
+        private void text(Canvas c, String s, float left, float base, float width) { p.setTextSize(100); p.setTextSize(100 * width / p.measureText(s)); c.drawText(s, left, base, p); }
         @Override protected void onDraw(Canvas c) {
             Path q = new Path(); float r = getWidth() * .18f; q.addRoundRect(0, 0, getWidth(), getHeight(), r, r, Path.Direction.CW);
             c.clipPath(q); paintFace(c, true);
