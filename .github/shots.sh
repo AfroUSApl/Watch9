@@ -10,13 +10,10 @@ for m in re.finditer(r'text=\"([^\"]*)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d
     if m[1].lower()=='$1'.lower(): print((int(m[2])+int(m[4]))//2,(int(m[3])+int(m[5]))//2); break
 "); adb shell input tap $1 $2; }
 adb shell cmd uimode night no
-adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
-ver() { adb shell dumpsys package $P | grep -m1 versionCode; adb shell dumpsys package $P | grep -m1 installerPackageName; }
-open --ei tab 4; adb shell am force-stop $P; for n in 90 91; do adb push new$n.apk /data/local/tmp/; adb shell "cat /data/local/tmp/new$n.apk | run-as $P sh -c 'mkdir -p files; cat > files/new$n.apk'"; done; adb shell run-as $P ls -l files | tee shots/ls.txt
-{ echo "start"; ver; } > shots/up.txt
-open --ei tab 4 --ez ask true --es selfupdate /data/data/$P/files/new90.apk; sleep 3; snap h0
-adb shell input tap 540 250; sleep 33; snap h1; { echo "question dismissed, 33 s later"; ver; } >> shots/up.txt
-tap "Try again"; sleep 6; snap h2; tap "Update"; sleep 8; snap h3; { echo "Try again, then Update"; ver; } >> shots/up.txt
+open --ei tab 2; snap c0; adb shell input swipe 500 1700 500 700 400; sleep 1; snap c1; adb shell input swipe 500 1700 500 700 400; sleep 1; snap c2
+tap "Next about $(date -d "$(date +%F) +16 days" "+%-d %B"), reminder 2 days before. Tap to change"; sleep 2; snap c3; adb shell input keyevent 4; sleep 1
+adb shell am force-stop $P; open --ei tab 2 --ez camera true; sleep 4; snap c4; sleep 5; snap c5; sleep 8; snap c6
+adb shell ls -l /sdcard/DCIM/Watch9 | tee shots/photos.txt; F=$(adb shell ls /sdcard/DCIM/Watch9 | head -1 | tr -d '\r'); adb pull /sdcard/DCIM/Watch9/$F shots/photo.jpg
 timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -90 > shots/applog.txt
 adb logcat -d -b crash > shots/crash.txt
 adb logcat -d | grep -iE "PackageInstaller|watch9" | tail -60 > shots/log.txt

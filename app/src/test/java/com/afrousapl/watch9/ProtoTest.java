@@ -96,6 +96,13 @@ public class ProtoTest {
         assertEquals(0xFFFFFFFF, f.preview[100 * 240 + 120]); assertEquals(0xFF000000, f.frames[0][100 * 240 + 120]);
         b[4] = 0x22; b[24] = 0x22; assertTrue(FaceFile.read(b) == null);
     }
+    @Test public void medicineAndCycle() {
+        assertEquals("BC 7B 02 08 01 7F 08 00 14 1E 00 00 BA", Proto.hex(Proto.medicine(new int[]{1, 127, 8, 0, 20, 30, 0, 0})));
+        byte[] f = Proto.women(new int[]{1, 2, 5, 28, 9, 30}, 20800);
+        assertEquals(19, f.length); assertEquals("BC 6E 02 0E 01 01 02 01 05 1C", Proto.hex(java.util.Arrays.copyOf(f, 10)));
+        assertEquals(20800L * 86400, Proto.u32(f, 10)); assertEquals(9 * 3600 + 1800, Proto.u32(f, 14));
+        assertEquals(128, Proto.nextPeriod(100, 28, 101)); assertEquals(128, Proto.nextPeriod(100, 28, 128)); assertEquals(156, Proto.nextPeriod(100, 28, 129)); assertEquals(100, Proto.nextPeriod(100, 28, 100));
+    }
     @Test public void sleep() {
         byte[] p = new byte[26];
         int a = 1798000000, b = a + 5400;

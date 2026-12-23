@@ -23,10 +23,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           chmod +x gradlew
-          build() { sed -i "s/versionCode [0-9]*/versionCode $1/" app/build.gradle; for wait in 60 180 0; do ./gradlew --no-daemon $2 assembleDebug && return; sleep $wait; done; exit 1; }
-          build 90 testDebugUnitTest; cp app/build/outputs/apk/debug/app-debug.apk new90.apk
-          build 91; cp app/build/outputs/apk/debug/app-debug.apk new91.apk
-          build 19
+          for wait in 60 180 0; do ./gradlew --no-daemon testDebugUnitTest assembleDebug && break; [ $wait = 0 ] && exit 1; sleep $wait; done
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33

@@ -15,6 +15,9 @@
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <!-- Internet is used only for app updates and faces (GitHub) and weather (open-meteo.com) -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Optional: take a photo from the watch -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
@@ -34,6 +37,7 @@
         <activity android:name=".LogActivity" android:exported="false" android:label="Log" android:parentActivityName=".MainActivity" />
         <activity android:name=".FaceActivity" android:exported="false" android:label="Photo watch face" android:parentActivityName=".MainActivity" android:configChanges="orientation|screenSize|uiMode" />
         <activity android:name=".OnlineFaces" android:exported="false" android:label="Faces from GitHub" android:parentActivityName=".MainActivity" android:configChanges="orientation|screenSize" />
+        <activity android:name=".CameraActivity" android:exported="false" android:label="Watch camera" android:screenOrientation="portrait" android:launchMode="singleTop" android:configChanges="orientation|screenSize|uiMode" />
         <receiver android:name=".Updater$Result" android:exported="false" />
         <service android:name=".WatchService" android:exported="false"
             android:foregroundServiceType="connectedDevice" />

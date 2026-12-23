@@ -37,8 +37,8 @@ public class MainActivity extends Activity {
     private ChartView stepChart, heartChart, oxChart;
     private SleepView sleepChart;
     private Button connect;
-    private Switch sitOn, drinkOn, wristOn;
-    private TextView sitText, drinkText;
+    private Switch sitOn, drinkOn, wristOn, medOn, cycleOn;
+    private TextView sitText, drinkText, medText, cycleText, wristText;
     private LocalDate shown = LocalDate.now();
     private boolean drawPending, filling;
 
@@ -83,6 +83,7 @@ public class MainActivity extends Activity {
         if (demo && getIntent().hasExtra("online")) { if (!getIntent().getStringExtra("online").isEmpty()) { OnlineFaces.folder = getIntent().getStringExtra("online"); OnlineFaces.branch = "screens"; } OnlineFaces.start = getIntent().getIntExtra("from", 0); startActivity(new Intent(this, OnlineFaces.class)); }
         if (b == null) Updater.whatsNew(this);
         if (demo && b == null && getIntent().hasExtra("selfupdate")) { Updater.forceQuestion = getIntent().hasExtra("ask"); Updater.test(this, getIntent().getStringExtra("selfupdate")); }
+        if (demo && getIntent().hasExtra("camera")) { startActivity(new Intent(this, CameraActivity.class)); WatchService.ui.postDelayed(() -> WatchService.camera(this, 1), 9000); WatchService.ui.postDelayed(() -> WatchService.camera(this, 0), 16000); }
         if (demo && getIntent().hasExtra("update")) { Updater.pretendOld = true; WatchService.ui.postDelayed(() -> Updater.check(this, false), 300); }
         show(b == null ? getIntent().getIntExtra("tab", 0) % 5 : b.getInt("tab"));
         if (b == null && !demo) {
@@ -142,7 +143,8 @@ public class MainActivity extends Activity {
         text(page, "Readings from this watch are estimates, not medical measurements.", 13, mute).setPadding(dp(4), dp(12), dp(4), 0);
     }
     private void watch() {
-        LinearLayout c = section("Find"), r = row(c);
+        LinearLayout c = section("Find and camera"), r = row(c);
+        button(r, "Watch camera", v -> startActivity(new Intent(this, CameraActivity.class)));
         button(r, "Find watch", v -> WatchService.command(Proto.write(Proto.FIND, 0), "find watch"));
 
         c = section("Alarms");
@@ -152,14 +154,24 @@ public class MainActivity extends Activity {
         c = section("Reminders");
         sitOn = remind(c, "Sit reminder", true); sitText = link(c, v -> editReminder(true));
         drinkOn = remind(c, "Drink reminder", false); drinkText = link(c, v -> editReminder(false));
+        medOn = sw(c, "Medicine reminder", on -> {
+            int[] m = medicine();
+            if (on && !anyTime(m)) { draw(); editMedicine(); return; }
+            m[0] = on ? 1 : 0; sendMedicine(m);
+        });
+        medText = link(c, v -> editMedicine());
+        cycleOn = sw(c, "Cycle reminder", on -> { if (on && !WatchService.prefs(this).contains("cycleDay")) { draw(); editCycle(); return; } int[] w = cycle(); w[0] = on ? 1 : 0; sendCycle(w, WatchService.prefs(this).getLong("cycleDay", LocalDate.now().toEpochDay())); });
+        cycleText = link(c, v -> editCycle());
+        text(c, "For important medicine, set an alarm on the phone as well. The cycle dates stay on this phone and the watch.", 13, mute);
 
         c = section("Watch settings");
         wristOn = sw(c, "Raise wrist to wake the screen", on -> {
             int[] w = WatchService.wrist == null ? new int[]{0, 0, 0, 0, 23, 59} : WatchService.wrist;
             if (w[2] == w[4] && w[3] == w[5]) { w[2] = 0; w[3] = 0; w[4] = 23; w[5] = 59; }
             w[0] = on ? 1 : 0; WatchService.wrist = w;
-            WatchService.command(Proto.write(Proto.WRIST, w[0], w[2], w[3], w[4], w[5]), "raise to wake");
+            sendWrist(w);
         });
+        wristText = link(c, v -> editWrist());
         goalSet = link(c, v -> editGoal());
         choice(c, "Clock", "clock", new String[]{"24-hour", "12-hour"}, Proto.CLOCK);
         choice(c, "Distance", "units", new String[]{"Kilometres", "Miles"}, Proto.UNITS);
@@ -302,6 +314,15 @@ public class MainActivity extends Activity {
         drawAlarms(); drawFaces();
         reminder(sitOn, sitText, WatchService.sit); reminder(drinkOn, drinkText, WatchService.drink);
         wristOn.setChecked(WatchService.wrist != null && WatchService.wrist[0] == 1);
+        int[] wr = WatchService.wrist, m = medicine(), cy = cycle();
+        wristText.setText((wr == null || allDay(wr) ? "All day" : String.format(Locale.UK, "From %02d:%02d to %02d:%02d", wr[2], wr[3], wr[4], wr[5])) + ". Tap to change");
+        medOn.setChecked(m[0] == 1);
+        StringBuilder mt = new StringBuilder();
+        for (int i = 2; i < 8; i += 2) if (m[i] + m[i + 1] > 0) mt.append(mt.length() == 0 ? "" : ", ").append(String.format(Locale.UK, "%02d:%02d", m[i], m[i + 1]));
+        medText.setText(mt.length() == 0 ? "Up to 3 times a day. Tap to set" : mt + ", " + days(new int[]{0, 3, m[1]}) + ". Tap to change");
+        cycleOn.setChecked(cy[0] == 1);
+        if (!p.contains("cycleDay")) cycleText.setText("Reminds before the next period. Tap to set");
+        else cycleText.setText("Next about " + LocalDate.ofEpochDay(Proto.nextPeriod(p.getLong("cycleDay", 0), cy[3], LocalDate.now().toEpochDay())).format(DateTimeFormatter.ofPattern("d MMMM", Locale.UK)) + ", reminder " + cy[1] + (cy[1] == 1 ? " day" : " days") + " before. Tap to change");
         goalSet.setText(String.format(Locale.UK, "Step goal: %,d", goal));
         info.setText(WatchService.features.isEmpty() ? "Connect the watch to see its details." : WatchService.list(WatchService.info) + "\n\n" + WatchService.list(WatchService.features));
         String on = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
@@ -438,6 +459,101 @@ public class MainActivity extends Activity {
             pick(r[2], r[3], (h, m) -> { r[2] = h; r[3] = m; toast("Choose the end time"); pick(r[4], r[5], (h2, m2) -> { r[4] = h2; r[5] = m2; r[0] = 1; sendReminder(isSit, r); }); });
         }).show();
     }
+    private static boolean allDay(int[] w) { return w[2] == w[4] && w[3] == w[5] || w[2] == 0 && w[3] == 0 && w[4] == 23 && w[5] == 59; }
+    private void sendWrist(int[] w) {
+        if (offline()) { draw(); return; }
+        WatchService.wrist = w; WatchService.command(Proto.write(Proto.WRIST, w[0], w[2], w[3], w[4], w[5]), "raise to wake"); draw();
+    }
+    private void editWrist() {
+        new AlertDialog.Builder(this).setTitle("Raise to wake").setItems(new String[]{"All day", "Only between certain hours"}, (d, i) -> {
+            if (i == 0) { sendWrist(new int[]{1, 0, 0, 0, 23, 59}); return; }
+            int[] w = WatchService.wrist == null || allDay(WatchService.wrist) ? new int[]{1, 0, 8, 0, 22, 0} : WatchService.wrist.clone();
+            toast("Choose the start time");
+            pick(w[2], w[3], (h, m) -> { toast("Choose the end time"); pick(w[4], w[5], (h2, m2) -> {
+                if (h == h2 && m == m2) { toast("The start and end must be different"); return; }
+                sendWrist(new int[]{1, w[1], h, m, h2, m2});
+            }); });
+        }).show();
+    }
+
+    private static int[] medicine() { return WatchService.medicine != null ? WatchService.medicine.clone() : new int[]{0, 127, 0, 0, 0, 0, 0, 0}; }
+    private static boolean anyTime(int[] m) { return m[2] + m[3] + m[4] + m[5] + m[6] + m[7] > 0; }
+    private void sendMedicine(int[] m) {
+        if (offline()) { draw(); return; }
+        WatchService.medicine = m;
+        WatchService.command(Proto.medicine(m), "medicine reminder"); WatchService.command(Proto.read(Proto.CONFIG), "read watch settings"); draw();
+    }
+    private void editMedicine() {
+        if (offline()) return;
+        new AlertDialog.Builder(this).setTitle("How many times a day?").setItems(new String[]{"Once", "Twice", "Three times"}, (d, i) -> {
+            int[] old = medicine(), m = {1, (old[1] & 127) == 0 ? 127 : old[1] & 127, 0, 0, 0, 0, 0, 0};
+            medicineTime(m, old, 0, i + 1);
+        }).show();
+    }
+    private void medicineTime(int[] m, int[] old, int at, int count) {
+        if (at == count) { medicineDays(m); return; }
+        int o = 2 + 2 * at; int[] usual = {8, 14, 20};
+        boolean had = old[o] + old[o + 1] > 0;
+        if (count > 1) toast("Time " + (at + 1) + " of " + count);
+        pick(had ? old[o] : usual[at], had ? old[o + 1] : 0, (h, n) -> {
+            if (h + n == 0) { toast("The watch cannot use 00:00. Choose 00:01 or 23:59."); medicineTime(m, old, at, count); return; }
+            m[o] = h; m[o + 1] = n; medicineTime(m, old, at + 1, count);
+        });
+    }
+    private void medicineDays(int[] m) {
+        boolean[] on = new boolean[7];
+        for (int i = 0; i < 7; i++) on[i] = (m[1] >> (i + 1) % 7 & 1) == 1;
+        new AlertDialog.Builder(this).setTitle("On which days?").setMultiChoiceItems(new String[]{"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"}, on, (d, i, v) -> on[i] = v).setPositiveButton("Save", (d, w) -> {
+            int bits = 0; for (int i = 0; i < 7; i++) if (on[i]) bits |= 1 << (i + 1) % 7;
+            if (bits == 0) { toast("Choose at least one day"); medicineDays(m); return; }
+            m[1] = bits; sendMedicine(m);
+        }).setNegativeButton("Cancel", null).show();
+    }
+
+    /** {on, days before, days of period, days of cycle, hour, minute}. The watch does not report these, so the app keeps them. */
+    private int[] cycle() {
+        SharedPreferences p = WatchService.prefs(this);
+        return new int[]{p.getInt("cycleOn", 0), p.getInt("cycleBefore", 1), p.getInt("cyclePeriod", 5), p.getInt("cycleLength", 28), p.getInt("cycleHour", 9), p.getInt("cycleMinute", 0)};
+    }
+    private void sendCycle(int[] w, long first) {
+        if (offline()) { draw(); return; }
+        WatchService.prefs(this).edit().putInt("cycleOn", w[0]).putInt("cycleBefore", w[1]).putInt("cyclePeriod", w[2]).putInt("cycleLength", w[3]).putInt("cycleHour", w[4]).putInt("cycleMinute", w[5]).putLong("cycleDay", first).apply();
+        WatchService.secret(Proto.women(w, first), "cycle reminder"); draw();
+    }
+    private void editCycle() {
+        int[] w = cycle();
+        long[] first = {WatchService.prefs(this).getLong("cycleDay", LocalDate.now().toEpochDay())};
+        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(24), dp(10), dp(24), 0);
+        TextView[] day = new TextView[1], at = new TextView[1];
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK);
+        day[0] = link(l, v -> {
+            LocalDate a = LocalDate.ofEpochDay(first[0]);
+            DatePickerDialog d = new DatePickerDialog(this, (x, y, m, n) -> { first[0] = LocalDate.of(y, m + 1, n).toEpochDay(); day[0].setText("First day of last period: " + LocalDate.ofEpochDay(first[0]).format(f)); }, a.getYear(), a.getMonthValue() - 1, a.getDayOfMonth());
+            d.getDatePicker().setMaxDate(System.currentTimeMillis()); d.show();
+        });
+        day[0].setText("First day of last period: " + LocalDate.ofEpochDay(first[0]).format(f));
+        Spinner period = numbers(l, "Period lasts (days)", 2, 10, w[2]), length = numbers(l, "Cycle, first day to first day (days)", 20, 45, w[3]), before = numbers(l, "Remind this many days before", 1, 3, w[1]);
+        at[0] = link(l, v -> new TimePickerDialog(this, (x, h, m) -> { w[4] = h; w[5] = m; at[0].setText(String.format(Locale.UK, "Remind at %02d:%02d", h, m)); }, w[4], w[5], true).show());
+        at[0].setText(String.format(Locale.UK, "Remind at %02d:%02d", w[4], w[5]));
+        ScrollView s = new ScrollView(this); s.addView(l);
+        new AlertDialog.Builder(this).setTitle("Cycle reminder").setView(s).setPositiveButton("Save", (d, i) -> {
+            w[0] = 1; w[2] = period.getSelectedItemPosition() + 2; w[3] = length.getSelectedItemPosition() + 20; w[1] = before.getSelectedItemPosition() + 1; sendCycle(w, first[0]);
+        }).setNeutralButton("Delete data", (d, i) -> {
+            if (offline()) return;       // the watch must be told too
+            w[0] = 0; WatchService.secret(Proto.women(w, LocalDate.now().toEpochDay()), "cycle reminder off");
+            SharedPreferences.Editor e = WatchService.prefs(this).edit();
+            for (String k : new String[]{"cycleOn", "cycleBefore", "cyclePeriod", "cycleLength", "cycleHour", "cycleMinute", "cycleDay"}) e.remove(k);
+            e.apply(); draw();
+        }).setNegativeButton("Cancel", null).show();
+    }
+    private Spinner numbers(LinearLayout to, String title, int from, int last, int now) {
+        LinearLayout r = row(to); r.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = new TextView(this); t.setText(title); t.setTextSize(16); t.setTextColor(ink); r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        Integer[] n = new Integer[last - from + 1]; for (int i = 0; i < n.length; i++) n[i] = from + i;
+        Spinner s = new Spinner(this); s.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, n)); s.setSelection(Math.max(0, Math.min(n.length - 1, now - from))); s.setContentDescription(title);
+        r.addView(s, new LinearLayout.LayoutParams(dp(92), dp(48)));
+        return s;
+    }
     private void editGoal() {
         EditText e = new EditText(this);
         e.setInputType(InputType.TYPE_CLASS_NUMBER); e.setText(String.valueOf(WatchService.prefs(this).getInt("goal", 8000)));
@@ -510,7 +626,7 @@ public class MainActivity extends Activity {
         scanDialog = new AlertDialog.Builder(this).setTitle("Looking for watches…").setAdapter(names, (d, i) -> {
             WatchService.prefs(this).edit().putString("mac", macs.get(i)).apply();
             WatchService.log("Chosen: " + names.getItem(i).replace('\n', ' '));
-            WatchService.info.clear(); WatchService.features.clear(); WatchService.alarms = null; WatchService.sit = WatchService.drink = WatchService.wrist = null;
+            WatchService.info.clear(); WatchService.features.clear(); WatchService.alarms = null; WatchService.medicine = null; WatchService.sit = WatchService.drink = WatchService.wrist = null;
             stopScan(); WatchService.start(this, WatchService.CONNECT);
         }).setNegativeButton("Cancel", null).setOnDismissListener(d -> stopScan()).create();
         scanDialog.show();

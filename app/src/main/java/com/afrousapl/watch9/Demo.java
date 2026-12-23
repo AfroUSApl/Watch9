@@ -22,6 +22,8 @@ final class Demo {
         WatchService.info.put("Battery", "73%"); WatchService.info.put("Firmware", "NJY-N4Q-1.1.7");
         WatchService.features.put("Screen", "240 × 294"); WatchService.features.put("Heart rate", "Yes"); WatchService.features.put("Video watch face", "Yes"); WatchService.features.put("Face without clock", "Yes");
         WatchService.alarms = new int[][]{{1, 3, 0x3E, 7, 30}, {0, 1, 0, 9, 0}, new int[5], new int[5]};
+        WatchService.medicine = new int[]{1, 127, 8, 0, 20, 0, 0, 0};
+        WatchService.prefs(c).edit().putInt("cycleOn", 1).putInt("cycleBefore", 2).putLong("cycleDay", t.toEpochDay() - 12).apply();
         WatchService.sit = new int[]{1, 60, 9, 0, 18, 0}; WatchService.drink = new int[]{0, 90, 9, 0, 20, 0}; WatchService.wrist = new int[]{1, 0, 0, 0, 23, 59};
         for (java.io.File f : Faces.all(c)) Faces.delete(f);
         try { Faces.add(c, "Night sky.bin", face(0x0B1540, 0x5A2A82)); Faces.add(c, "Sunrise.bin", face(0xE8743B, 0xF6D365)); Faces.add(c, "Meadow.bin", moving(face(0x0E5A4A, 0x9BD770))); } catch (Exception e) { throw new RuntimeException(e); }

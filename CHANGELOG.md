@@ -1,3 +1,9 @@
+## 0.20 (code 20)
+- New: medicine reminder, up to 3 times a day on the days you choose
+- New: cycle reminder. The dates stay on the phone and the watch, and are kept out of the log
+- New: watch camera. Press the camera button on the watch to take a photo with the phone
+- Raise to wake can now work only between certain hours
+
 ## 0.19 (code 19)
 - Fixed: an update could hang on "Installing" until the app was closed. Watch9 now follows the install itself, clears stuck ones and offers Try again
 - Updates need one tap less where Android allows it

@@ -30,6 +30,7 @@ public class WatchService extends Service {
     static int heart, oxygen;
     static int[][] alarms;                 // null until the watch has sent them
     static int[] sit, drink, wrist;        // {on, minutes, start hour, start minute, end hour, end minute}
+    static int[] medicine;                 // {on, days, three times of hour and minute}
     static Runnable listener;
     private static WatchService self;
 
@@ -70,6 +71,8 @@ public class WatchService extends Service {
         });
     }
     static void command(byte[] f, String name) { ui.post(() -> { if (self != null && ready) self.send(f, name, true); else log("Watch is not connected"); }); }
+    /** For private things: the log gets the name only. */
+    static void secret(byte[] f, String name) { ui.post(() -> { if (self != null && ready) self.send(f, name, false); else log("Watch is not connected"); }); }
     static boolean sendingFace() { return self != null && self.face != null; }
     static void sendFace(byte[] f) { ui.post(() -> { if (self != null && ready) self.faceBegin(f); else tell(-1, "The watch is not connected"); }); }
     private static void tell(int percent, String s) { if (percent < 0 || percent == 100) log((percent < 0 ? "! " : "") + "Watch face: " + s); if (faceListener != null) faceListener.at(percent, s); }
@@ -208,7 +211,7 @@ public class WatchService extends Service {
         @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) {
             byte[] v = c.getValue().clone();
             on(g, () -> {
-                log("< " + Proto.hex(v));
+                log(v.length > 1 && v[1] == Proto.WOMEN ? "< cycle reminder answer" : "< " + Proto.hex(v));
                 for (Proto.Frame f : reader.add(v)) handle(f);
                 ui.removeCallbacks(dropPartial); if (reader.pending()) ui.postDelayed(dropPartial, 2000);
             });
@@ -331,16 +334,34 @@ public class WatchService extends Service {
             case Proto.ALARMS: int[][] a = Proto.parseAlarms(p); if (a != null) alarms = a; break;
             case Proto.CONFIG:
                 if (n < 118) { log("! Watch settings reply is shorter than expected (" + n + ")"); break; }
-                sit = part(p, 88); drink = part(p, 96); wrist = part(p, 112); break;
+                sit = part(p, 88); drink = part(p, 96); wrist = part(p, 112);
+                if (n > 131) { int[] d = new int[8]; for (int i = 0; i < 8; i++) d[i] = Proto.u8(p, 124 + i); medicine = d[2] > 23 || d[4] > 23 || d[6] > 23 || d[3] > 59 || d[5] > 59 || d[7] > 59 ? null : d; }
+                break;
             case Proto.WEATHER_NOW: Weather.update(this, false); break;
             case Proto.FIND_PHONE: if (p[0] == 1) startRing(); else stopRing(); break;
             case Proto.FACE_START: case Proto.FACE_DATA: case Proto.FACE_END: faceReply(f.cmd, p); break;
-            case Proto.CAMERA: log("Watch camera button"); break;
+            case Proto.CAMERA: camera(this, p[0]); break;
             case Proto.CALL: log("Watch call button " + p[0]); if (p[0] == 0) reject(); break;
             default: break;
         }
         changed();
     }
+    /** From the watch: 2 its camera screen was opened, 1 the button was pressed, 0 it was closed. */
+    static void camera(Context c, int what) {
+        log("Watch camera: " + (what == 1 ? "take a photo" : what == 2 ? "opened" : what == 0 ? "closed" : "code " + what));
+        CameraActivity a = CameraActivity.open;
+        if (what == 1 && a != null) a.shoot();
+        else if (what == 0 && a != null) a.finish();
+        else if ((what == 1 || what == 2) && a == null) {
+            if (listener != null) { c.startActivity(new Intent(c, CameraActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; }
+            // Android does not let an app in the background open a screen by itself.
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(new NotificationChannel("camera", "Camera from the watch", NotificationManager.IMPORTANCE_HIGH));
+            nm.notify(4, new Notification.Builder(c, "camera").setSmallIcon(R.drawable.ic_watch).setContentTitle("Camera opened on your watch").setContentText("Tap to open the camera here").setAutoCancel(true).setTimeoutAfter(120_000)
+                    .setContentIntent(PendingIntent.getActivity(c, 4, new Intent(c, CameraActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
+        }
+    }
+    static void cancelCameraNote(Context c) { c.getSystemService(NotificationManager.class).cancel(4); }
     private void slots(String kind, byte[] p) {
         if (p.length != 48) return;
         int[] v = new int[48];

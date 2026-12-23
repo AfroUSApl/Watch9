@@ -8,7 +8,7 @@ import java.util.List;
 final class Proto {
     static final int FIND = 0, NOTIFY = 11, PRODUCT = 60, FIRMWARE = 62, UI = 63, TIME = 67, BATTERY = 72, STEPS_DAY = 74,
             SLEEP = 79, HR_LIVE = 92, HR_DAY = 95, OX_DAY = 96, CAMERA = 100, PHONE_TYPE = 103, TODAY = 105, FIND_PHONE = 106, CALL = 111, FEATURES = 121,
-            UNITS = 66, CLOCK = 68, TEMP_UNIT = 69, GOAL = 73, WEATHER_WEEK = 82, WEATHER_NOW = 83, WRIST = 84, SIT = 86, DRINK = 87, ALARMS = 90, ALL_DAY = 98, CONFIG = 102, CALL_MAC = 122,
+            UNITS = 66, CLOCK = 68, TEMP_UNIT = 69, GOAL = 73, WEATHER_WEEK = 82, WEATHER_NOW = 83, WRIST = 84, SIT = 86, DRINK = 87, ALARMS = 90, ALL_DAY = 98, CONFIG = 102, CALL_MAC = 122, WOMEN = 110, MEDICINE = 123,
             FACE_START = 200, FACE_DATA = 201, FACE_END = 202, FACE_CHUNK = 230;
     static final int T_OTHER = 0, T_CALL = 1, T_SMS = 3, T_WECHAT = 4, T_FACEBOOK = 6, T_MESSENGER = 7, T_TWITTER = 8, T_WHATSAPP = 11, T_KAKAO = 13;
     static final int[] FEATURE_BYTE = {16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 9, 10, 14, 15};
@@ -91,6 +91,17 @@ final class Proto {
         }
         return a;
     }
+    /** {on, days (bit 0 = Sunday), then three times of hour and minute}. A time that is not used is 0, 0. */
+    static byte[] medicine(int[] m) { if (m.length != 8) throw new IllegalArgumentException("medicine"); return write(MEDICINE, m); }
+    /** {on, days before, days of period, days of cycle, hour, minute} and the first day of the last period, as days since 1970. */
+    static byte[] women(int[] w, long firstDay) {
+        long a = firstDay * 86400, t = w[4] * 3600L + w[5] * 60L;
+        int[] p = {1, 1, w[1], w[0], w[2], w[3], 0, 0, 0, 0, 0, 0, 0, 0};
+        for (int i = 0; i < 4; i++) { p[6 + i] = (int) (a >> 8 * i) & 255; p[10 + i] = (int) (t >> 8 * i) & 255; }
+        return write(WOMEN, p);
+    }
+    /** The next expected first day on or after today: a plain count of cycles, not a medical prediction. */
+    static long nextPeriod(long firstDay, int cycle, long today) { return today <= firstDay ? firstDay : firstDay + (today - firstDay + cycle - 1) / cycle * cycle; }
     static byte[] goal(int steps) { return write(GOAL, steps & 255, steps >> 8 & 255, steps >> 16 & 255, steps >> 24 & 255); }
     /** Days of {weekday 0 = Sunday, type, high, low, pressure, UV, humidity, wind direction, wind force, visibility in m, rain in mm}. */
     static byte[] forecast(int[][] days) {
