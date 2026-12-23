@@ -1,18 +1,94 @@
 # Watch9
 
-A small Android companion app for the "Watch 9" smartwatch (firmware `NJY-N4Q`). No account, no ads, no cloud. The internet is used only for app updates and faces (GitHub) and, if you choose a town, weather (open-meteo.com).
+An Android companion app for the "Watch 9" smartwatch. No account, no ads, no cloud.
 
-**Test version:** connect and reconnect, time sync, battery, today's readings, phone notifications, call alerts and reject, weather, daily charts, alarms, reminders, find watch, find phone, log reader, updates inside the app.
+**[Download the newest version](../../releases/latest)** · [What's new](CHANGELOG.md)
 
-Watch faces are sent as pictures only. The watch draws its own clock, top right or bottom left. Not included on purpose: firmware writes.
+| Home | Health | Reminders | Faces |
+|---|---|---|---|
+| ![Home](docs/home.png) | ![Health](docs/health.png) | ![Reminders](docs/watch.png) | ![Faces](docs/faces.png) |
 
-## Faces
-Put `.bin` face files in the [`Faces`](Faces) folder. The app lists them under Faces, Download faces from GitHub, draws the picture from the file itself and uses the file name as the title. Uploading a face does not make a new app version.
+*Screenshots show sample data.*
 
-The same screen also browses the Wearfit faces in [fbiego/watch-face-wearfit](https://github.com/fbiego/watch-face-wearfit) (MIT). They are read from there, not copied here.
+## Which watch
+Made for the "Watch 9" with firmware `NJY-N4Q-1.1.7` and a 240 × 294 screen. Many different watches are sold under similar names, so check the firmware in the watch's About screen first. Other `NJY` watches may work, but have not been tried.
 
 ## Install
-Download `Watch9.apk` from [Releases](../../releases/latest). Needs Android 10 or newer.
+1. Download `Watch9.apk` from [Releases](../../releases/latest) and open it. Allow your browser or file app to install apps if Android asks. Needs Android 10 or newer.
+2. Close or uninstall the watch's original app, because the watch talks to one app at a time.
+3. Open Watch9, allow **Nearby devices** (Location on Android 10 and 11) and choose your watch.
+4. For messages on the watch, go to **Settings → Notification access** and turn on Watch9.
+5. If the connection drops when the screen is off, use **Settings → Allow running in background**.
+
+The app checks for updates here on GitHub and installs them when you agree.
+
+## What it does
+- **Readings:** steps, distance, calories, heart rate, blood oxygen and sleep, with charts for a day or a week
+- **Phone on the watch:** messages from the apps you choose, incoming calls, rejecting a call, weather
+- **Alarms and reminders:** four alarms, sitting, drinking, medicine and cycle reminders
+- **Tools:** find watch, find phone, take a photo from the watch
+- **Watch settings:** raise to wake, step goal, 12 or 24-hour clock, units, all-day heart rate
+- **Watch faces:** see below
+- **Log:** see what the app and the watch say to each other, then copy, share or save it
+
+Readings from this watch are estimates, not medical measurements. Don't rely on it alone for important medicine.
+
+## Watch faces
+
+| Download | Your own layout | Analog hands |
+|---|---|---|
+| ![Download faces](docs/download.png) | ![Own layout](docs/layout.png) | ![Analog hands](docs/analog.png) |
+
+- **From a photo, GIF or video.** Drag and pinch to fit it. Faces can move.
+- **My own layout.** Put live time, date, steps, battery, heart rate, calories, distance and seconds anywhere on the picture.
+- **Analog hands** in three styles, with your own colours and dial marks.
+- **`.bin` files.** Faces made for this watch are sent as they are. From Wearfit faces, the app takes the picture or animation and you add the live parts.
+- **Download faces from GitHub.** Shows the [`Faces`](Faces) folder of this page, and 1,000 Wearfit faces from [fbiego's collection](https://github.com/fbiego/watch-face-wearfit), which are read from there and not copied here.
+
+### Add a face to this page
+Upload a `.bin` file to the [`Faces`](Faces) folder. The file name becomes the title, and the app draws the picture from the file, so no screenshot is needed. Please add only faces that you made or are allowed to share.
+
+## Tested on the real watch
+
+| Works | Not confirmed yet |
+|---|---|
+| Connection and time | Analog hands |
+| Find watch | Medicine and cycle reminders |
+| Test message | Watch camera |
+| Photo faces, both clock places and clock colours | Raise to wake hours |
+| Moving faces | Seconds, heart rate and calories on a face |
+| Own layout with time, date, steps, distance and battery | Rejecting a real call |
+
+Everything has also been run on a virtual phone with Android 13.
+
+**Known limits**
+- Faces of the newest kind can show coloured noise on firmware 1.1.7. The app warns before sending one.
+- The watch turns analog hands around the middle of the screen, so they don't fit faces with a small clock at the side.
+- The app never changes the watch's firmware. This is on purpose, because a bad update could break the watch.
+
+## Privacy
+Readings, reminders and faces stay on your phone and watch. The internet is used only for:
+- app updates and faces, from GitHub
+- weather, from [open-meteo.com](https://open-meteo.com), if you choose a town
+
+The text of your messages and your cycle dates are kept out of the log. Look through a log before you share it: it does hold readings and the watch's Bluetooth messages.
+
+## If something goes wrong
+- **The watch is not found:** close the original app, turn Bluetooth off and on, and keep the watch next to the phone.
+- **A face looks wrong:** hold the watch screen and pick another face.
+- **A face will not send:** charge the watch to at least 30% and leave both devices alone until it is done.
+- **An update hangs:** wait for **Try again** to appear.
+- **Anything else:** open an [issue](../../issues) with the log from **Settings → Open log**.
+
+## For developers
+Plain Java with no libraries, built by GitHub Actions. `./gradlew testDebugUnitTest assembleDebug` builds and tests it. Useful places to start:
+- [`Proto.java`](app/src/main/java/com/afrousapl/watch9/Proto.java): the watch's Bluetooth messages
+- [`NativeFace.java`](app/src/main/java/com/afrousapl/watch9/NativeFace.java) and [`NativeMaker.java`](app/src/main/java/com/afrousapl/watch9/NativeMaker.java): reading and building the watch's own face format
+- [`FaceFile.java`](app/src/main/java/com/afrousapl/watch9/FaceFile.java): reading Wearfit faces
 
 ## Credits
-Written from scratch. The NJY / RuiYu protocol is also documented by [Watchinese](https://github.com/The-Omid/Watchinese) (MIT).
+- [Watchinese](https://github.com/The-Omid/Watchinese) (MIT) also documents the NJY / RuiYu protocol
+- [watch-face-wearfit](https://github.com/fbiego/watch-face-wearfit) by Felix Biego (MIT)
+- Weather data by [Open-Meteo](https://open-meteo.com)
+
+Watch9 is an independent project, not connected with the maker of the watch or its app.
