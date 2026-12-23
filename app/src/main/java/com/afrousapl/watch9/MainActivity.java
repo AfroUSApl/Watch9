@@ -22,11 +22,11 @@ import java.util.*;
 
 @SuppressLint({"MissingPermission", "SetTextI18n"})
 public class MainActivity extends Activity {
-    private static final String[] TABS = {"Home", "Health", "Watch", "Settings"}, DAYS = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+    private static final String[] TABS = {"Home", "Health", "Watch", "Faces", "Settings"}, DAYS = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
     private int ink, mute, card, accent, line, tab;
-    private final ScrollView[] pages = new ScrollView[4];
-    private final LinearLayout[] tabs = new LinearLayout[4];
-    private static final int[] ICONS = {R.drawable.ic_home, R.drawable.ic_heart, R.drawable.ic_watch, R.drawable.ic_tune};
+    private final ScrollView[] pages = new ScrollView[5];
+    private final LinearLayout[] tabs = new LinearLayout[5];
+    private static final int[] ICONS = {R.drawable.ic_home, R.drawable.ic_heart, R.drawable.ic_watch, R.drawable.ic_faces, R.drawable.ic_tune};
     private RingView ring;
     private ChartView todayChart;
     private WeekView stepWeek, heartWeek, oxWeek, sleepWeek;
@@ -58,27 +58,27 @@ public class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         GradientDrawable bg = new GradientDrawable(); bg.setColor(card); bg.setCornerRadius(dp(26));
         bar.setBackground(bg); bar.setElevation(dp(6)); bar.setPadding(dp(6), dp(6), dp(6), dp(6));
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             page = new LinearLayout(this);
             page.setOrientation(LinearLayout.VERTICAL);
             page.setPadding(dp(12), 0, dp(12), dp(20));
             pages[i] = new ScrollView(this);
             pages[i].addView(page);
             body.addView(pages[i], new FrameLayout.LayoutParams(-1, -1));
-            if (i == 0) home(); else if (i == 1) health(); else if (i == 2) watch(); else settings();
+            if (i == 0) home(); else if (i == 1) health(); else if (i == 2) watch(); else if (i == 3) faces(); else settings();
             int n = i;
             LinearLayout t = tabs[i] = new LinearLayout(this);
             t.setOrientation(LinearLayout.VERTICAL); t.setGravity(Gravity.CENTER); t.setOnClickListener(v -> show(n)); t.setContentDescription(TABS[i]);
             ImageView im = new ImageView(this); im.setImageResource(ICONS[i]); t.addView(im, new LinearLayout.LayoutParams(dp(24), dp(24)));
-            TextView tx = new TextView(this); tx.setText(TABS[i]); tx.setTextSize(13); tx.setPadding(0, dp(2), 0, 0); t.addView(tx, new LinearLayout.LayoutParams(-2, -2));
-            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, dp(58), 1); tp.setMargins(dp(3), 0, dp(3), 0); bar.addView(t, tp);
+            TextView tx = new TextView(this); tx.setText(TABS[i]); tx.setTextSize(12); tx.setSingleLine(true); tx.setPadding(0, dp(2), 0, 0); t.addView(tx, new LinearLayout.LayoutParams(-2, -2));
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, dp(58), 1); tp.setMargins(dp(2), 0, dp(2), 0); bar.addView(t, tp);
         }
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2); bp.setMargins(dp(12), dp(6), dp(12), dp(10));
         root.addView(bar, bp);
         setContentView(root);
         boolean demo = (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 && getIntent().hasExtra("demo");
         if (demo) { Demo.fill(this); week = getIntent().getBooleanExtra("week", false); }
-        show(b == null ? getIntent().getIntExtra("tab", 0) & 3 : b.getInt("tab"));
+        show(b == null ? getIntent().getIntExtra("tab", 0) % 5 : b.getInt("tab"));
         if (b == null && !demo) {
             if (!allowed()) askPermissions();
             else if (WatchService.prefs(this).getString("mac", null) != null && WatchService.status.equals("Not connected")) WatchService.start(this, WatchService.CONNECT);
@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
     @Override protected void onPause() { super.onPause(); stopScan(); WatchService.listener = null; }
     private void show(int n) {
         tab = n;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             pages[i].setVisibility(i == n ? View.VISIBLE : View.GONE);
             int col = i == n ? Ui.onAccent(this) : mute;
             tabs[i].setBackground(Ui.round(this, i == n ? accent : card, 20)); tabs[i].setSelected(i == n);
@@ -139,10 +139,6 @@ public class MainActivity extends Activity {
         LinearLayout c = section("Find"), r = row(c);
         button(r, "Find watch", v -> WatchService.command(Proto.write(Proto.FIND, 0), "find watch"));
 
-        c = section("Watch faces");
-        text(c, "Turn one of your photos into a watch face.", 15, mute);
-        button(row(c), "Make a photo face", v -> startActivity(new Intent(this, FaceActivity.class)));
-
         c = section("Alarms");
         alarmBox = new LinearLayout(this); alarmBox.setOrientation(LinearLayout.VERTICAL); c.addView(alarmBox);
         button(row(c), "Add alarm", v -> addAlarm());
@@ -168,6 +164,57 @@ public class MainActivity extends Activity {
                 .setNegativeButton("Turn off", (d, i) -> WatchService.command(Proto.write(Proto.ALL_DAY, 1, 0), "all-day heart rate off")).show());
 
         info = text(section("About the watch"), "", 15, ink);
+    }
+    private void faces() {
+        LinearLayout c = section("Add a face");
+        text(c, "Open Wearfit .bin faces or use a photo. The watch gets the picture and draws its own clock on it.", 15, mute);
+        LinearLayout r = row(c);
+        button(r, "Add .bin file", v -> {
+            try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 5); }
+            catch (ActivityNotFoundException e) { toast("No file picker on this phone"); }
+        });
+        button(r, "Use a photo", v -> startActivity(new Intent(this, FaceActivity.class)));
+        faceBox = new LinearLayout(this); faceBox.setOrientation(LinearLayout.VERTICAL);
+        page.addView(faceBox, new LinearLayout.LayoutParams(-1, -2));
+    }
+    private LinearLayout faceBox;
+    private String facesDrawn;
+    private void drawFaces() {
+        List<java.io.File> l = Faces.all(this);
+        if (l.toString().equals(facesDrawn)) return;
+        facesDrawn = l.toString();
+        faceBox.removeAllViews();
+        if (l.isEmpty()) { text(faceBox, "Your faces will appear here.", 15, mute).setPadding(dp(16), dp(20), 0, 0); return; }
+        for (int i = 0; i < l.size(); i += 2) {
+            LinearLayout r = row(faceBox);
+            for (int k = i; k < i + 2; k++) {
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(k == i ? 0 : dp(6), dp(6), k == i ? dp(6) : 0, 0);
+                if (k >= l.size()) { r.addView(new View(this), p); continue; }
+                java.io.File f = l.get(k), t = Faces.thumb(f);
+                LinearLayout b = new LinearLayout(this); b.setOrientation(LinearLayout.VERTICAL); b.setPadding(dp(12), dp(12), dp(12), dp(10)); b.setBackground(Ui.round(this, card, 18));
+                ImageView im = new ImageView(this); im.setImageBitmap(android.graphics.BitmapFactory.decodeFile((t.exists() ? t : f).getPath())); im.setScaleType(ImageView.ScaleType.CENTER_CROP); im.setContentDescription(Faces.name(f));
+                GradientDrawable g = new GradientDrawable(); g.setColor(Color.BLACK); g.setCornerRadius(dp(26)); im.setBackground(g); im.setClipToOutline(true);
+                b.addView(im, new LinearLayout.LayoutParams(-1, dp(180)));
+                TextView n = text(b, Faces.name(f), 14, ink); n.setSingleLine(true); n.setEllipsize(android.text.TextUtils.TruncateAt.END); n.setPadding(0, dp(6), 0, dp(4));
+                View.OnClickListener open = v -> startActivity(new Intent(this, FaceActivity.class).putExtra("face", f.getPath()));
+                b.setOnClickListener(open);
+                LinearLayout x = row(b);
+                button(x, "Use", open);
+                button(x, "Delete", v -> new AlertDialog.Builder(this).setMessage("Delete " + Faces.name(f) + " from the app?").setPositiveButton("Delete", (d, w) -> { Faces.delete(f); draw(); }).setNegativeButton("Cancel", null).show());
+                r.addView(b, p);
+            }
+        }
+    }
+    @Override protected void onActivityResult(int q, int res, Intent i) {
+        if (q != 5 || res != RESULT_OK || i == null) return;
+        List<Uri> l = new ArrayList<>();
+        if (i.getClipData() != null) for (int k = 0; k < i.getClipData().getItemCount(); k++) l.add(i.getClipData().getItemAt(k).getUri()); else if (i.getData() != null) l.add(i.getData());
+        toast(l.size() == 1 ? "Opening the face…" : "Opening " + l.size() + " faces…");
+        new Thread(() -> {
+            StringBuilder bad = new StringBuilder();
+            for (Uri u : l) { String e = Faces.add(this, u); if (e != null) bad.append(bad.length() == 0 ? "" : "\n\n").append(e); }
+            runOnUiThread(() -> { if (isFinishing() || isDestroyed()) return; draw(); if (bad.length() > 0) new AlertDialog.Builder(this).setTitle("Not added").setMessage(bad).setPositiveButton("OK", null).show(); });
+        }).start();
     }
     private void settings() {
         LinearLayout c = section("Notifications"), r;
@@ -236,7 +283,7 @@ public class MainActivity extends Activity {
         for (View x : new View[]{stepWeek, heartWeek, oxWeek, sleepWeek}) x.setVisibility(week ? View.VISIBLE : View.GONE);
         if (week) drawWeek(); else drawDay();
 
-        drawAlarms();
+        drawAlarms(); drawFaces();
         reminder(sitOn, sitText, WatchService.sit); reminder(drinkOn, drinkText, WatchService.drink);
         wristOn.setChecked(WatchService.wrist != null && WatchService.wrist[0] == 1);
         goalSet.setText(String.format(Locale.UK, "Step goal: %,d", goal));

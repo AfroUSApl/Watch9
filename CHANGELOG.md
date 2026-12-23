@@ -1,3 +1,8 @@
+## 0.5 (code 5)
+- New Faces tab: keeps your watch faces and shows how they look
+- Opens Wearfit .bin faces, takes the picture out and sends it as a photo face
+- Files the app does not recognise are refused, to protect the watch
+
 ## 0.4 (code 4)
 - New look: menu buttons with icons, rounder cards and buttons, a step ring
 - New app icon: the pink and gold watch

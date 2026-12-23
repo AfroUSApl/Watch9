@@ -23,9 +23,30 @@ final class Demo {
         WatchService.features.put("Screen", "240 × 294"); WatchService.features.put("Heart rate", "Yes");
         WatchService.alarms = new int[][]{{1, 3, 0x3E, 7, 30}, {0, 1, 0, 9, 0}, new int[5], new int[5]};
         WatchService.sit = new int[]{1, 60, 9, 0, 18, 0}; WatchService.drink = new int[]{0, 90, 9, 0, 20, 0}; WatchService.wrist = new int[]{1, 0, 0, 0, 23, 59};
+        for (java.io.File f : Faces.all(c)) Faces.delete(f);
+        try { Faces.add(c, "Night sky.bin", face(0x0B1540, 0x5A2A82)); Faces.add(c, "Sunrise.bin", face(0xE8743B, 0xF6D365)); Faces.add(c, "Meadow.bin", face(0x0E5A4A, 0x9BD770)); } catch (Exception e) { throw new RuntimeException(e); }
+        WatchService.screen = new int[]{240, 294, 160, 189};
         WatchService.status = "Connected"; WatchService.ready = true;
         WatchService.prefs(c).edit().putString("town", "Ealing, Greater London, United Kingdom").putLong("weatherAt", System.currentTimeMillis())
                 .putString("weather", "{\"current\":{\"temperature_2m\":8.2,\"weather_code\":61},\"daily\":{\"temperature_2m_min\":[4],\"temperature_2m_max\":[10]}}").apply();
     }
+    /** A small made-up face in the same layout as a real file: a background of 200 colours and one row of digits. */
+    static byte[] face(int from, int to) {
+        int w = 240, h = 280, at = 44, dw = 30, dh = 400;
+        byte[] b = new byte[at + 400 + w * h + 4 + dw * dh];
+        b[0] = 2;
+        int[][] rec = {{9, 0, 0, w, h, at, at + 400}, {0, 105, 60, dw, dh, at + 400 + w * h, at + 404 + w * h}};
+        for (int i = 0; i < 2; i++) { int o = 4 + 20 * i; b[o] = (byte) rec[i][0]; for (int k = 0; k < 4; k++) put(b, o + 4 + 2 * k, rec[i][k + 1], 2); put(b, o + 12, rec[i][5], 4); put(b, o + 16, rec[i][6], 4); }
+        for (int i = 0; i < 200; i++) {
+            int r = mix(from >> 16, to >> 16, i), g = mix(from >> 8, to >> 8, i), l = mix(from, to, i);
+            put(b, at + 2 * i, r >> 3 << 11 | g >> 2 << 5 | l >> 3, 2);
+        }
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) b[at + 400 + y * w + x] = (byte) Math.max(0, Math.min(199, y * 200 / h + (int) (12 * Math.sin(x / 24.0))));
+        put(b, at + 402 + w * h, 0xFFFF, 2);
+        for (int d = 0; d < 10; d++) for (int y = 4; y < 36; y++) for (int x = 6; x < 24; x++) if (x < 11 || x > 18 || y < 9 || y > 30) b[at + 404 + w * h + (d * 40 + y) * dw + x] = 1;
+        return b;
+    }
+    private static int mix(int a, int b, int i) { return ((a & 255) * (199 - i) + (b & 255) * i) / 199; }
+    private static void put(byte[] b, int o, int v, int n) { for (int i = 0; i < n; i++) b[o + i] = (byte) (v >> 8 * i); }
     private Demo() {}
 }

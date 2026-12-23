@@ -16,6 +16,7 @@ public class FaceActivity extends Activity {
     private static final String[] PLACES = {"Top", "Bottom", "Other"};
     private int w = 240, h = 294, sw = 160, sh = 189, color = COLORS[0], place;
     private Preview preview;
+    private boolean saved;
     private TextView state;
     private ProgressBar bar;
     private Button send, choose;
@@ -23,7 +24,7 @@ public class FaceActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setTitle("Photo watch face"); Ui.bars(this);
+        setTitle("Watch face"); Ui.bars(this);
         boolean dark = Ui.dark(this);
         int ink = dark ? 0xFFE8EDEA : 0xFF1C2320;
         if (WatchService.screen != null) { int[] s = WatchService.screen; w = s[0]; h = s[1]; sw = s[2]; sh = s[3]; }
@@ -63,6 +64,11 @@ public class FaceActivity extends Activity {
             state.setText(text); bar.setProgress(Math.max(0, percent)); bar.setVisibility(percent < 0 ? View.INVISIBLE : View.VISIBLE); send.setEnabled(percent < 0 || percent == 100);
         };
         send.setEnabled(!WatchService.sendingFace());
+        String face = getIntent().getStringExtra("face");
+        if (face != null) {
+            Bitmap m = BitmapFactory.decodeFile(face);
+            if (m != null) { saved = true; preview.post(() -> { preview.load(m); state.setText("Drag to move, pinch to zoom. The watch draws its own clock on this picture."); }); }
+        }
     }
     @Override protected void onDestroy() { super.onDestroy(); WatchService.faceListener = null; }
     private void paint() {
@@ -77,6 +83,7 @@ public class FaceActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Send this face?").setMessage("This is new and has not been tried on many watches. Keep the watch next to the phone and don't use either for about a minute. It replaces the watch's current photo face.")
                 .setPositiveButton("Send", (d, i) -> {
                     int[] big = pixels(w, h, false), small = pixels(sw, sh, true);
+                    if (!saved) try { Faces.save(this, "Photo", Bitmap.createBitmap(big, w, h, Bitmap.Config.ARGB_8888), null); saved = true; } catch (Exception e) { WatchService.log("! Could not keep the face: " + e); }
                     WatchService.sendFace(Proto.photoFace(place, color, w, h, sw, sh, big, small));
                 }).setNegativeButton("Cancel", null).show();
     }
@@ -95,6 +102,7 @@ public class FaceActivity extends Activity {
                 d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int m = Math.min(inf.getSize().getWidth(), inf.getSize().getHeight()) / 900; if (m > 1) d.setTargetSampleSize(m);
             }));
+            saved = false;
             state.setText("Drag to move, pinch to zoom.");
         } catch (Exception e) { WatchService.log("! Could not open the photo: " + e); toast("Could not open this photo"); }
     }
