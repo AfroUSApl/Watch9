@@ -33,7 +33,8 @@ final class Updater {
         if (quiet && (checking || installing || !p.getBoolean("autoupdate", true) || Math.abs(now - p.getLong("checked", 0)) < 6 * 3600_000L)) return;
         if (installing) { android.widget.Toast.makeText(a, "An update is already being installed", android.widget.Toast.LENGTH_SHORT).show(); return; }
         checking = true;   // a tap always gets its own window, even while a quiet check is running
-        Popup w = quiet ? null : popup = new Popup(a, "App update", "Checking for updates…", "");
+        Popup w = quiet ? null : new Popup(a, "App update", "Checking for updates…", "");
+        if (w != null) popup = w;
         new Thread(() -> {
             try {
                 JSONObject o = new JSONObject(new String(get(BASE + "update.json", 200_000), StandardCharsets.UTF_8));
