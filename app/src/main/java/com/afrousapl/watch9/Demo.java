@@ -19,7 +19,7 @@ final class Demo {
             Health.put(c, Health.SLEEP, t.minusDays(d), z);
         }
         WatchService.steps = 6240; WatchService.metres = 4310; WatchService.kcal = 212; WatchService.heart = 78; WatchService.oxygen = 98;
-        WatchService.info.put("Battery", "73%"); WatchService.info.put("Firmware", "NJY-N4Q-1.1.7");
+        WatchService.info.put("Battery", "73%"); WatchService.info.put("Firmware", "NJY-N4Q-1.1.7"); WatchService.info.put("Hardware code", "0102030405060708");
         WatchService.features.put("Screen", "240 × 294"); WatchService.features.put("Heart rate", "Yes"); WatchService.features.put("Video watch face", "Yes"); WatchService.features.put("Face without clock", "Yes");
         WatchService.alarms = new int[][]{{1, 3, 0x3E, 7, 30}, {0, 1, 0, 9, 0}, new int[5], new int[5]};
         WatchService.medicine = new int[]{1, 127, 8, 0, 20, 0, 0, 0};

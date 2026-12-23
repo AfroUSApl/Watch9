@@ -224,6 +224,7 @@ public class WatchService extends Service {
         syncTime();
         command(Proto.read(Proto.FIRMWARE), "read firmware");
         command(Proto.read(Proto.UI), "read UI version");
+        command(Proto.read(Proto.PRODUCT), "read hardware code");
         command(Proto.write(Proto.PHONE_TYPE, 2), "phone type Android");
         command(Proto.read(Proto.FEATURES), "read features");
         command(Proto.read(Proto.CONFIG), "read watch settings");
@@ -304,6 +305,7 @@ public class WatchService extends Service {
         if (n == 0) return;
         switch (f.cmd) {
             case Proto.FIRMWARE: info.put("Firmware", Proto.text(p)); break;
+            case Proto.PRODUCT: info.put("Hardware code", Proto.hex(p).replace(" ", "")); break;
             case Proto.UI: info.put("UI version", Proto.text(p)); break;
             case Proto.BATTERY: info.put("Battery", Proto.u8(p, 0) + "%"); set(status); break;
             case Proto.HR_LIVE: heart = Proto.u8(p, 0); break;

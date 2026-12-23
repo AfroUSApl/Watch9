@@ -181,7 +181,13 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Turn on", (d, i) -> WatchService.command(Proto.write(Proto.ALL_DAY, 1, 1), "all-day heart rate on"))
                 .setNegativeButton("Turn off", (d, i) -> WatchService.command(Proto.write(Proto.ALL_DAY, 1, 0), "all-day heart rate off")).show());
 
-        info = text(section("About the watch"), "", 15, ink);
+        c = section("About the watch");
+        info = text(c, "", 15, ink);
+        button(row(c), "Copy hardware code", v -> {
+            String h = WatchService.info.get("Hardware code");
+            if (h == null) { toast(WatchService.ready ? "The watch has not sent it yet. Try again in a moment." : "Connect the watch first"); if (WatchService.ready) WatchService.command(Proto.read(Proto.PRODUCT), "read hardware code"); return; }
+            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Hardware code", h)); toast("Copied: " + h);
+        });
     }
     private void faces() {
         LinearLayout c = section("Add a face");

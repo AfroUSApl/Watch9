@@ -1,3 +1,6 @@
+## 0.21 (code 21)
+- About the watch now shows the hardware code, with a Copy button
+
 ## 0.20 (code 20)
 - New: medicine reminder, up to 3 times a day on the days you choose
 - New: cycle reminder. The dates stay on the phone and the watch, and are kept out of the log
