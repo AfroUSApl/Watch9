@@ -1,3 +1,6 @@
+## 0.18 (code 18)
+- New, please test: analog clock hands on any picture, with their own colours, three styles, an optional second hand and dial marks (lines or numbers)
+
 ## 0.17 (code 17)
 - New: 1,000 more faces to download, from fbiego's public collection. Choose a collection at the top of Download faces from GitHub
 

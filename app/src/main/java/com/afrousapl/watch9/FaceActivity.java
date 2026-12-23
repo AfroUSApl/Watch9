@@ -12,7 +12,7 @@ import java.util.Locale;
 
 /** Makes a watch face from a photo and sends it. Only pictures are sent, never program code. */
 public class FaceActivity extends Activity {
-    private static final int[] COLORS = {0xFFFFFFFF, 0xFF000000, 0xFFD9F23C, 0xFFF3CDC9, 0xFFFF5FA2, 0xFFFF9F1C, 0xFF2EC4F1, 0xFF3DDC84};
+    private static final int[] COLORS = {0xFFFFFFFF, 0xFF000000, 0xFFD9F23C, 0xFFF3CDC9, 0xFFFF5FA2, 0xFFFF9F1C, 0xFF2EC4F1, 0xFF3DDC84, 0xFFE53935};
     private static final String[] PLACES = {"Top right", "Bottom left", "No clock"};
     private int w = 240, h = 294, sw = 160, sh = 189, color = COLORS[0], place;
     private Preview preview;
@@ -35,7 +35,7 @@ public class FaceActivity extends Activity {
         final String name, label, sample; final int code; float x, y; int w, h; boolean on;
         Part(String name, int code, String label, String sample, boolean on) { this.name = name; this.code = code; this.label = label; this.sample = sample; this.on = on; }
     }
-    private final Part time = new Part("Time", NativeMaker.TIME, "", "10:09", true), date = new Part("Date", NativeMaker.DAY, "", "23", true),
+    private final Part time = new Part("Time (digital)", NativeMaker.TIME, "", "10:09", true), date = new Part("Date", NativeMaker.DAY, "", "23", true),
             distance = new Part("Distance", NativeMaker.DISTANCE, "KM", "4.36", false);
     private final Part[] parts = {time, date, new Part("Steps", NativeMaker.STEPS, "STEPS", "6825", true), new Part("Battery", NativeMaker.BATTERY, "BATTERY", "80", true),
             new Part("Heart rate", NativeMaker.HEART, "HEART", "72", false), new Part("Calories", NativeMaker.KCAL, "KCAL", "236", false), distance, new Part("Seconds", NativeMaker.SECONDS, "", "52", false)};
@@ -43,6 +43,62 @@ public class FaceActivity extends Activity {
     private static final String[] SPEED_NAMES = {"fast", "normal", "slow", "very slow"};
     private int speed = 1;
     private Button speedButton;
+
+    // ---- clock hands
+    private CheckBox analog, timeBox, secondBox;
+    private LinearLayout handBox;
+    private int handColor = COLORS[0], secondColor = 0xFFE53935, handStyle, marks = 1;
+    private static final String[] HANDS = {"classic", "bold", "thin"}, MARKS = {"none", "lines", "numbers"};
+    private boolean hands() { return analog != null && analog.isChecked() && own(); }
+    private static int edge(int c) { return Color.red(c) * 3 + Color.green(c) * 6 + Color.blue(c) > 1100 ? 0xB0000000 : 0xB0FFFFFF; }
+    /** How far a hand reaches from the middle, in watch pixels. */
+    private int reach(int kind) { return Math.round(w * (kind == NativeMaker.HOUR_HAND ? .25f : kind == NativeMaker.MINUTE_HAND ? .39f : .43f)); }
+    private static final int HALF = 10, TAIL = 24;
+    /** Draws a hand pointing up from 0, 0, with a thin edge so that it can be seen on any picture. */
+    private void drawHand(Canvas c, int kind) {
+        int r = reach(kind), col = kind == NativeMaker.SECOND_HAND ? secondColor : handColor;
+        Path p = new Path();
+        float t = kind == NativeMaker.SECOND_HAND ? 1.2f : (kind == NativeMaker.HOUR_HAND ? 1.25f : 1) * (handStyle == 0 ? 3.6f : handStyle == 1 ? 4.6f : 1.8f);
+        if (kind == NativeMaker.SECOND_HAND) { p.addRect(-t, -r, t, 18, Path.Direction.CW); p.addCircle(0, 0, 4.5f, Path.Direction.CW); }
+        else {
+            if (handStyle == 0) { p.moveTo(-t, 8); p.lineTo(-t, -r * .7f); p.lineTo(0, -r); p.lineTo(t, -r * .7f); p.lineTo(t, 8); p.close(); }
+            else p.addRoundRect(-t, -r, t, 8, t, t, Path.Direction.CW);
+            Path hub = new Path(); hub.addCircle(0, 0, 6.5f, Path.Direction.CW); p.op(hub, Path.Op.UNION);
+        }
+        Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(2); q.setStrokeJoin(Paint.Join.ROUND); q.setColor(edge(col)); c.drawPath(p, q);
+        q.setStyle(Paint.Style.FILL); q.setColor(col); c.drawPath(p, q);
+    }
+    private int[] allHands() { return secondBox.isChecked() ? new int[]{NativeMaker.HOUR_HAND, NativeMaker.MINUTE_HAND, NativeMaker.SECOND_HAND} : new int[]{NativeMaker.HOUR_HAND, NativeMaker.MINUTE_HAND}; }
+    /** The marks around the dial, for pictures that have none. */
+    private void drawMarks(Canvas c) {
+        if (marks == 0) return;
+        Paint q = new Paint(Paint.ANTI_ALIAS_FLAG), n = letters(24);
+        q.setStrokeCap(Paint.Cap.ROUND);
+        float r = w * .47f, cx = w / 2f, cy = h / 2f;
+        for (int pass = 0; pass < 2; pass++) for (int i = 0; i < 60; i++) {
+            boolean hour = i % 5 == 0;
+            double a = i * Math.PI / 30; float sx = (float) Math.sin(a), sy = -(float) Math.cos(a);
+            if (hour && marks == 2) {
+                float x = cx + sx * (r - 12), y = cy + sy * (r - 12) + 8.5f; String s = "" + (i == 0 ? 12 : i / 5);
+                n.setStyle(pass == 0 ? Paint.Style.STROKE : Paint.Style.FILL); n.setStrokeWidth(2.5f); n.setColor(pass == 0 ? edge(handColor) : handColor); c.drawText(s, x, y, n);
+            } else {
+                float in = r - (hour ? 13 : 5); q.setStrokeWidth((hour ? 4 : 1.4f) + (pass == 0 ? 2 : 0)); q.setColor(pass == 0 ? edge(handColor) : handColor);
+                if (hour || marks == 1) c.drawLine(cx + sx * in, cy + sy * in, cx + sx * r, cy + sy * r, q);
+            }
+        }
+    }
+    /** A row of colours to choose from. */
+    private void colours(LinearLayout to, String title, int ink, java.util.function.IntSupplier get, java.util.function.IntConsumer set) {
+        TextView t = new TextView(this); t.setText(title); t.setTextColor(ink); t.setPadding(0, dp(8), 0, 0); to.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout row = new LinearLayout(this); to.addView(row, new LinearLayout.LayoutParams(-1, dp(52)));
+        for (int c : COLORS) {
+            View s = new View(this); s.setTag(c); s.setContentDescription(title + String.format(" #%06X", c & 0xFFFFFF));
+            s.setOnClickListener(x -> { set.accept(c); paint(row, c); preview.invalidate(); });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMargins(dp(3), dp(6), dp(3), dp(6)); row.addView(s, p);
+        }
+        paint(row, get.getAsInt());
+    }
 
     private static Paint letters(int size) { Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); p.setTextSize(size); p.setTextAlign(Paint.Align.CENTER); p.setColor(Color.WHITE); return p; }
     private static int digit(int size) { Paint p = letters(size); float m = 0; for (char c = '0'; c <= '9'; c++) m = Math.max(m, p.measureText("" + c)); return (int) Math.ceil(m) + 1; }
@@ -78,6 +134,7 @@ public class FaceActivity extends Activity {
     private static NativeMaker.Glyph[] digits(int size) { NativeMaker.Glyph[] g = new NativeMaker.Glyph[10]; for (int i = 0; i < 10; i++) g[i] = glyph("" + i, digit(size), size); return g; }
     /** Draws the parts in watch pixels: with sample values for the preview, or only the small words that never change. */
     private void drawParts(Canvas c, boolean numbers) {
+        if (hands()) drawMarks(c);
         Paint word = letters(LABEL); word.setColor(color);
         for (Part p : parts) {
             if (!p.on) continue;
@@ -91,6 +148,9 @@ public class FaceActivity extends Activity {
             if (p.code == NativeMaker.BATTERY) x += 3 * digit(z) - all; else if (!p.label.isEmpty()) x += (p.w - all) / 2f;
             for (char k : p.sample.toCharArray()) { int cw = wide(k, z); c.drawText("" + k, x + cw / 2f, base, q); x += cw; }
             if (p == date) c.drawText("WED", x + 6 + daysWide() / 2f, base, q);
+        }
+        if (numbers && hands()) for (int kind : allHands()) {      // ten past ten
+            c.save(); c.translate(w / 2f, h / 2f); c.rotate(kind == NativeMaker.HOUR_HAND ? 304.5f : kind == NativeMaker.MINUTE_HAND ? 54 : 210); drawHand(c, kind); c.restore();
         }
     }
     /** The pictures to use when only so many fit. */
@@ -112,7 +172,14 @@ public class FaceActivity extends Activity {
             if (p == date) { NativeMaker.Glyph[] g = new NativeMaker.Glyph[7]; for (int i = 0; i < 7; i++) g[i] = glyph(DAYS[i], daysWide(), SMALL); m.weekday(x + 2 * s + 6, y, g); }
             if (p == distance) { NativeMaker.Glyph km = glyph("KM", p.w, LABEL), mi = glyph("MI", p.w, LABEL); m.choice(NativeMaker.DISTANCE_UNIT, x, (int) p.y + LABEL - 2 - tall(LABEL), km, km, mi, mi); }
         }
-        Bitmap b = Bitmap.createBitmap(pictures[0], w, h, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true);
+        if (hands()) for (int kind : allHands()) {
+            int up = reach(kind) + 3, hw = 2 * HALF, hh = up + TAIL;
+            Bitmap one = Bitmap.createBitmap(hw, hh, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(one); c.translate(HALF, up); drawHand(c, kind);
+            int[] px = new int[hw * hh]; one.getPixels(px, 0, hw, 0, 0, hw, hh); one.recycle();
+            m.hand(kind, w / 2 - HALF, h / 2 - up, hw, hh, px);
+        }
+        Bitmap b = Bitmap.createBitmap(given[0], w, h, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true);
         drawParts(new Canvas(b), true);
         int pw = w * 2 / 3, ph = h * 2 / 3;
         Bitmap q = Bitmap.createScaledBitmap(b, pw, ph, true);
@@ -212,8 +279,28 @@ public class FaceActivity extends Activity {
         partList = new LinearLayout(this); partList.setOrientation(LinearLayout.VERTICAL); partList.setVisibility(View.GONE); root.addView(partList, new LinearLayout.LayoutParams(-1, -2));
         for (int i = 0; i < parts.length; i += 2) {
             LinearLayout line = new LinearLayout(this); partList.addView(line, new LinearLayout.LayoutParams(-1, dp(44)));
-            for (int k = i; k < i + 2; k++) { Part q = parts[k]; CheckBox b1 = new CheckBox(this); b1.setText(q.name); b1.setTextColor(ink); b1.setChecked(q.on); b1.setOnCheckedChangeListener((v, on) -> { q.on = on; preview.invalidate(); }); line.addView(b1, new LinearLayout.LayoutParams(0, -1, 1)); }
+            for (int k = i; k < i + 2; k++) { Part q = parts[k]; CheckBox b1 = new CheckBox(this); b1.setText(q.name); b1.setTextColor(ink); b1.setChecked(q.on); if (q == time) timeBox = b1; b1.setOnCheckedChangeListener((v, on) -> { q.on = on; preview.invalidate(); }); line.addView(b1, new LinearLayout.LayoutParams(0, -1, 1)); }
         }
+        analog = new CheckBox(this); analog.setText("Analog clock hands (new, please test)"); analog.setTextColor(ink); analog.setTextSize(16); root.addView(analog, root.indexOfChild(partList), new LinearLayout.LayoutParams(-1, dp(48)));
+        handBox = new LinearLayout(this); handBox.setOrientation(LinearLayout.VERTICAL); handBox.setVisibility(View.GONE); root.addView(handBox, root.indexOfChild(partList), new LinearLayout.LayoutParams(-1, -2));
+        secondBox = new CheckBox(this); secondBox.setText("Second hand"); secondBox.setTextColor(ink); secondBox.setChecked(true); secondBox.setOnCheckedChangeListener((v, on) -> preview.invalidate()); handBox.addView(secondBox, new LinearLayout.LayoutParams(-1, dp(44)));
+        LinearLayout two = new LinearLayout(this); handBox.addView(two, new LinearLayout.LayoutParams(-1, dp(52)));
+        Button[] hb = new Button[2];
+        hb[0] = Ui.button(this, "Hands: " + HANDS[handStyle], false, v -> { handStyle = (handStyle + 1) % 3; hb[0].setText("Hands: " + HANDS[handStyle]); preview.invalidate(); });
+        hb[1] = Ui.button(this, "Dial marks: " + MARKS[marks], false, v -> { marks = (marks + 1) % 3; hb[1].setText("Dial marks: " + MARKS[marks]); preview.invalidate(); });
+        for (int i = 0; i < 2; i++) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMargins(i == 0 ? 0 : dp(4), 0, i == 0 ? dp(4) : 0, 0); two.addView(hb[i], p); }
+        colours(handBox, "Colour of hands and marks", ink, () -> handColor, c -> handColor = c);
+        colours(handBox, "Colour of the second hand", ink, () -> secondColor, c -> secondColor = c);
+        analog.setOnCheckedChangeListener((v, on) -> {
+            handBox.setVisibility(on ? View.VISIBLE : View.GONE);
+            timeBox.setChecked(!on);
+            if (on) {      // out of the way of the dial
+                date.x = (w - date.w) / 2f; date.y = h * .67f;
+                for (int i = 2; i < 4; i++) { parts[i].x = i == 2 ? 22 : w - parts[i].w - 22; parts[i].y = h - 40; }
+                arrange();
+            }
+            if (on && !free.isChecked()) free.setChecked(true); else layoutMode();
+        });
         String[] names = {"small", "medium", "large"};
         timeSize = Ui.button(this, "Time size: medium. Tap to change", false, v -> { bigness = (bigness + 1) % 3; arrange(); timeSize.setText("Time size: " + names[bigness] + ". Tap to change"); preview.invalidate(); });
         partList.addView(timeSize, new LinearLayout.LayoutParams(-1, dp(52)));
@@ -227,15 +314,15 @@ public class FaceActivity extends Activity {
         places = g;
         g.getChildAt(2).setVisibility("Yes".equals(WatchService.features.get("Face without clock")) ? View.VISIBLE : View.GONE);
         t = new TextView(this); t.setText("The watch draws the clock itself and only knows these places. If it covers something, move or flip the picture."); t.setTextColor(dark ? 0xFFA9B5AF : 0xFF5C6661); t.setTextSize(13); t.setPadding(0, 0, 0, dp(10)); root.addView(t, new LinearLayout.LayoutParams(-1, -2)); placesHint = t;
-        free.setOnCheckedChangeListener((v, on) -> layoutMode());
-        t = new TextView(this); t.setText("Clock colour"); t.setTextColor(ink); root.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        free.setOnCheckedChangeListener((v, on) -> { if (!on && analog.isChecked()) analog.setChecked(false); else layoutMode(); });
+        t = new TextView(this); t.setText("Colour of numbers"); t.setTextColor(ink); root.addView(t, new LinearLayout.LayoutParams(-1, -2));
         swatches = new LinearLayout(this); root.addView(swatches, new LinearLayout.LayoutParams(-1, dp(52)));
         for (int c : COLORS) {
             View s = new View(this); s.setTag(c); s.setContentDescription(String.format("Colour #%06X", c & 0xFFFFFF));
-            s.setOnClickListener(x -> { color = c; paint(); preview.invalidate(); });
+            s.setOnClickListener(x -> { color = c; paint(swatches, c); preview.invalidate(); });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMargins(dp(3), dp(6), dp(3), dp(6)); swatches.addView(s, p);
         }
-        paint();
+        paint(swatches, color);
         send = Ui.button(this, "Send to watch", true, v -> ask());
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(56)); p.topMargin = dp(12); root.addView(send, p);
         setContentView(sv);
@@ -311,9 +398,9 @@ public class FaceActivity extends Activity {
         nextFrame.setText(frameText());
     }
     @Override protected void onDestroy() { super.onDestroy(); preview.removeCallbacks(play); noClip(); WatchService.faceListener = null; }
-    private void paint() {
-        for (int i = 0; i < swatches.getChildCount(); i++) {
-            View s = swatches.getChildAt(i); int c = (int) s.getTag();
+    private void paint(LinearLayout row, int color) {
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View s = row.getChildAt(i); int c = (int) s.getTag();
             GradientDrawable d = new GradientDrawable(); d.setColor(c); d.setCornerRadius(dp(10)); d.setStroke(dp(c == color ? 4 : 1), c == color ? 0xFF3FA37F : 0xFF8A9690); s.setBackground(d); s.setSelected(c == color);
         }
     }

@@ -4,7 +4,8 @@ import java.io.ByteArrayOutputStream;
 import java.util.*;
 
 /** Builds a complete face in the watch's own format (see NativeFace), laid out like the faces made for this watch. No Android code here.
- * Only packing 0 and 1 are used: firmware NJY-N4Q-1.1.7 does not know 3, 4 and 8 of the newest faces and shows noise (seen on the real watch).
+ * Firmware NJY-N4Q-1.1.7 does not know packing 3 and 4 of the newest faces and shows noise (seen on the real watch), so 0 and 1 are used.
+ * Hands use 8, as in the only genuine face with hands that is known. Not yet confirmed on the real watch.
  */
 final class NativeMaker {
     /** What a number shows. The first digit of the code is the kind of element, the rest is the value. */
@@ -49,6 +50,16 @@ final class NativeMaker {
         for (Glyph q : g) pics.add(glyph(q));
         return this;
     }
+    static final int HOUR_HAND = 5, MINUTE_HAND = 6, SECOND_HAND = 7;
+    /** A hand pointing up, already in its place. The watch turns it around the middle of the screen. Add hands last, so that they are on top. */
+    NativeMaker hand(int kind, int x, int y, int w, int h, int[] argb) {
+        element(kind, pics.size(), x, y, 0, 0, 0, 1, 0);
+        int row = (3 * w + 3) / 4 * 4;
+        Pic p = new Pic(); p.w = w; p.h = h; p.packing = 8; p.data = new byte[row * h];
+        for (int i = 0; i < w * h; i++) { int o = i / w * row + i % w * 3, v = rgb565(argb[i]); p.data[o] = (byte) (argb[i] >>> 24); p.data[o + 1] = (byte) (v >> 8); p.data[o + 2] = (byte) v; }
+        pics.add(p);
+        return this;
+    }
     byte[] build(int[] preview, int pw, int ph) {
         element(8, pics.size(), 0, 0, 0, 0, 0, 1, 0);
         pics.add(solid(preview, pw, ph));
@@ -58,6 +69,7 @@ final class NativeMaker {
         for (int i = 0; i < pics.size(); i++) {
             Pic p = pics.get(i);
             if (p.w == 0) continue;
+            if (p.packing == 8) while (data.size() % 4 != 0) data.write(0);
             le(table, 12 * i, p.w, 2); le(table, 12 * i + 2, p.h, 2); le(table, 12 * i + 4, data.size(), 4); le(table, 12 * i + 8, p.packing, 4);
             data.write(p.data, 0, p.data.length);
         }
