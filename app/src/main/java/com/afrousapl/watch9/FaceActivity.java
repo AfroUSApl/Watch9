@@ -17,6 +17,8 @@ public class FaceActivity extends Activity {
     private int w = 240, h = 294, sw = 160, sh = 189, color = COLORS[0], place;
     private Preview preview;
     private boolean saved;
+    private Button nextFrame;
+    private int frameNo;
     private TextView state;
     private ProgressBar bar;
     private Button send, choose;
@@ -44,6 +46,9 @@ public class FaceActivity extends Activity {
             catch (ActivityNotFoundException e) { toast("No photo app found"); }
         });
         root.addView(choose, new LinearLayout.LayoutParams(-1, dp(52)));
+        Button frame = Ui.button(this, "", false, null);
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, dp(52)); fp.topMargin = dp(8); root.addView(frame, fp); frame.setVisibility(View.GONE);
+        nextFrame = frame;
         TextView t = new TextView(this); t.setText("Clock position"); t.setTextColor(ink); t.setPadding(0, dp(12), 0, 0); root.addView(t, new LinearLayout.LayoutParams(-1, -2));
         RadioGroup g = new RadioGroup(this); g.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < 3; i++) { RadioButton r = new RadioButton(this); r.setText(PLACES[i]); r.setId(100 + i); r.setTextColor(ink); g.addView(r, new RadioGroup.LayoutParams(0, dp(48), 1)); }
@@ -67,6 +72,17 @@ public class FaceActivity extends Activity {
         String face = getIntent().getStringExtra("face");
         if (face != null) {
             Bitmap m = BitmapFactory.decodeFile(face);
+            java.io.File file = new java.io.File(face);
+            int count = Faces.frames(file);
+            if (m != null && count > 1) {
+                nextFrame.setVisibility(View.VISIBLE); nextFrame.setText("Moving face: picture 1 of " + count + ". Tap for the next");
+                nextFrame.setOnClickListener(v -> {
+                    frameNo = (frameNo + 1) % count;
+                    Bitmap n = BitmapFactory.decodeFile(Faces.frame(file, frameNo).getPath());
+                    if (n != null) preview.load(n);
+                    nextFrame.setText("Moving face: picture " + (frameNo + 1) + " of " + count + ". Tap for the next");
+                });
+            }
             if (m != null) { saved = true; preview.post(() -> { preview.load(m); state.setText("Drag to move, pinch to zoom. The watch draws its own clock on this picture."); }); }
         }
     }
@@ -102,7 +118,7 @@ public class FaceActivity extends Activity {
                 d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int m = Math.min(inf.getSize().getWidth(), inf.getSize().getHeight()) / 900; if (m > 1) d.setTargetSampleSize(m);
             }));
-            saved = false;
+            saved = false; nextFrame.setVisibility(View.GONE);
             state.setText("Drag to move, pinch to zoom.");
         } catch (Exception e) { WatchService.log("! Could not open the photo: " + e); toast("Could not open this photo"); }
     }

@@ -2,6 +2,7 @@
 - Update window: shows the download progress, the file check and the install, with Cancel and Try again
 - Clear messages when something goes wrong, instead of small notes at the bottom
 - "What's new" after each update
+- Moving (animated) Wearfit faces now open, and you can choose which of their pictures to use
 
 ## 0.5 (code 5)
 - New Faces tab: keeps your watch faces and shows how they look

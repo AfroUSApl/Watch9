@@ -19,7 +19,10 @@ final class Faces {
     }
     static String name(File f) { String n = f.getName(); return n.substring(0, n.length() - 4); }
     static File thumb(File f) { return new File(f.getParentFile(), name(f) + ".thumb"); }
-    static void delete(File f) { thumb(f).delete(); f.delete(); }
+    /** Other pictures of a moving face, saved next to the first one. */
+    static File frame(File f, int n) { return n == 0 ? f : new File(f.getParentFile(), name(f) + "." + n + ".frame"); }
+    static int frames(File f) { int n = 1; while (frame(f, n).exists()) n++; return n; }
+    static void delete(File f) { for (int i = frames(f) - 1; i > 0; i--) frame(f, i).delete(); thumb(f).delete(); f.delete(); }
 
     static File save(Context c, String name, Bitmap picture, Bitmap thumb) throws IOException {
         String n = name.replaceAll("(?i)\\.bin$", "").replaceAll("[^\\p{L}\\p{N} ._-]", "_").trim();
@@ -50,9 +53,11 @@ final class Faces {
             WatchService.log("! Face file not recognised: " + name + ", " + data.length + " bytes, starts " + Proto.hex(Arrays.copyOf(data, Math.min(48, data.length))));
             return name + ": this kind of face file is not supported, so it was not added.";
         }
-        save(c, name, Bitmap.createBitmap(f.background, f.width, f.height, Bitmap.Config.ARGB_8888), Bitmap.createBitmap(f.preview, f.width, f.height, Bitmap.Config.ARGB_8888));
-        WatchService.log("Face added: " + name + ", " + f.width + " x " + f.height);
+        File saved = save(c, name, bitmap(f, f.frames[0]), bitmap(f, f.preview));
+        for (int i = 1; i < f.frames.length; i++) write(bitmap(f, f.frames[i]), frame(saved, i));
+        WatchService.log("Face added: " + name + ", " + f.width + " x " + f.height + ", pictures: " + f.frames.length);
         return null;
     }
+    private static Bitmap bitmap(FaceFile f, int[] p) { return Bitmap.createBitmap(p, f.width, f.height, Bitmap.Config.ARGB_8888); }
     private Faces() {}
 }

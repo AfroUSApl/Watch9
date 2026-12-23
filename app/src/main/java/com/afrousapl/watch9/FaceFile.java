@@ -6,9 +6,10 @@ package com.afrousapl.watch9;
  * palettes are RGB565, pixels are one byte each. No Android code here.
  */
 final class FaceFile {
-    static final int BACKGROUND = 9, WEEKDAY = 6;
+    static final int PICTURE = 9, WEEKDAY = 6;   // 0xF0 and above: moving background, its pictures stacked in one tall image
     int width, height;
-    int[] background, preview;
+    int[][] frames;                // the background, or every picture of a moving one
+    int[] preview;
 
     /** Returns null if this is not such a file, so nothing unknown is ever used. */
     static FaceFile read(byte[] b) {
@@ -25,26 +26,33 @@ final class FaceFile {
             if (w < 1 || h < 1 || w > 600 || h > 8000 || pal < 4 + 20 * n || px <= pal || px - pal > 512 || (px - pal) % 2 != 0 || px + (long) w * h > b.length) return null;
             int colors = (int) (px - pal) / 2;
             if (i == 0) {
-                if (type != BACKGROUND || w < 100 || h < 100 || h > 600) return null;
-                f.width = w; f.height = h; f.background = new int[w * h];
-                for (int k = 0; k < w * h; k++) {
+                int count = type >= 0xF0 ? b[o + 1] & 127 : 1;
+                if (type != PICTURE && type < 0xF0 || count < 1 || h % count != 0) return null;
+                h /= count;
+                if (w < 100 || h < 100 || h > 600) return null;
+                f.width = w; f.height = h; f.frames = new int[count][w * h];
+                for (int k = 0; k < count * w * h; k++) {
                     int c = b[(int) px + k] & 255;
                     if (c >= colors) return null;
-                    f.background[k] = color(b, (int) pal + 2 * c);
+                    f.frames[k / (w * h)][k % (w * h)] = color(b, (int) pal + 2 * c);
                 }
-                f.preview = f.background.clone();
+                f.preview = f.frames[0].clone();
                 continue;
             }
+            if (type == PICTURE) { f.draw(b, (int) pal, (int) px, colors, x, y, w, h); continue; }
             if (type == WEEKDAY && i != lastWeekday) continue;   // several languages on one spot: the last is English
             int cells = type == WEEKDAY ? 7 : 10, turn = seen[type]++;
             if (type > 2 && type != WEEKDAY || h % cells != 0) continue;   // other parts are left out of the preview
             int cell = type == WEEKDAY ? 2 : new int[][]{{0, 1}, {9, 0}, {4, 2}}[type][turn & 1], ch = h / cells;
-            for (int r = 0; r < ch; r++) for (int c = 0; c < w; c++) {
-                int v = b[(int) px + (cell * ch + r) * w + c] & 255;
-                if (v != 0 && v < colors && x + c < f.width && y + r < f.height) f.preview[(y + r) * f.width + x + c] = color(b, (int) pal + 2 * v);
-            }
+            f.draw(b, (int) pal, (int) px + cell * ch * w, colors, x, y, w, ch);
         }
         return f;
+    }
+    private void draw(byte[] b, int pal, int px, int colors, int x, int y, int w, int h) {
+        for (int r = 0; r < h; r++) for (int c = 0; c < w; c++) {
+            int v = b[px + r * w + c] & 255;
+            if (v != 0 && v < colors && x + c < width && y + r < height) preview[(y + r) * width + x + c] = color(b, pal + 2 * v);
+        }
     }
     private static int color(byte[] b, int o) {
         int v = Proto.u16(b, o);

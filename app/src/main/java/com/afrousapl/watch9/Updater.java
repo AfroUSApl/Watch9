@@ -139,7 +139,7 @@ final class Updater {
             this.a = a;
             android.widget.LinearLayout l = new android.widget.LinearLayout(a);
             l.setOrientation(android.widget.LinearLayout.VERTICAL); l.setPadding(Ui.dp(a, 24), Ui.dp(a, 14), Ui.dp(a, 24), Ui.dp(a, 8));
-            label = new android.widget.TextView(a); label.setTextSize(16); label.setLineSpacing(0, 1.25f); label.setText(what); l.addView(label);
+            label = new android.widget.TextView(a); label.setTextSize(16); label.setLineSpacing(0, 1.25f); label.setText(what); label.setTextColor(Ui.dark(a) ? 0xFFE8EDEA : 0xFF1C2320); l.addView(label);
             bar = new android.widget.ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(100); bar.setIndeterminate(true);
             bar.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.accent(a))); bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Ui.accent(a)));
             android.widget.LinearLayout.LayoutParams p = new android.widget.LinearLayout.LayoutParams(-1, Ui.dp(a, 20)); p.topMargin = Ui.dp(a, 12); l.addView(bar, p);

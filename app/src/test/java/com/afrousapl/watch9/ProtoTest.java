@@ -45,9 +45,12 @@ public class ProtoTest {
         byte[] b = Demo.face(0x000000, 0xFFFFFF);
         FaceFile f = FaceFile.read(b);
         assertEquals(240, f.width); assertEquals(280, f.height);
-        assertEquals(0xFF000000, f.background[0]); assertEquals(0xFFFFFFFF, f.preview[70 * 240 + 113]);
+        assertEquals(0xFF000000, f.frames[0][0]); assertEquals(0xFFFFFFFF, f.preview[70 * 240 + 113]);
         assertTrue(FaceFile.read(java.util.Arrays.copyOf(b, b.length - 1)) == null);
         assertTrue(FaceFile.read(new byte[1000]) == null);
+        f = FaceFile.read(Demo.moving(b));
+        assertEquals(2, f.frames.length); assertEquals(140, f.height);
+        b[5] = 3; assertTrue(FaceFile.read(b) == null);
         b[4] = 1; assertTrue(FaceFile.read(b) == null);
     }
     @Test public void sleep() {

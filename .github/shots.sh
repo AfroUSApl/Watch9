@@ -10,13 +10,14 @@ for m in re.finditer(r'text=\"([^\"]*)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d
     if m[1].lower()=='$1'.lower(): print((int(m[2])+int(m[4]))//2,(int(m[3])+int(m[5]))//2); break
 "); adb shell input tap $1 $2; }
 adb shell cmd uimode night no
-open --ei tab 4 --ez update true; sleep 4; snap u1-offer
 adb shell appops set $P REQUEST_INSTALL_PACKAGES deny
+open --ei tab 4 --ez update true; sleep 9; snap u1-offer
 tap "Download and install"; sleep 1; snap u2-permission
 adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
-open --ei tab 4 --ez update true; sleep 4; tap "Download and install"
+open --ei tab 4 --ez update true; sleep 9; tap "Download and install"
 for i in 1 2 3 4 5; do snap u3-run$i; done; sleep 4; snap u4-confirm
 tap "Update"; sleep 6; snap u5-result
+open --ei tab 3; snap faces; adb shell input swipe 500 1700 500 900 300; sleep 1; tap "Meadow"; sleep 3; snap frame
 adb shell svc wifi disable; adb shell svc data disable; sleep 3
 open --ei tab 4 --ez update true; sleep 4; snap u6-offline
 adb logcat -d -b crash > shots/crash.txt

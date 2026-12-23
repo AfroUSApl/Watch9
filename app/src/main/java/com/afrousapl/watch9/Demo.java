@@ -24,7 +24,7 @@ final class Demo {
         WatchService.alarms = new int[][]{{1, 3, 0x3E, 7, 30}, {0, 1, 0, 9, 0}, new int[5], new int[5]};
         WatchService.sit = new int[]{1, 60, 9, 0, 18, 0}; WatchService.drink = new int[]{0, 90, 9, 0, 20, 0}; WatchService.wrist = new int[]{1, 0, 0, 0, 23, 59};
         for (java.io.File f : Faces.all(c)) Faces.delete(f);
-        try { Faces.add(c, "Night sky.bin", face(0x0B1540, 0x5A2A82)); Faces.add(c, "Sunrise.bin", face(0xE8743B, 0xF6D365)); Faces.add(c, "Meadow.bin", face(0x0E5A4A, 0x9BD770)); } catch (Exception e) { throw new RuntimeException(e); }
+        try { Faces.add(c, "Night sky.bin", face(0x0B1540, 0x5A2A82)); Faces.add(c, "Sunrise.bin", face(0xE8743B, 0xF6D365)); Faces.add(c, "Meadow.bin", moving(face(0x0E5A4A, 0x9BD770))); } catch (Exception e) { throw new RuntimeException(e); }
         WatchService.screen = new int[]{240, 294, 160, 189};
         WatchService.status = "Connected"; WatchService.ready = true;
         WatchService.prefs(c).edit().putString("town", "Ealing, Greater London, United Kingdom").putLong("weatherAt", System.currentTimeMillis())
@@ -46,6 +46,8 @@ final class Demo {
         for (int d = 0; d < 10; d++) for (int y = 4; y < 36; y++) for (int x = 6; x < 24; x++) if (x < 11 || x > 18 || y < 9 || y > 30) b[at + 404 + w * h + (d * 40 + y) * dw + x] = 1;
         return b;
     }
+    /** Turns the made-up face into a moving one: its background read as two stacked pictures. */
+    static byte[] moving(byte[] b) { b[4] = (byte) 0xFD; b[5] = (byte) 0x82; return b; }
     private static int mix(int a, int b, int i) { return ((a & 255) * (199 - i) + (b & 255) * i) / 199; }
     private static void put(byte[] b, int o, int v, int n) { for (int i = 0; i < n; i++) b[o + i] = (byte) (v >> 8 * i); }
     private Demo() {}
