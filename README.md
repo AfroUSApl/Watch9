@@ -94,6 +94,6 @@ Plain Java with no libraries, built by GitHub Actions. `./gradlew testDebugUnitT
 - Weather data by [Open-Meteo](https://open-meteo.com)
 
 ## Licence
-[MIT](LICENSE). It covers the code and the faces and pictures made for this app.
+[MIT](LICENSE). It covers the code and the faces and pictures made for this app. It does not cover other faces in the Faces folder that were designed by the watch maker or other people; those belong to their designers.
 
 Watch9 is an independent project, not connected with the maker of the watch or its app.
