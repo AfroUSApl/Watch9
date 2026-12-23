@@ -1,3 +1,7 @@
+## 0.24 (code 24)
+- Sending a face is steadier on slower phones: a faster Bluetooth link, the phone stays awake, lost packets are sent again the way the watch expects, and the app starts again by itself if the watch stops waiting
+- If only the last answer from the watch is missing, the app says that the face may be there already and keeps it in Sent faces
+
 ## 0.23 (code 23)
 - New: Sent faces. Every face that reaches the watch is kept with all its settings, so you can send it again or edit it. Back up all of them to one file, and restore them on another phone
 
