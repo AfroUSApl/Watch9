@@ -3,7 +3,7 @@ name: Build APK
 on:
   push:
     branches: [ main ]
-    paths-ignore: [ '**.md' ]
+    paths-ignore: [ '**.md', 'Faces/**', 'faces/**' ]
   workflow_dispatch:
 
 permissions:

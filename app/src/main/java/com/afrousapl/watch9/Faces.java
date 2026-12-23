@@ -23,8 +23,17 @@ final class Faces {
     static File frame(File f, int n) { return n == 0 ? f : new File(f.getParentFile(), name(f) + "." + n + ".frame"); }
     /** The untouched file of a complete face made for this watch, if this is one. */
     static File original(File f) { return new File(f.getParentFile(), name(f) + ".bcs"); }
+    /** Which file on GitHub this face came from. */
+    private static File source(File f) { return new File(f.getParentFile(), name(f) + ".src"); }
+    /** Faces that came from GitHub, by the fingerprint of their file. */
+    static Map<String, File> downloaded(Context c) {
+        Map<String, File> m = new HashMap<>();
+        for (File f : all(c)) if (source(f).exists()) try { m.put(new String(java.nio.file.Files.readAllBytes(source(f).toPath())), f); } catch (IOException ignored) {}
+        return m;
+    }
+    private static void mark(File f, String from) throws IOException { if (from != null) try (OutputStream o = new FileOutputStream(source(f))) { o.write(from.getBytes()); } }
     static int frames(File f) { int n = 1; while (frame(f, n).exists()) n++; return n; }
-    static void delete(File f) { for (int i = frames(f) - 1; i > 0; i--) frame(f, i).delete(); thumb(f).delete(); original(f).delete(); f.delete(); }
+    static void delete(File f) { for (int i = frames(f) - 1; i > 0; i--) frame(f, i).delete(); thumb(f).delete(); original(f).delete(); source(f).delete(); f.delete(); }
 
     static File save(Context c, String name, Bitmap picture, Bitmap thumb) throws IOException {
         String n = name.replaceAll("(?i)\\.bin$", "").replaceAll("[^\\p{L}\\p{N} ._-]", "_").trim();
@@ -71,7 +80,9 @@ final class Faces {
             return add(c, name, o.toByteArray());
         } catch (Exception e) { WatchService.log("! Could not read " + name + ": " + e); return name + ": could not be read."; }
     }
-    static String add(Context c, String name, byte[] data) throws IOException {
+    static String add(Context c, String name, byte[] data) throws IOException { return add(c, name, data, null); }
+    /** @param from fingerprint of the file on GitHub, or null */
+    static String add(Context c, String name, byte[] data, String from) throws IOException {
         if (NativeFace.looksLike(data)) {
             NativeFace n = NativeFace.read(data);
             if (n == null) { WatchService.log("! Watch's own face not understood: " + name + ", " + data.length + " bytes, reason: " + NativeFace.why); return name + ": this face is damaged or of a newer kind, so it was not added."; }
@@ -79,6 +90,7 @@ final class Faces {
             for (int i = 0; i < p.length; i++) p[i] = Bitmap.createBitmap(n.frames[i], n.width, n.height, Bitmap.Config.ARGB_8888);
             File saved = save(c, name, p);
             try (OutputStream o = new FileOutputStream(original(saved))) { o.write(data); } catch (IOException e) { delete(saved); throw e; }
+            mark(saved, from);
             WatchService.log("Watch's own face added: " + name + ", " + n.width + " x " + n.height + ", pictures: " + p.length);
             return null;
         }
@@ -89,6 +101,7 @@ final class Faces {
         }
         File saved = save(c, name, bitmap(f, f.frames[0]), bitmap(f, f.preview));
         for (int i = 1; i < f.frames.length; i++) write(bitmap(f, f.frames[i]), frame(saved, i));
+        mark(saved, from);
         WatchService.log("Face added: " + name + ", " + f.width + " x " + f.height + ", pictures: " + f.frames.length);
         return null;
     }

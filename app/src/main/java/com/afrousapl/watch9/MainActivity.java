@@ -80,6 +80,7 @@ public class MainActivity extends Activity {
         if (demo && getIntent().hasExtra("clip")) startActivity(new Intent(this, FaceActivity.class).putExtra("clip", getIntent().getStringExtra("clip")));
         if (demo) { Demo.fill(this); week = getIntent().getBooleanExtra("week", false); }
         if (demo && getIntent().hasExtra("bin")) try { WatchService.log("Test: " + Faces.add(this, "Own face", java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(getIntent().getStringExtra("bin"))))); } catch (java.io.IOException e) { WatchService.log("! " + e); }
+        if (demo && getIntent().hasExtra("online")) { if (!getIntent().getStringExtra("online").isEmpty()) { OnlineFaces.folder = getIntent().getStringExtra("online"); OnlineFaces.branch = "screens"; } startActivity(new Intent(this, OnlineFaces.class)); }
         if (b == null) Updater.whatsNew(this);
         if (demo && getIntent().hasExtra("update")) { Updater.pretendOld = true; WatchService.ui.postDelayed(() -> Updater.check(this, false), 300); }
         show(b == null ? getIntent().getIntExtra("tab", 0) % 5 : b.getInt("tab"));
@@ -178,6 +179,7 @@ public class MainActivity extends Activity {
             catch (ActivityNotFoundException e) { toast("No file picker on this phone"); }
         });
         button(r, "Photo or video", v -> startActivity(new Intent(this, FaceActivity.class)));
+        button(row(c), "Download faces from GitHub", v -> startActivity(new Intent(this, OnlineFaces.class)));
         button(row(c), "Add ready-made moving faces", v -> {
             toast("Adding…");
             new Thread(() -> {

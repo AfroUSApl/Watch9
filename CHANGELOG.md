@@ -1,3 +1,6 @@
+## 0.16 (code 16)
+- New: Download faces from GitHub. The app shows every .bin file in the Faces folder with its picture and a Download button
+
 ## 0.15 (code 15)
 - Fixed: faces with My own layout showed coloured noise on the watch. Their pictures are now stored the way this watch understands
 - A warning before sending a downloaded face of the newest kind, which this watch may not show properly

@@ -13,7 +13,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Optional: reject a call from the watch -->
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
-    <!-- Internet is used only for app updates (GitHub) and weather (open-meteo.com) -->
+    <!-- Internet is used only for app updates and faces (GitHub) and weather (open-meteo.com) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -32,6 +32,7 @@
         </activity>
         <activity android:name=".LogActivity" android:exported="false" android:label="Log" android:parentActivityName=".MainActivity" />
         <activity android:name=".FaceActivity" android:exported="false" android:label="Photo watch face" android:parentActivityName=".MainActivity" android:configChanges="orientation|screenSize|uiMode" />
+        <activity android:name=".OnlineFaces" android:exported="false" android:label="Faces from GitHub" android:parentActivityName=".MainActivity" android:configChanges="orientation|screenSize" />
         <receiver android:name=".Updater$Result" android:exported="false" />
         <service android:name=".WatchService" android:exported="false"
             android:foregroundServiceType="connectedDevice" />
