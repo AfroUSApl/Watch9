@@ -78,8 +78,8 @@ public class MainActivity extends Activity {
         setContentView(root);
         boolean demo = (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 && getIntent().hasExtra("demo");
         if (demo && getIntent().hasExtra("clip")) startActivity(new Intent(this, FaceActivity.class).putExtra("clip", getIntent().getStringExtra("clip")));
-        if (demo && getIntent().hasExtra("bin")) try { WatchService.log("Test: " + Faces.add(this, "Own face", java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(getIntent().getStringExtra("bin"))))); } catch (java.io.IOException e) { WatchService.log("! " + e); }
         if (demo) { Demo.fill(this); week = getIntent().getBooleanExtra("week", false); }
+        if (demo && getIntent().hasExtra("bin")) try { WatchService.log("Test: " + Faces.add(this, "Own face", java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(getIntent().getStringExtra("bin"))))); } catch (java.io.IOException e) { WatchService.log("! " + e); }
         if (b == null) Updater.whatsNew(this);
         if (demo && getIntent().hasExtra("update")) { Updater.pretendOld = true; WatchService.ui.postDelayed(() -> Updater.check(this, false), 300); }
         show(b == null ? getIntent().getIntExtra("tab", 0) % 5 : b.getInt("tab"));
