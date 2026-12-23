@@ -50,7 +50,9 @@ final class Faces {
             if (!n.endsWith(".0.jpg")) continue;
             String name = n.substring(0, n.length() - 6);
             if (new File(dir(c), name + ".png").exists()) continue;
-            Bitmap[] p = new Bitmap[Proto.MAX_MOVING];
+            List<String> files = Arrays.asList(l);
+            int n1 = 0; while (files.contains(name + "." + n1 + ".jpg")) n1++;
+            Bitmap[] p = new Bitmap[n1];
             for (int i = 0; i < p.length; i++) try (InputStream in = c.getAssets().open("faces/" + name + "." + i + ".jpg")) { p[i] = BitmapFactory.decodeStream(in); }
             save(c, name, p); added++;
         }

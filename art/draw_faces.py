@@ -1,6 +1,6 @@
 import math,random
 from PIL import Image,ImageDraw,ImageFilter
-W,H,S,N=240,294,3,5
+W,H,S,N=240,294,3,10
 def canvas(top,bot):
     g=Image.new('RGB',(1,H))
     for y in range(H):
@@ -21,7 +21,7 @@ def heartpts(x,y,s,rot=0):
         t=i/60*2*math.pi;a=16*math.sin(t)**3;b=-(13*math.cos(t)-5*math.cos(2*t)-2*math.cos(3*t)-math.cos(4*t))
         o.append((x+(a*math.cos(rot)-b*math.sin(rot))*s/16,y+(a*math.sin(rot)+b*math.cos(rot))*s/16))
     return o
-def rise(r,k,up=True):                       # evenly spaced, so the fifth picture leads back to the first
+def rise(r,k,up=True):                       # evenly spaced, so the last picture leads back to the first
     gap=(H+40)/r['n'];f=(k/N)*gap
     return [((r['o']+i*gap+(-f if up else f))%(H+40))-20 for i in range(r['n'])]
 
@@ -57,7 +57,7 @@ def hearts(k):
     for i in range(10):
         x=8+i*24;s=random.choice((6,8,11,13));r={'n':3,'o':random.uniform(0,300)};ph=random.random()*6.28;c=C[i%5]
         for y in rise(r,k):po(d,heartpts(x+4*math.sin(2*math.pi*k/N+ph),y,s,.25*math.sin(2*math.pi*k/N+ph)),c)
-    s=[46,52,57,52,47][k];po(d,heartpts(120,176,s+5),(255,255,255));po(d,heartpts(120,176,s),(226,34,92));po(d,heartpts(120-s*.36,176-s*.32,s*.2,-.5),(255,150,180));return im
+    s=52-6*math.cos(2*math.pi*k/N);po(d,heartpts(120,176,s+5),(255,255,255));po(d,heartpts(120,176,s),(226,34,92));po(d,heartpts(120-s*.36,176-s*.32,s*.2,-.5),(255,150,180));return im
 def tree(k):
     im=canvas((10,44,40),(4,18,22));random.seed(3);d=ImageDraw.Draw(im)
     for i in range(26):
@@ -69,10 +69,10 @@ def tree(k):
         for q in range(5):el(d,X-w+w*2*(q+.5)/5,y0,w/5,5,(24,112,66) if q<3 else (18,92,56))
     L=[(84,112,0),(68,136,1),(98,140,2),(52,160,3),(82,158,4),(112,162,0),(64,182,2),(96,186,1),(122,196,3),(42,202,4),(74,208,0),(104,214,2),(134,240,1),(34,240,2),(60,234,3),(88,240,4),(112,236,0)]
     C=[(255,70,70),(255,205,60),(80,190,255),(255,120,210),(120,255,130)]
-    on=[(x,y,8,tuple(v//2 for v in C[c])) for i,(x,y,c) in enumerate(L) if (i*2+k)%5<3];im=glow(im,on+[(84,82,18,(130,110,30))],7);d=ImageDraw.Draw(im)
+    on=[(x,y,8,tuple(v//2 for v in C[c])) for i,(x,y,c) in enumerate(L) if (i*2+k*5//N)%5<3];im=glow(im,on+[(84,82,18,(130,110,30))],7);d=ImageDraw.Draw(im)
     for i,(x,y,c) in enumerate(L):
-        o=(i*2+k)%5<3;el(d,x,y,4.2,4.2,C[c] if o else tuple(v//3 for v in C[c]));el(d,x-1.2,y-1.4,1.1,1.1,(255,255,255) if o else (110,110,110))
-    R=[15,17,19,17,15][k];po(d,[(84+(R if j%2==0 else R*.43)*math.sin(j*math.pi/5),82-(R if j%2==0 else R*.43)*math.cos(j*math.pi/5)) for j in range(10)],(255,216,84))
+        o=(i*2+k*5//N)%5<3;el(d,x,y,4.2,4.2,C[c] if o else tuple(v//3 for v in C[c]));el(d,x-1.2,y-1.4,1.1,1.1,(255,255,255) if o else (110,110,110))
+    R=17-2*math.cos(2*math.pi*k/N);po(d,[(84+(R if j%2==0 else R*.43)*math.sin(j*math.pi/5),82-(R if j%2==0 else R*.43)*math.cos(j*math.pi/5)) for j in range(10)],(255,216,84))
     for x,w,h,c,b in((172,34,28,(200,42,58),(255,220,130)),(206,24,38,(60,110,200),(255,255,255))):
         rr(d,x-w/2,268-h,x+w/2,268,2,c);d.rectangle([(x-2)*S,(268-h)*S,(x+2)*S,268*S],fill=b);el(d,x-5,266-h,5,3,b);el(d,x+5,266-h,5,3,b)
     return im
@@ -102,7 +102,7 @@ def fire(k):
     for _ in range(40):x,y=random.uniform(0,W),random.uniform(0,200);el(d,x,y,.6,.6,(150,150,190))
     B=[(70,132,58,(255,196,70),0),(178,150,50,(255,90,150),2),(118,196,40,(90,210,255),4),(40,206,30,(150,255,140),3)];P=[]
     for x,y,R,c,o in B:
-        p=((k+o)%N)/(N-1);n=18
+        p=((k/N+o/5)%1)*N/(N-1);n=18
         for ring,f in((1,1),(.62,.8)):
             for j in range(n):
                 t=j/n*2*math.pi+ring;r=R*ring*(1-(1-p)**2.2)+2;fade=(1-p*.72)*f
@@ -125,7 +125,7 @@ def fly(k):
         s=2.5*math.sin(a+i);y=276-h;po(d,[(x-1.2,280),(x+1.2,280),(x+s+1,y),(x+s-1,y)],(70,140,70));el(d,x+7,264,8,3,(80,156,80))
         for j in range(6):t=j*math.pi/3;el(d,x+s+8*math.cos(t),y+8*math.sin(t),5.6,5.6,c)
         el(d,x+s,y,5,5,(255,214,80) if c!=(255,190,70) else (190,96,40))
-    f=[1,.72,.34,.5,.86][k];X,Y=118,150+5*math.sin(a)
+    f=.66+.34*math.cos(a);X,Y=118,150+5*math.sin(a)
     for sgn in(-1,1):
         def m(p):return [(X+sgn*u*f,Y+v) for u,v in p]
         def wing(cx,cy,rx,ry,rot,c):po(d,m([(cx+rx*math.cos(t)*math.cos(rot)-ry*math.sin(t)*math.sin(rot),cy+rx*math.cos(t)*math.sin(rot)+ry*math.sin(t)*math.cos(rot)) for t in [q/40*2*math.pi for q in range(40)]]),c)
@@ -137,8 +137,8 @@ def fly(k):
 F={'Snowy cottage':snow,'Hearts':hearts,'Christmas tree':tree,'Under the sea':sea,'Fireworks':fire,'Butterfly':fly}
 if __name__=='__main__':
     import os
-    os.makedirs('out',exist_ok=True);sh=Image.new('RGB',(5*200+10,6*250),(244,245,243))
+    os.makedirs('out',exist_ok=True);sh=Image.new('RGB',(N*100+10,6*126),(244,245,243))
     for r,(n,f) in enumerate(F.items()):
         for k in range(N):
-            im=f(k).resize((W,H),Image.LANCZOS);im.save(f'out/{n}.{k}.jpg',quality=93,subsampling=0);sh.paste(im.resize((195,239)),(5+k*200,5+r*250))
+            im=f(k).resize((W,H),Image.LANCZOS);im.save(f'out/{n}.{k}.jpg',quality=90,subsampling=0);sh.paste(im.resize((97,119)),(5+k*100,3+r*126))
     sh.save('sheet.png');print(sum(os.path.getsize('out/'+x) for x in os.listdir('out')))

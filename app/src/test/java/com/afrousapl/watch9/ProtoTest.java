@@ -48,7 +48,7 @@ public class ProtoTest {
         for (int k = 0; k < 3; k++) for (int i = 0; i < w * h; i++) f[k][i] = 0xFF000000 | (i % w > 200 + k * 10 ? 0xF80000 : (i / w % 32) << 3);
         NativeMaker.Glyph[] d = new NativeMaker.Glyph[10];
         for (int i = 0; i < 10; i++) { d[i] = new NativeMaker.Glyph(14, 20, new byte[280]); java.util.Arrays.fill(d[i].a, (byte) 255); }
-        byte[] b = new NativeMaker(w, h, 0xFFFFFFFF).pictures(f, 20).number(NativeMaker.STEPS, 100, 200, 70, true, d, null, null).build(new int[160 * 196], 160, 196);
+        byte[] b = new NativeMaker(w, h, 0xFFFFFFFF).pictures(f, 20).number(NativeMaker.STEPS, 100, 200, 70, true, d, null, null, null).build(new int[160 * 196], 160, 196);
         NativeFace n = NativeFace.read(b);
         assertEquals(3, n.frames.length); assertEquals(w, n.width); assertEquals(h, n.height);
         for (int k = 0; k < 3; k++) for (int i = 0; i < w * 190; i++) assertEquals(NativeMaker.rgb565(f[k][i]), NativeMaker.rgb565(n.frames[k][i]));

@@ -6,8 +6,9 @@ import java.util.*;
 /** Builds a complete face in the watch's own format (see NativeFace), laid out like the faces made for this watch. No Android code here. */
 final class NativeMaker {
     /** What a number shows. The first digit of the code is the kind of element, the rest is the value. */
-    static final int TIME = 0x101, DAY = 0x109, STEPS = 0x200, BATTERY = 0x209;
-    static final int SERIAL = 60009, MAX_BYTES = 900_000;
+    static final int TIME = 0x101, SECONDS = 0x104, DAY = 0x109, STEPS = 0x200, KCAL = 0x201, DISTANCE = 0x202, HEART = 0x203, BATTERY = 0x209;
+    static final int WEEKDAY = 1, DISTANCE_UNIT = 11;
+    static final int SERIAL = 60009, MAX_BYTES = 1_090_000;
     /** A small picture of one colour: only its opacity is kept. */
     static final class Glyph { final int w, h; final byte[] a; Glyph(int w, int h, byte[] a) { this.w = w; this.h = h; this.a = a; } }
     private static final class Pic { int w, h, packing; byte[] data = {}; }
@@ -31,16 +32,18 @@ final class NativeMaker {
         }
         return this;
     }
-    /** Digits 0 to 9, then the sign for the place it is used in: 12 colon, 14 percent. */
-    NativeMaker number(int what, int x, int y, int w, boolean centre, Glyph[] digits, Glyph colon, Glyph percent) {
+    /** Digits 0 to 9, then the sign for the place it is used in: 11 point, 12 colon, 14 percent. */
+    NativeMaker number(int what, int x, int y, int w, boolean centre, Glyph[] digits, Glyph point, Glyph colon, Glyph percent) {
         element(what >> 8, pics.size(), x, y, w, centre ? 1 : 0, what & 255, 17, 0);
-        for (int i = 0; i < 17; i++) { Glyph g = i < 10 ? digits[i] : i == 12 ? colon : i == 14 ? percent : null; pics.add(g == null ? new Pic() : glyph(g)); }
+        for (int i = 0; i < 17; i++) { Glyph g = i < 10 ? digits[i] : i == 11 ? point : i == 12 ? colon : i == 14 ? percent : null; pics.add(g == null ? new Pic() : glyph(g)); }
         return this;
     }
     /** Seven days from Sunday. The watch has two languages, both get the same names. */
-    NativeMaker weekday(int x, int y, Glyph[] days) {
-        element(3, pics.size(), x, y, 0, 0, 1, 14, 0);
-        for (int i = 0; i < 14; i++) pics.add(glyph(days[i % 7]));
+    NativeMaker weekday(int x, int y, Glyph[] days) { Glyph[] g = new Glyph[14]; for (int i = 0; i < 14; i++) g[i] = days[i % 7]; return choice(WEEKDAY, x, y, g); }
+    /** The watch shows one of these pictures. */
+    NativeMaker choice(int what, int x, int y, Glyph... g) {
+        element(3, pics.size(), x, y, 0, 0, what, g.length, 0);
+        for (Glyph q : g) pics.add(glyph(q));
         return this;
     }
     byte[] build(int[] preview, int pw, int ph) {

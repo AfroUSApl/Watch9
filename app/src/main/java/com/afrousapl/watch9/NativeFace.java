@@ -7,7 +7,9 @@ package com.afrousapl.watch9;
  * Layout: magic and date, at 0x20 {check u16, elements size u32, table size u32}, at 0x40 the length without the last four bytes ("BCBC").
  * At 0x100 the elements, 16 bytes: {kind, first picture, x u16, y u16, width u16, 0 u32, what it shows, number of pictures, speed, 0}.
  * Then the picture table, 12 bytes: {width u16, height u16, offset u32, packed u32}, then the pictures.
- * Kinds: 0 picture, 1 time or date (1 clock, 2 hour, 3 minute, 7 month/day, 9 day), 2 live number (0 steps, 9 battery), 3 weekday,
+ * Kinds: 0 picture, 1 time or date (1 clock, 2 hour, 3 minute, 4 second, 5 full date, 7 month/day, 9 day), 2 live number (0 steps,
+ * 1 calories, 2 distance, 3 heart rate, 8 battery, 9 battery with %), 3 one of several pictures (0 AM/PM, 1 weekday, 6 battery level,
+ * 9 a word per language, 11 distance unit),
  * 4 moving, 5/6/7 hour, minute and second hand, 8 small preview, 10 area to tap (opens something on the watch, has no picture).
  * Plain pictures are RGB565, high byte first. Packed ones have the end of every row (3 bytes, high byte first), then runs
  * {0 n: n colours, 1 n: one colour n times, 2 n: one colour with n transparencies in percent, 3 n: skip n}. Packing 4 has a table of
@@ -39,6 +41,10 @@ final class NativeFace {
         int n = (int) el / 16;
         table = 0x100 + (int) el; pictures = (int) tl / 12; data = table + (int) tl;
         for (int i = 0; i < n; i++) if (b[0x100 + 16 * i] == 0) { int p = b[0x101 + 16 * i] & 255; width = w(p); height = h(p); break; }
+        if (width == 0) for (int i = 0; i < n; i++) {        // no background: a moving picture fills the screen
+            int o = 0x100 + 16 * i, p = b[o + 1] & 255;
+            if (b[o] == 4 && p < pictures) { width = Math.max(width, Proto.u16(b, o + 2) + w(p)); height = Math.max(height, Proto.u16(b, o + 4) + h(p)); }
+        }
         check(width >= 100 && height >= 100 && width <= 600 && height <= 600, "no background");
         int[] none = new int[width * height];
         for (int p = 0; p < pictures; p++) if (w(p) > 0 && h(p) > 0) { check(w(p) <= 600 && h(p) <= 600, "picture " + p + " size"); draw(none, p, 0, 0); }
@@ -57,23 +63,22 @@ final class NativeFace {
                 int o = 0x100 + 16 * i, kind = b[o] & 255, p = b[o + 1] & 255, x = Proto.u16(b, o + 2), y = Proto.u16(b, o + 4), all = Proto.u16(b, o + 6), what = b[o + 12] & 255, count = b[o + 13] & 255;
                 if (kind == 0) draw(to, p, x, y);
                 else if (kind == 4 && count > 0) draw(to, p + k % count, x, y);
-                else if (kind == 3) draw(to, p + (count == 7 || count == 14 ? 3 : 0), x, y);
+                else if (kind == 3) draw(to, p + (what == 1 && count >= 7 ? 3 : what == 6 ? Math.max(0, count - 2) : 0), x, y);
                 else if (kind == 5) turned(to, p, 10.15 / 12);
                 else if (kind == 6) turned(to, p, 9 / 60.0);
                 else if (kind == 7) turned(to, p, 35 / 60.0);
                 else if ((kind == 1 || kind == 2) && w(p) > 0) {
-                    String s = kind == 2 ? (what == 0 ? "6825" : what == 9 ? "80%" : "72") : what == 1 ? "10:09" : what == 2 ? "10" : what == 3 ? "09" : what == 7 ? "12/23" : "23";
-                    int wide = 0;
-                    for (char c : s.toCharArray()) if (slot(p, c) < pictures) wide += w(slot(p, c));
-                    if (b[o + 10] == 1) x += Math.max(0, all - wide) / 2;
-                    int gap = b[o + 11] == 2 && s.length() > 1 ? Math.max(0, all - wide) / s.length() : 0;
-                    x += gap / 2;
+                    String s = kind == 2 ? (what == 0 ? "6825" : what == 1 ? "236" : what == 2 ? "4.36" : what == 8 ? "80" : what == 9 ? "80%" : "72")
+                            : what == 1 ? "10:09" : what == 2 ? "10" : what == 3 ? "09" : what == 4 ? "52" : what == 5 ? "2026/12/23" : what == 7 ? "12/23" : "23";
+                    int gap = b[o + 11] & 255, wide = -gap;
+                    for (char c : s.toCharArray()) if (slot(p, c) < pictures) wide += w(slot(p, c)) + gap;
+                    x += Math.max(0, all - wide) * Math.min(2, b[o + 10] & 255) / 2;
                     for (char c : s.toCharArray()) { int q = slot(p, c); if (q < pictures) { draw(to, q, x, y); x += w(q) + gap; } }
                 }
             }
         }
     }
-    private static int slot(int p, char c) { return c == ':' ? p + 12 : c == '/' ? p + 13 : c == '%' ? p + 14 : p + c - '0'; }
+    private static int slot(int p, char c) { return c == '.' ? p + 11 : c == ':' ? p + 12 : c == '/' ? p + 13 : c == '%' ? p + 14 : p + c - '0'; }
     /** Sketches a hand, turned around the middle of the screen. */
     private void turned(int[] to, int p, double part) {
         int w = w(p), h = h(p);

@@ -17,40 +17,55 @@ public class FaceActivity extends Activity {
     private int w = 240, h = 294, sw = 160, sh = 189, color = COLORS[0], place;
     private Preview preview;
     private boolean saved;
-    static byte[] lastBuilt;
     private Button nextFrame;
     private int frameNo;
     private Bitmap[] moving = {};      // every picture of a moving face, at most five
     private CheckBox move;
     // ---- own layout: the parts can be put anywhere, and the face is built in the watch's own format
     private CheckBox free;
-    private LinearLayout parts;
+    private LinearLayout partList;
     private Button timeSize;
     private int bigness = 1;
     private RadioGroup places; private TextView placesHint;
     private static final int[] SIZES = {38, 50, 64};
-    private final Part time = new Part("Time"), date = new Part("Date"), steps = new Part("Steps"), battery = new Part("Battery");
-    private final Part[] all = {time, date, steps, battery};
+    private static final int SMALL = 21, LABEL = 13, MOST = 12;
     private static final String[] DAYS = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
     /** One movable part, measured in the pixels of the watch. */
     private static final class Part {
-        final String name; float x, y; int w, h; boolean on = true;
-        Part(String name) { this.name = name; }
+        final String name, label, sample; final int code; float x, y; int w, h; boolean on;
+        Part(String name, int code, String label, String sample, boolean on) { this.name = name; this.code = code; this.label = label; this.sample = sample; this.on = on; }
     }
+    private final Part time = new Part("Time", NativeMaker.TIME, "", "10:09", true), date = new Part("Date", NativeMaker.DAY, "", "23", true),
+            distance = new Part("Distance", NativeMaker.DISTANCE, "KM", "4.36", false);
+    private final Part[] parts = {time, date, new Part("Steps", NativeMaker.STEPS, "STEPS", "6825", true), new Part("Battery", NativeMaker.BATTERY, "BATTERY", "80%", true),
+            new Part("Heart rate", NativeMaker.HEART, "HEART", "72", false), new Part("Calories", NativeMaker.KCAL, "KCAL", "236", false), distance, new Part("Seconds", NativeMaker.SECONDS, "", "52", false)};
+    private static final int[] SPEEDS = {3, 6, 12, 20};
+    private static final String[] SPEED_NAMES = {"fast", "normal", "slow", "very slow"};
+    private int speed = 1;
+    private Button speedButton;
+
     private static Paint letters(int size) { Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); p.setTextSize(size); p.setTextAlign(Paint.Align.CENTER); p.setColor(Color.WHITE); return p; }
     private static int digit(int size) { Paint p = letters(size); float m = 0; for (char c = '0'; c <= '9'; c++) m = Math.max(m, p.measureText("" + c)); return (int) Math.ceil(m) + 1; }
     private static int tall(int size) { return Math.round(size * .82f); }
-    private static final int SMALL = 21, LABEL = 13;
+    private static int wide(char c, int size) { int d = digit(size); return c == ':' || c == '.' ? d / 2 : c == '%' ? d * 3 / 2 : d; }
+    private int size(Part p) { return p == time ? SIZES[bigness] : SMALL; }
     private int daysWide() { Paint p = letters(SMALL); float m = 0; for (String d : DAYS) m = Math.max(m, p.measureText(d)); return (int) Math.ceil(m) + 2; }
     private void arrange() {
-        int t = SIZES[bigness], s = digit(SMALL);
-        time.w = 4 * digit(t) + digit(t) / 2; time.h = tall(t);
-        date.w = 2 * s + 6 + daysWide(); date.h = tall(SMALL);
-        steps.w = 5 * s; steps.h = battery.h = tall(SMALL) + LABEL + 1;
-        battery.w = 3 * s + s * 3 / 2;
-        for (Part p : all) { p.x = Math.max(0, Math.min(w - p.w, p.x)); p.y = Math.max(0, Math.min(h - p.h, p.y)); }
+        int s = digit(SMALL);
+        for (Part p : parts) {
+            p.h = tall(size(p)) + (p.label.isEmpty() ? 0 : LABEL + 1);
+            p.w = p == time ? 4 * digit(SIZES[bigness]) + digit(SIZES[bigness]) / 2 : p == date ? 2 * s + 6 + daysWide()
+                    : p.code == NativeMaker.SECONDS ? 2 * s : p.code == NativeMaker.HEART ? 3 * s : p.code == NativeMaker.KCAL ? 4 * s : p.code == NativeMaker.STEPS ? 5 * s : 4 * s + s / 2;
+            if (!p.label.isEmpty()) p.w = Math.max(p.w, (int) Math.ceil(letters(LABEL).measureText(p.label)) + 2);
+            p.x = Math.max(0, Math.min(w - p.w, p.x)); p.y = Math.max(0, Math.min(h - p.h, p.y));
+        }
     }
-    private void startLayout() { arrange(); time.x = w - time.w - 16; time.y = 22; date.x = w - date.w - 18; date.y = 28 + time.h; steps.x = 24; steps.y = h - 58; battery.x = w - battery.w - 24; battery.y = h - 58; arrange(); }
+    private void startLayout() {
+        arrange();
+        time.x = w - time.w - 16; time.y = 22; date.x = w - date.w - 18; date.y = 28 + time.h;
+        for (int i = 2; i < parts.length; i++) { Part p = parts[i]; p.x = i % 2 == 0 ? 24 : w - p.w - 24; p.y = h - 58 - (i / 2 - 1) * 38; }
+        arrange();
+    }
     private static NativeMaker.Glyph glyph(String s, int w, int size) {
         int h = tall(size);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -63,33 +78,38 @@ public class FaceActivity extends Activity {
     private static NativeMaker.Glyph[] digits(int size) { NativeMaker.Glyph[] g = new NativeMaker.Glyph[10]; for (int i = 0; i < 10; i++) g[i] = glyph("" + i, digit(size), size); return g; }
     /** Draws the parts in watch pixels: with sample values for the preview, or only the small words that never change. */
     private void drawParts(Canvas c, boolean numbers) {
-        Paint small = letters(SMALL), word = letters(LABEL);
-        small.setColor(color); word.setColor(color);
-        if (numbers && time.on) {
-            Paint p = letters(SIZES[bigness]); p.setColor(color);
-            float x = time.x; int d = digit(SIZES[bigness]);
-            for (char k : "10:09".toCharArray()) { int cw = k == ':' ? d / 2 : d; c.drawText("" + k, x + cw / 2f, time.y + time.h - SIZES[bigness] * .05f, p); x += cw; }
+        Paint word = letters(LABEL); word.setColor(color);
+        for (Part p : parts) {
+            if (!p.on) continue;
+            if (!p.label.isEmpty() && (numbers || p != distance)) c.drawText(p.label, p.x + p.w / 2f, p.y + LABEL - 2, word);
+            if (!numbers) continue;
+            int z = size(p), all = 0;
+            Paint q = letters(z); q.setColor(color);
+            float base = p.y + p.h - z * .05f, x = p.x;
+            for (char k : p.sample.toCharArray()) all += wide(k, z);
+            if (!p.label.isEmpty()) x += (p.w - all) / 2f;
+            for (char k : p.sample.toCharArray()) { int cw = wide(k, z); c.drawText("" + k, x + cw / 2f, base, q); x += cw; }
+            if (p == date) c.drawText("WED", x + 6 + daysWide() / 2f, base, q);
         }
-        float down = SMALL * .05f; int s = digit(SMALL);
-        if (numbers && date.on) { c.drawText("2", date.x + s / 2f, date.y + date.h - down, small); c.drawText("3", date.x + s * 1.5f, date.y + date.h - down, small); c.drawText("WED", date.x + 2 * s + 6 + daysWide() / 2f, date.y + date.h - down, small); }
-        if (steps.on) { c.drawText("STEPS", steps.x + steps.w / 2f, steps.y + LABEL - 2, word); if (numbers) c.drawText("6825", steps.x + steps.w / 2f, steps.y + steps.h - down, small); }
-        if (battery.on) { c.drawText("BATTERY", battery.x + battery.w / 2f, battery.y + LABEL - 2, word); if (numbers) c.drawText("80%", battery.x + battery.w / 2f, battery.y + battery.h - down, small); }
     }
-    private byte[] ownFace(int[][] pictures) {
-        for (int k = 0; k < pictures.length; k++) {
-            Bitmap b = Bitmap.createBitmap(pictures[k], w, h, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true);
+    /** The pictures to use when only so many fit. */
+    private static int[][] fewer(int[][] all, int n) { int[][] a = new int[n][]; for (int i = 0; i < n; i++) a[i] = all[i * all.length / n]; return a; }
+    private byte[] ownFace(int[][] given) {
+        int[][] pictures = new int[given.length][];
+        for (int k = 0; k < given.length; k++) {
+            Bitmap b = Bitmap.createBitmap(given[k], w, h, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true);
             drawParts(new Canvas(b), false); pictures[k] = new int[w * h]; b.getPixels(pictures[k], 0, w, 0, 0, w, h); b.recycle();
         }
-        NativeMaker m = new NativeMaker(w, h, color).pictures(pictures, 20);
-        int s = digit(SMALL), low = tall(SMALL);
-        if (time.on) { int d = digit(SIZES[bigness]); m.number(NativeMaker.TIME, (int) time.x, (int) time.y, time.w, false, digits(SIZES[bigness]), glyph(":", d / 2, SIZES[bigness]), null); }
-        if (date.on) {
-            m.number(NativeMaker.DAY, (int) date.x, (int) date.y, 2 * s, false, digits(SMALL), null, null);
-            NativeMaker.Glyph[] g = new NativeMaker.Glyph[7]; for (int i = 0; i < 7; i++) g[i] = glyph(DAYS[i], daysWide(), SMALL);
-            m.weekday((int) date.x + 2 * s + 6, (int) date.y, g);
+        NativeMaker m = new NativeMaker(w, h, color).pictures(pictures, SPEEDS[speed]);
+        int s = digit(SMALL);
+        for (Part p : parts) {
+            if (!p.on) continue;
+            int z = size(p), x = (int) p.x, y = (int) p.y + p.h - tall(z);
+            m.number(p.code, x, y, p == date ? 2 * s : p.w, !p.label.isEmpty(), digits(z), p == distance ? glyph(".", wide('.', z), z) : null,
+                    p == time ? glyph(":", wide(':', z), z) : null, p.code == NativeMaker.BATTERY ? glyph("%", wide('%', z), z) : null);
+            if (p == date) { NativeMaker.Glyph[] g = new NativeMaker.Glyph[7]; for (int i = 0; i < 7; i++) g[i] = glyph(DAYS[i], daysWide(), SMALL); m.weekday(x + 2 * s + 6, y, g); }
+            if (p == distance) { NativeMaker.Glyph km = glyph("KM", p.w, LABEL), mi = glyph("MI", p.w, LABEL); m.choice(NativeMaker.DISTANCE_UNIT, x, (int) p.y + LABEL - 2 - tall(LABEL), km, km, mi, mi); }
         }
-        if (steps.on) m.number(NativeMaker.STEPS, (int) steps.x, (int) steps.y + steps.h - low, steps.w, true, digits(SMALL), null, null);
-        if (battery.on) m.number(NativeMaker.BATTERY, (int) battery.x, (int) battery.y + battery.h - low, battery.w, true, digits(SMALL), null, glyph("%", s * 3 / 2, SMALL));
         Bitmap b = Bitmap.createBitmap(pictures[0], w, h, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true);
         drawParts(new Canvas(b), true);
         int pw = w * 2 / 3, ph = h * 2 / 3;
@@ -97,16 +117,23 @@ public class FaceActivity extends Activity {
         int[] px = new int[pw * ph]; q.getPixels(px, 0, pw, 0, 0, pw, ph);
         return m.build(px, pw, ph);
     }
+    /** Builds the face with as many pictures as fit in the size of the largest known face. */
+    private byte[] biggest(int[][] pictures) {
+        byte[] f = null;
+        for (int n = pictures.length; n >= 1; n = n > 8 ? n - 2 : n - 1) { f = ownFace(fewer(pictures, n)); if (f.length <= NativeMaker.MAX_BYTES) { WatchService.log("Own face built: " + f.length + " bytes, pictures: " + n + " of " + pictures.length); return f; } }
+        return f;
+    }
+    private void speedText() { speedButton.setText("Moving speed: " + SPEED_NAMES[speed] + ". Tap to change"); }
     private boolean own() { return free != null && free.isChecked(); }
     private void layoutMode() {
         boolean on = own();
-        parts.setVisibility(on ? View.VISIBLE : View.GONE); places.setVisibility(on ? View.GONE : View.VISIBLE);
+        partList.setVisibility(on ? View.VISIBLE : View.GONE); places.setVisibility(on ? View.GONE : View.VISIBLE);
         placesHint.setText(on ? "Drag each part to where you want it. To move the picture, drag an empty spot or pinch." : "The watch draws the clock itself and only knows these places. If it covers something, move or flip the picture.");
         preview.invalidate();
         if (on && preview.photo != null && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) try {   // test builds only: keep the file to check it
             int[][] many = new int[Math.max(1, moving.length)][];
             for (int k = 0; k < many.length; k++) { if (moving.length > 1) show(k); many[k] = pixels(w, h, false); }
-            byte[] b = ownFace(many);
+            byte[] b = biggest(many);
             java.nio.file.Files.write(new java.io.File(getFilesDir(), "built.bin").toPath(), b);
             WatchService.log("Test: built " + b.length + " bytes, read back: " + (NativeFace.read(b) != null) + " " + NativeFace.why);
         } catch (Exception e) { WatchService.log("! Test: " + e); }
@@ -122,7 +149,7 @@ public class FaceActivity extends Activity {
     private static final int[] LENGTHS = {500, 1000, 2000, 5000, 10000};
     private final Runnable play = new Runnable() { @Override public void run() {
         if (moving.length < 2 || whole == null && !move.isChecked()) return;
-        show(frameNo + 1); preview.postDelayed(this, 200);
+        show(frameNo + 1); preview.postDelayed(this, whole != null ? 80 : clip != null ? Math.max(60, clipLength / moving.length) : 1000 / moving.length);
     } };
     private TextView state;
     private ProgressBar bar;
@@ -176,15 +203,17 @@ public class FaceActivity extends Activity {
         part.addView(longer, new LinearLayout.LayoutParams(-1, dp(52)));
         root.addView(part, new LinearLayout.LayoutParams(-1, -2));
         TextView t = new TextView(this); t.setText("Clock"); t.setTextColor(ink); t.setPadding(0, dp(12), 0, 0); root.addView(t, new LinearLayout.LayoutParams(-1, -2));
-        free = new CheckBox(this); free.setText("My own layout, with steps and battery (new)"); free.setTextColor(ink); free.setTextSize(16); root.addView(free, new LinearLayout.LayoutParams(-1, dp(48)));
-        parts = new LinearLayout(this); parts.setOrientation(LinearLayout.VERTICAL); parts.setVisibility(View.GONE); root.addView(parts, new LinearLayout.LayoutParams(-1, -2));
-        for (int i = 0; i < 4; i += 2) {
-            LinearLayout line = new LinearLayout(this); parts.addView(line, new LinearLayout.LayoutParams(-1, dp(44)));
-            for (int k = i; k < i + 2; k++) { Part q = all[k]; CheckBox b1 = new CheckBox(this); b1.setText(q.name); b1.setTextColor(ink); b1.setChecked(true); b1.setOnCheckedChangeListener((v, on) -> { q.on = on; preview.invalidate(); }); line.addView(b1, new LinearLayout.LayoutParams(0, -1, 1)); }
+        free = new CheckBox(this); free.setText("My own layout, with live steps and more"); free.setTextColor(ink); free.setTextSize(16); root.addView(free, new LinearLayout.LayoutParams(-1, dp(48)));
+        partList = new LinearLayout(this); partList.setOrientation(LinearLayout.VERTICAL); partList.setVisibility(View.GONE); root.addView(partList, new LinearLayout.LayoutParams(-1, -2));
+        for (int i = 0; i < parts.length; i += 2) {
+            LinearLayout line = new LinearLayout(this); partList.addView(line, new LinearLayout.LayoutParams(-1, dp(44)));
+            for (int k = i; k < i + 2; k++) { Part q = parts[k]; CheckBox b1 = new CheckBox(this); b1.setText(q.name); b1.setTextColor(ink); b1.setChecked(q.on); b1.setOnCheckedChangeListener((v, on) -> { q.on = on; preview.invalidate(); }); line.addView(b1, new LinearLayout.LayoutParams(0, -1, 1)); }
         }
         String[] names = {"small", "medium", "large"};
         timeSize = Ui.button(this, "Time size: medium. Tap to change", false, v -> { bigness = (bigness + 1) % 3; arrange(); timeSize.setText("Time size: " + names[bigness] + ". Tap to change"); preview.invalidate(); });
-        parts.addView(timeSize, new LinearLayout.LayoutParams(-1, dp(52)));
+        partList.addView(timeSize, new LinearLayout.LayoutParams(-1, dp(52)));
+        speedButton = Ui.button(this, "", false, v -> { speed = (speed + 1) % SPEEDS.length; speedText(); });
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, dp(52)); sp.topMargin = dp(8); partList.addView(speedButton, sp); speedText();
         startLayout();
         RadioGroup g = new RadioGroup(this); g.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < 3; i++) { RadioButton r = new RadioButton(this); r.setText(PLACES[i]); r.setId(100 + i); r.setTextColor(ink); g.addView(r, new RadioGroup.LayoutParams(0, dp(48), 1)); }
@@ -225,7 +254,7 @@ public class FaceActivity extends Activity {
                 return;
             }
             if (m != null && count > 1) {
-                int n = Math.min(count, Proto.MAX_MOVING);
+                int n = Math.min(count, MOST);
                 Bitmap[] all = new Bitmap[n];
                 boolean ok = true;
                 for (int k = 0; k < n; k++) { all[k] = BitmapFactory.decodeFile(Faces.frame(file, k * count / n).getPath()); ok &= all[k] != null && all[k].getWidth() == m.getWidth() && all[k].getHeight() == m.getHeight(); }
@@ -250,10 +279,10 @@ public class FaceActivity extends Activity {
         Clip c = clip;
         if (c == null) return;
         int turn = ++grabbing, at = from.getProgress(), len = clipLength;
-        state.setText("Taking " + Proto.MAX_MOVING + " pictures…"); send.setEnabled(false);
+        state.setText("Taking " + MOST + " pictures…"); send.setEnabled(false);
         new Thread(() -> {
             Bitmap[] got = null;
-            try { synchronized (c) { got = c.pictures(at, len, Proto.MAX_MOVING); } } catch (Exception | OutOfMemoryError e) { WatchService.log("! Clip: " + e); }
+            try { synchronized (c) { got = c.pictures(at, len, MOST); } } catch (Exception | OutOfMemoryError e) { WatchService.log("! Clip: " + e); }
             Bitmap[] all = got;
             runOnUiThread(() -> {
                 if (turn != grabbing || isFinishing() || isDestroyed()) return;
@@ -264,7 +293,7 @@ public class FaceActivity extends Activity {
                 boolean can = "Yes".equals(WatchService.features.get("Video watch face"));
                 nextFrame.setText(frameText()); nextFrame.setOnClickListener(v -> show(frameNo + 1));
                 if (fresh) { move.setVisibility(can ? View.VISIBLE : View.GONE); nextFrame.setVisibility(View.VISIBLE); if (can) move.setChecked(true); }
-                state.setText(can ? "The watch gets " + all.length + " pictures of this part. Drag to move, pinch to zoom." : "Connect the watch to send a moving face. Now one picture is used.");
+                state.setText(can ? "The watch gets " + Proto.MAX_MOVING + " pictures of this part, or up to " + all.length + " with My own layout. Drag to move, pinch to zoom." : "Connect the watch to send a moving face. Now one picture is used.");
             });
         }).start();
     }
@@ -296,13 +325,13 @@ public class FaceActivity extends Activity {
             return;
         }
         boolean all = move.isChecked() && moving.length > 1;
-        String care = own() ? "Your own layout is new and has not been tried on a real watch yet. If the face looks wrong, hold the screen and pick another face. " : "";
-        new AlertDialog.Builder(this).setTitle(all ? "Send this moving face?" : "Send this face?").setMessage(care + (all ? "It is " + moving.length + " pictures, so it takes about " + moving.length + " times as long as a normal face. "
+        String care = own() ? "If the face looks wrong, hold the watch screen and pick another face. " : "";
+        new AlertDialog.Builder(this).setTitle(all ? "Send this moving face?" : "Send this face?").setMessage(care + (all ? own() ? "Moving faces take several minutes to send. " : "It is " + Math.min(moving.length, Proto.MAX_MOVING) + " pictures, so it takes about " + Math.min(moving.length, Proto.MAX_MOVING) + " times as long as a normal face. "
                 : "It takes about a minute. ") + "Keep the watch next to the phone and leave both alone until it is done. It replaces the watch's current photo face.")
                 .setPositiveButton("Send", (d, i) -> {
                     preview.removeCallbacks(play);
-                    int[][] many = new int[all ? moving.length : 1][];
-                    for (int k = 0; k < many.length; k++) { if (all) show(k); many[k] = pixels(w, h, false); }
+                    int[][] many = new int[all ? own() ? moving.length : Math.min(moving.length, Proto.MAX_MOVING) : 1][];
+                    for (int k = 0; k < many.length; k++) { if (all) show(k * moving.length / many.length); many[k] = pixels(w, h, false); }
                     if (all) show(0);
                     int[] big = many[0], small = pixels(sw, sh, true);
                     if (!saved) try {
@@ -313,11 +342,11 @@ public class FaceActivity extends Activity {
                     if (own()) {
                         byte[] f = null;
                         try {
-                            f = ownFace(many);
+                            f = biggest(many);
                             NativeFace back = f.length > NativeMaker.MAX_BYTES ? null : NativeFace.read(f);
                             if (back == null) { WatchService.log("! Own face: " + f.length + " bytes, " + NativeFace.why); toast(f.length > NativeMaker.MAX_BYTES ? "This moving picture is too big. Untick Moving on the watch, or use a shorter part." : "The face could not be built, see the log"); f = null; }
                         } catch (RuntimeException e) { WatchService.log("! Own face: " + e); toast("The face could not be built, see the log"); }
-                        if (f != null) { WatchService.log("Own face built: " + f.length + " bytes, pictures: " + many.length); lastBuilt = f; WatchService.sendFace(f); }
+                        if (f != null) { WatchService.sendFace(f); }
                         if (all) preview.post(play);
                         return;
                     }
@@ -383,7 +412,7 @@ public class FaceActivity extends Activity {
                 float k = w / (float) getWidth(), tx = e.getX() * k, ty = e.getY() * k;
                 if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
                     held = null;
-                    for (Part q : FaceActivity.this.all) if (q.on && tx > q.x - 6 && tx < q.x + q.w + 6 && ty > q.y - 6 && ty < q.y + q.h + 6) { held = q; hx = tx - q.x; hy = ty - q.y; }
+                    for (Part q : parts) if (q.on && tx > q.x - 6 && tx < q.x + q.w + 6 && ty > q.y - 6 && ty < q.y + q.h + 6) { held = q; hx = tx - q.x; hy = ty - q.y; }
                 }
                 if (held != null) {
                     if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {

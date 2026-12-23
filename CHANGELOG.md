@@ -1,3 +1,9 @@
+## 0.14 (code 14)
+- My own layout: heart rate, calories, distance and seconds, besides time, date, steps and battery
+- Smoother moving faces with My own layout: up to 12 pictures, and a speed setting
+- The ready-made moving faces are smoother (delete the old ones and add them again)
+- Opens every kind of face made for this watch seen so far, also those without a fixed background, with better previews
+
 ## 0.13 (code 13)
 - My own layout (new, still being tested): drag the time, date, steps and battery to any place on your picture, also on moving ones
 - Three sizes for the time, and every part can be switched off
