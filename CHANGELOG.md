@@ -1,3 +1,8 @@
+## 0.11 (code 11)
+- Make a moving face from your own GIF or video: choose which part to use, the watch gets 5 pictures of it
+- Six ready-made moving faces: Snowy cottage, Christmas tree, Hearts, Fireworks, Under the sea and Butterfly
+- Moving faces are confirmed working on the watch
+
 ## 0.10 (code 10)
 - Moving faces: animated Wearfit faces can now move on the watch too (new, still being tested). Up to 5 pictures, shown moving in the preview
 - Steadier sending of large faces

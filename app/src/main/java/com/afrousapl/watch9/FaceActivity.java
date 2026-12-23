@@ -21,6 +21,13 @@ public class FaceActivity extends Activity {
     private int frameNo;
     private Bitmap[] moving = {};      // every picture of a moving face, at most five
     private CheckBox move;
+    private Clip clip;                 // the GIF or video the pictures come from
+    private int clipLength, grabbing;
+    private LinearLayout part;
+    private SeekBar from;
+    private TextView partText;
+    private Button longer;
+    private static final int[] LENGTHS = {500, 1000, 2000, 5000, 10000};
     private final Runnable play = new Runnable() { @Override public void run() {
         if (move == null || !move.isChecked() || moving.length < 2) return;
         show(frameNo + 1); preview.postDelayed(this, 200);
@@ -43,12 +50,12 @@ public class FaceActivity extends Activity {
         preview = new Preview(this);
         root.addView(preview, new LinearLayout.LayoutParams(dp(240), dp(240) * h / w));
         state = new TextView(this); state.setTextColor(ink); state.setTextSize(15); state.setGravity(Gravity.CENTER); state.setPadding(0, dp(10), 0, dp(6));
-        state.setText("Choose a photo, then drag and pinch to fit it. The clock shows about where the watch will draw its own.");
+        state.setText("Choose a photo, GIF or video, then drag and pinch to fit it. The clock shows about where the watch will draw its own.");
         root.addView(state, new LinearLayout.LayoutParams(-1, -2));
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(100); bar.setVisibility(View.INVISIBLE);
         root.addView(bar, new LinearLayout.LayoutParams(-1, dp(16)));
-        choose = Ui.button(this, "Choose photo", false, v -> {
-            try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 1); }
+        choose = Ui.button(this, "Choose photo, GIF or video", false, v -> {
+            try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"}).addCategory(Intent.CATEGORY_OPENABLE), 1); }
             catch (ActivityNotFoundException e) { toast("No photo app found"); }
         });
         root.addView(choose, new LinearLayout.LayoutParams(-1, dp(52)));
@@ -60,6 +67,22 @@ public class FaceActivity extends Activity {
         move.setOnCheckedChangeListener((v, on) -> { nextFrame.setVisibility(on ? View.GONE : View.VISIBLE); preview.removeCallbacks(play); if (on) preview.post(play); });
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, dp(52)); mp.topMargin = dp(8);
         root.addView(Ui.button(this, "Flip picture left to right", false, v -> { if (preview.photo == null) toast("Choose a photo first"); else preview.flip(); }), mp);
+        part = new LinearLayout(this); part.setOrientation(LinearLayout.VERTICAL); part.setVisibility(View.GONE); part.setPadding(0, dp(10), 0, 0);
+        partText = new TextView(this); partText.setTextColor(ink); partText.setTextSize(15); part.addView(partText);
+        from = new SeekBar(this); from.setContentDescription("Where to start"); part.addView(from, new LinearLayout.LayoutParams(-1, dp(44)));
+        from.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar b, int v, boolean user) { partText(); }
+            @Override public void onStartTrackingTouch(SeekBar b) {}
+            @Override public void onStopTrackingTouch(SeekBar b) { grab(false); }
+        });
+        longer = Ui.button(this, "", false, v -> {
+            int next = LENGTHS[0];
+            for (int n : LENGTHS) if (n > clipLength) { next = n; break; }
+            clipLength = clipLength >= clip.duration ? Math.min(LENGTHS[0], clip.duration) : Math.min(next, clip.duration);
+            span(); grab(false);
+        });
+        part.addView(longer, new LinearLayout.LayoutParams(-1, dp(52)));
+        root.addView(part, new LinearLayout.LayoutParams(-1, -2));
         TextView t = new TextView(this); t.setText("Clock position"); t.setTextColor(ink); t.setPadding(0, dp(12), 0, 0); root.addView(t, new LinearLayout.LayoutParams(-1, -2));
         RadioGroup g = new RadioGroup(this); g.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < 3; i++) { RadioButton r = new RadioButton(this); r.setText(PLACES[i]); r.setId(100 + i); r.setTextColor(ink); g.addView(r, new RadioGroup.LayoutParams(0, dp(48), 1)); }
@@ -82,7 +105,8 @@ public class FaceActivity extends Activity {
             state.setText(text); bar.setProgress(Math.max(0, percent)); bar.setVisibility(percent < 0 ? View.INVISIBLE : View.VISIBLE); send.setEnabled(percent < 0 || percent == 100);
         };
         send.setEnabled(!WatchService.sendingFace());
-        String face = getIntent().getStringExtra("face");
+        String face = getIntent().getStringExtra("face"), test = getIntent().getStringExtra("clip");
+        if (test != null && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) preview.post(() -> onActivityResult(1, RESULT_OK, new Intent().setData(Uri.parse(test))));
         if (face != null) {
             Bitmap m = BitmapFactory.decodeFile(face);
             java.io.File file = new java.io.File(face);
@@ -102,6 +126,36 @@ public class FaceActivity extends Activity {
             if (m != null) { saved = true; preview.post(() -> { preview.load(m); state.setText("Drag to move, pinch to zoom. The watch draws its own clock on this picture."); }); }
         }
     }
+    private void span() { from.setMax(Math.max(0, clip.duration - clipLength)); from.setEnabled(clip.duration > clipLength); partText(); }
+    private void partText() {
+        if (clip == null) return;
+        partText.setText(String.format(Locale.UK, "Part used: %.1f to %.1f of %.1f seconds", from.getProgress() / 1000f, (from.getProgress() + clipLength) / 1000f, clip.duration / 1000f));
+        longer.setText(String.format(Locale.UK, "Length: %.1f s. Tap to change", clipLength / 1000f));
+    }
+    /** Takes five pictures from the chosen part. */
+    private void grab(boolean fresh) {
+        Clip c = clip;
+        if (c == null) return;
+        int turn = ++grabbing, at = from.getProgress(), len = clipLength;
+        state.setText("Taking " + Proto.MAX_MOVING + " pictures…"); send.setEnabled(false);
+        new Thread(() -> {
+            Bitmap[] got = null;
+            try { synchronized (c) { got = c.pictures(at, len, Proto.MAX_MOVING); } } catch (Exception | OutOfMemoryError e) { WatchService.log("! Clip: " + e); }
+            Bitmap[] all = got;
+            runOnUiThread(() -> {
+                if (turn != grabbing || isFinishing() || isDestroyed()) return;
+                send.setEnabled(!WatchService.sendingFace());
+                if (all == null) { state.setText("Could not read this clip. Try another part or another file."); return; }
+                moving = all; saved = false; frameNo = 0;
+                if (fresh) preview.load(all[0]); else show(0);
+                boolean can = "Yes".equals(WatchService.features.get("Video watch face"));
+                nextFrame.setText(frameText()); nextFrame.setOnClickListener(v -> show(frameNo + 1));
+                if (fresh) { move.setVisibility(can ? View.VISIBLE : View.GONE); nextFrame.setVisibility(View.VISIBLE); if (can) move.setChecked(true); }
+                state.setText(can ? "The watch gets " + all.length + " pictures of this part. Drag to move, pinch to zoom." : "Connect the watch to send a moving face. Now one picture is used.");
+            });
+        }).start();
+    }
+    private void noClip() { grabbing++; if (clip != null) { Clip c = clip; clip = null; new Thread(() -> { synchronized (c) { c.close(); } }).start(); } part.setVisibility(View.GONE); }
     private String frameText() { return "Moving face: picture " + (frameNo + 1) + " of " + moving.length + ". Tap for the next"; }
     private void show(int n) {
         if (preview.photo == null) return;
@@ -109,7 +163,7 @@ public class FaceActivity extends Activity {
         preview.photo = preview.flipped ? preview.mirror(moving[frameNo]) : moving[frameNo]; preview.invalidate();
         nextFrame.setText(frameText());
     }
-    @Override protected void onDestroy() { super.onDestroy(); preview.removeCallbacks(play); WatchService.faceListener = null; }
+    @Override protected void onDestroy() { super.onDestroy(); preview.removeCallbacks(play); noClip(); WatchService.faceListener = null; }
     private void paint() {
         for (int i = 0; i < swatches.getChildCount(); i++) {
             View s = swatches.getChildAt(i); int c = (int) s.getTag();
@@ -117,10 +171,10 @@ public class FaceActivity extends Activity {
         }
     }
     private void ask() {
-        if (preview.photo == null) { toast("Choose a photo first"); return; }
+        if (preview.photo == null) { toast("Choose a picture first"); return; }
         if (!WatchService.ready) { toast("Connect the watch first"); return; }
         boolean all = move.isChecked() && moving.length > 1;
-        new AlertDialog.Builder(this).setTitle(all ? "Send this moving face?" : "Send this face?").setMessage((all ? "It is " + moving.length + " pictures, so it takes about " + moving.length + " times as long as a normal face. Moving faces are new and not tried on a real watch yet. "
+        new AlertDialog.Builder(this).setTitle(all ? "Send this moving face?" : "Send this face?").setMessage((all ? "It is " + moving.length + " pictures, so it takes about " + moving.length + " times as long as a normal face. "
                 : "It takes about a minute. ") + "Keep the watch next to the phone and leave both alone until it is done. It replaces the watch's current photo face.")
                 .setPositiveButton("Send", (d, i) -> {
                     preview.removeCallbacks(play);
@@ -128,7 +182,11 @@ public class FaceActivity extends Activity {
                     for (int k = 0; k < many.length; k++) { if (all) show(k); many[k] = pixels(w, h, false); }
                     if (all) show(0);
                     int[] big = many[0], small = pixels(sw, sh, true);
-                    if (!saved) try { Faces.save(this, "Photo", Bitmap.createBitmap(big, w, h, Bitmap.Config.ARGB_8888), null); saved = true; } catch (Exception e) { WatchService.log("! Could not keep the face: " + e); }
+                    if (!saved) try {
+                        Bitmap[] keep = new Bitmap[many.length];
+                        for (int k = 0; k < keep.length; k++) keep[k] = Bitmap.createBitmap(many[k], w, h, Bitmap.Config.ARGB_8888);
+                        Faces.save(this, all ? "Moving" : "Photo", keep); saved = true;
+                    } catch (Exception e) { WatchService.log("! Could not keep the face: " + e); }
                     WatchService.sendFace(Proto.photoFace(place, color, w, h, sw, sh, many, small));
                     if (all) preview.post(play);
                 }).setNegativeButton("Cancel", null).show();
@@ -143,14 +201,19 @@ public class FaceActivity extends Activity {
     @Override protected void onActivityResult(int q, int r, Intent i) {
         if (q != 1 || r != RESULT_OK || i == null || i.getData() == null) return;
         Uri u = i.getData();
+        noClip(); moving = new Bitmap[0]; frameNo = 0; move.setChecked(false); move.setVisibility(View.GONE); nextFrame.setVisibility(View.GONE);
         try {
+            clip = Clip.open(this, u);
+            if (clip != null) {
+                clipLength = Math.min(clip.duration, clip.duration <= 3000 ? clip.duration : 1000);
+                preview.flipped = false; from.setProgress(0); span(); part.setVisibility(View.VISIBLE); grab(true); return;
+            }
             preview.flipped = false; preview.load(ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), u), (d, inf, s) -> {
                 d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int m = Math.min(inf.getSize().getWidth(), inf.getSize().getHeight()) / 900; if (m > 1) d.setTargetSampleSize(m);
             }));
-            saved = false; moving = new Bitmap[0]; frameNo = 0; move.setChecked(false); move.setVisibility(View.GONE); nextFrame.setVisibility(View.GONE);
-            state.setText("Drag to move, pinch to zoom.");
-        } catch (Exception e) { WatchService.log("! Could not open the photo: " + e); toast("Could not open this photo"); }
+            saved = false; state.setText("Drag to move, pinch to zoom.");
+        } catch (Exception e) { WatchService.log("! Could not open the file: " + e); toast("Could not open this file"); }
     }
     private int dp(int v) { return Ui.dp(this, v); }
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }

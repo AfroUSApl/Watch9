@@ -34,6 +34,26 @@ final class Faces {
         write(picture, f);
         return f;
     }
+    /** Keeps a moving face: every picture, the first one as the face itself. */
+    static File save(Context c, String name, Bitmap[] pictures) throws IOException {
+        File f = save(c, name, pictures[0], null);
+        for (int i = 1; i < pictures.length; i++) write(pictures[i], frame(f, i));
+        return f;
+    }
+    /** Adds the moving faces that come with the app, unless they are already there. Returns how many were added. */
+    static int addReadyMade(Context c) throws IOException {
+        int added = 0;
+        String[] l = c.getAssets().list("faces");
+        for (String n : l == null ? new String[0] : l) {
+            if (!n.endsWith(".0.jpg")) continue;
+            String name = n.substring(0, n.length() - 6);
+            if (new File(dir(c), name + ".png").exists()) continue;
+            Bitmap[] p = new Bitmap[Proto.MAX_MOVING];
+            for (int i = 0; i < p.length; i++) try (InputStream in = c.getAssets().open("faces/" + name + "." + i + ".jpg")) { p[i] = BitmapFactory.decodeStream(in); }
+            save(c, name, p); added++;
+        }
+        return added;
+    }
     private static void write(Bitmap b, File f) throws IOException { try (OutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } }
 
     /** Adds a .bin file. Returns null when it worked, otherwise what to tell the user. */

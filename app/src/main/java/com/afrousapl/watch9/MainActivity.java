@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
         root.addView(bar, bp);
         setContentView(root);
         boolean demo = (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 && getIntent().hasExtra("demo");
+        if (demo && getIntent().hasExtra("clip")) startActivity(new Intent(this, FaceActivity.class).putExtra("clip", getIntent().getStringExtra("clip")));
         if (demo) { Demo.fill(this); week = getIntent().getBooleanExtra("week", false); }
         if (b == null) Updater.whatsNew(this);
         if (demo && getIntent().hasExtra("update")) { Updater.pretendOld = true; WatchService.ui.postDelayed(() -> Updater.check(this, false), 300); }
@@ -169,13 +170,22 @@ public class MainActivity extends Activity {
     }
     private void faces() {
         LinearLayout c = section("Add a face");
-        text(c, "Open Wearfit .bin faces or use a photo. The watch gets the picture and draws its own clock on it.", 15, mute);
+        text(c, "Use a photo, a GIF or a short video, or open Wearfit .bin faces. The watch draws its own clock on top.", 15, mute);
         LinearLayout r = row(c);
         button(r, "Add .bin file", v -> {
             try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 5); }
             catch (ActivityNotFoundException e) { toast("No file picker on this phone"); }
         });
-        button(r, "Use a photo", v -> startActivity(new Intent(this, FaceActivity.class)));
+        button(r, "Photo or video", v -> startActivity(new Intent(this, FaceActivity.class)));
+        button(row(c), "Add ready-made moving faces", v -> {
+            toast("Adding…");
+            new Thread(() -> {
+                int n = -1;
+                try { n = Faces.addReadyMade(this); } catch (Exception e) { WatchService.log("! Ready-made faces: " + e); }
+                int added = n;
+                runOnUiThread(() -> { if (isFinishing() || isDestroyed()) return; draw(); toast(added < 0 ? "Could not add them, see the log" : added == 0 ? "You already have them all" : "Added " + added + " moving faces"); });
+            }).start();
+        });
         faceBox = new LinearLayout(this); faceBox.setOrientation(LinearLayout.VERTICAL);
         page.addView(faceBox, new LinearLayout.LayoutParams(-1, -2));
     }
