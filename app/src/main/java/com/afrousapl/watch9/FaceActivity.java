@@ -1,0 +1,145 @@
+package com.afrousapl.watch9;
+
+import android.app.*;
+import android.content.*;
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.*;
+import android.widget.*;
+import java.util.Locale;
+
+/** Makes a watch face from a photo and sends it. Only pictures are sent, never program code. */
+public class FaceActivity extends Activity {
+    private static final int[] COLORS = {0xFFFFFFFF, 0xFF000000, 0xFFD9F23C, 0xFFF3CDC9, 0xFFFF5FA2, 0xFFFF9F1C, 0xFF2EC4F1, 0xFF3DDC84};
+    private static final String[] PLACES = {"Top", "Bottom", "Other"};
+    private int w = 240, h = 294, sw = 160, sh = 189, color = COLORS[0], place;
+    private Preview preview;
+    private TextView state;
+    private ProgressBar bar;
+    private Button send, choose;
+    private LinearLayout swatches;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        setTitle("Photo watch face");
+        boolean dark = Ui.dark(this);
+        int ink = dark ? 0xFFE8EDEA : 0xFF1C2320;
+        if (WatchService.screen != null) { int[] s = WatchService.screen; w = s[0]; h = s[1]; sw = s[2]; sh = s[3]; }
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL); root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setPadding(dp(16), dp(12), dp(16), dp(24));
+        ScrollView sv = new ScrollView(this); sv.setFillViewport(true); sv.setBackgroundColor(dark ? 0xFF121614 : 0xFFF4F5F3); sv.addView(root);
+        preview = new Preview(this);
+        root.addView(preview, new LinearLayout.LayoutParams(dp(240), dp(240) * h / w));
+        state = new TextView(this); state.setTextColor(ink); state.setTextSize(15); state.setGravity(Gravity.CENTER); state.setPadding(0, dp(10), 0, dp(6));
+        state.setText("Choose a photo, then drag and pinch to fit it. The clock here is only a sketch: the watch draws its own.");
+        root.addView(state, new LinearLayout.LayoutParams(-1, -2));
+        bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(100); bar.setVisibility(View.INVISIBLE);
+        root.addView(bar, new LinearLayout.LayoutParams(-1, dp(16)));
+        choose = Ui.button(this, "Choose photo", false, v -> {
+            try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 1); }
+            catch (ActivityNotFoundException e) { toast("No photo app found"); }
+        });
+        root.addView(choose, new LinearLayout.LayoutParams(-1, dp(52)));
+        TextView t = new TextView(this); t.setText("Clock position"); t.setTextColor(ink); t.setPadding(0, dp(12), 0, 0); root.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        RadioGroup g = new RadioGroup(this); g.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < 3; i++) { RadioButton r = new RadioButton(this); r.setText(PLACES[i]); r.setId(100 + i); r.setTextColor(ink); g.addView(r, new RadioGroup.LayoutParams(0, dp(48), 1)); }
+        g.check(100); g.setOnCheckedChangeListener((x, id) -> { place = id - 100; preview.invalidate(); });
+        root.addView(g, new LinearLayout.LayoutParams(-1, -2));
+        t = new TextView(this); t.setText("Clock colour"); t.setTextColor(ink); root.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        swatches = new LinearLayout(this); root.addView(swatches, new LinearLayout.LayoutParams(-1, dp(52)));
+        for (int c : COLORS) {
+            View s = new View(this); s.setTag(c); s.setContentDescription(String.format("Colour #%06X", c & 0xFFFFFF));
+            s.setOnClickListener(x -> { color = c; paint(); preview.invalidate(); });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMargins(dp(3), dp(6), dp(3), dp(6)); swatches.addView(s, p);
+        }
+        paint();
+        send = Ui.button(this, "Send to watch", true, v -> ask());
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(56)); p.topMargin = dp(12); root.addView(send, p);
+        setContentView(sv);
+        WatchService.faceListener = (percent, text) -> {
+            state.setText(text); bar.setProgress(Math.max(0, percent)); bar.setVisibility(percent < 0 ? View.INVISIBLE : View.VISIBLE); send.setEnabled(percent < 0 || percent == 100);
+        };
+        send.setEnabled(!WatchService.sendingFace());
+    }
+    @Override protected void onDestroy() { super.onDestroy(); WatchService.faceListener = null; }
+    private void paint() {
+        for (int i = 0; i < swatches.getChildCount(); i++) {
+            View s = swatches.getChildAt(i); int c = (int) s.getTag();
+            GradientDrawable d = new GradientDrawable(); d.setColor(c); d.setCornerRadius(dp(10)); d.setStroke(dp(c == color ? 4 : 1), c == color ? 0xFF3FA37F : 0xFF8A9690); s.setBackground(d); s.setSelected(c == color);
+        }
+    }
+    private void ask() {
+        if (preview.photo == null) { toast("Choose a photo first"); return; }
+        if (!WatchService.ready) { toast("Connect the watch first"); return; }
+        new AlertDialog.Builder(this).setTitle("Send this face?").setMessage("This is new and has not been tried on many watches. Keep the watch next to the phone and don't use either for about a minute. It replaces the watch's current photo face.")
+                .setPositiveButton("Send", (d, i) -> {
+                    int[] big = pixels(w, h, false), small = pixels(sw, sh, true);
+                    WatchService.sendFace(Proto.photoFace(place, color, w, h, sw, sh, big, small));
+                }).setNegativeButton("Cancel", null).show();
+    }
+    private int[] pixels(int pw, int ph, boolean clock) {
+        Bitmap b = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b); c.scale(pw / (float) preview.getWidth(), ph / (float) preview.getHeight());
+        preview.paintFace(c, clock);
+        int[] px = new int[pw * ph]; b.getPixels(px, 0, pw, 0, 0, pw, ph); b.recycle();
+        return px;
+    }
+    @Override protected void onActivityResult(int q, int r, Intent i) {
+        if (q != 1 || r != RESULT_OK || i == null || i.getData() == null) return;
+        Uri u = i.getData();
+        try {
+            preview.load(ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), u), (d, inf, s) -> {
+                d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                int m = Math.min(inf.getSize().getWidth(), inf.getSize().getHeight()) / 900; if (m > 1) d.setTargetSampleSize(m);
+            }));
+            state.setText("Drag to move, pinch to zoom.");
+        } catch (Exception e) { WatchService.log("! Could not open the photo: " + e); toast("Could not open this photo"); }
+    }
+    private int dp(int v) { return Ui.dp(this, v); }
+    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+
+    private class Preview extends View {
+        Bitmap photo;
+        private float scale = 1, min = 1, x, y, lx, ly;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final ScaleGestureDetector pinch;
+        Preview(Context c) {
+            super(c);
+            pinch = new ScaleGestureDetector(c, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                @Override public boolean onScale(ScaleGestureDetector g) {
+                    float n = Math.max(min, Math.min(min * 6, scale * g.getScaleFactor())), k = n / scale;
+                    x = g.getFocusX() - (g.getFocusX() - x) * k; y = g.getFocusY() - (g.getFocusY() - y) * k; scale = n; fit(); return true;
+                }
+            });
+            setContentDescription("Watch face preview");
+        }
+        void load(Bitmap b) {
+            photo = b; scale = min = Math.max(getWidth() / (float) b.getWidth(), getHeight() / (float) b.getHeight());
+            x = (getWidth() - b.getWidth() * scale) / 2; y = (getHeight() - b.getHeight() * scale) / 2; fit();
+        }
+        private void fit() { x = Math.min(0, Math.max(getWidth() - photo.getWidth() * scale, x)); y = Math.min(0, Math.max(getHeight() - photo.getHeight() * scale, y)); invalidate(); }
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            if (photo == null) return false;
+            getParent().requestDisallowInterceptTouchEvent(true);
+            pinch.onTouchEvent(e);
+            if (e.getActionMasked() == MotionEvent.ACTION_MOVE && e.getPointerCount() == 1 && !pinch.isInProgress()) { x += e.getX() - lx; y += e.getY() - ly; fit(); }
+            int up = e.getActionMasked() == MotionEvent.ACTION_POINTER_UP && e.getActionIndex() == 0 ? 1 : 0;
+            if (e.getPointerCount() > up) { lx = e.getX(up); ly = e.getY(up); }
+            return true;
+        }
+        void paintFace(Canvas c, boolean clock) {
+            c.drawColor(0xFF000000);
+            if (photo != null) { Matrix m = new Matrix(); m.setScale(scale, scale); m.postTranslate(x, y); c.drawBitmap(photo, m, p); }
+            if (!clock || place == 2) return;
+            p.setColor(color); p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextSize(getHeight() * .2f);
+            c.drawText("10:09", getWidth() / 2f, getHeight() * (place == 0 ? .24f : .9f), p);
+        }
+        @Override protected void onDraw(Canvas c) {
+            Path q = new Path(); float r = getWidth() * .18f; q.addRoundRect(0, 0, getWidth(), getHeight(), r, r, Path.Direction.CW);
+            c.clipPath(q); paintFace(c, true);
+        }
+    }
+}

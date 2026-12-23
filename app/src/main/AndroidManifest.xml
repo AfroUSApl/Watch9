@@ -31,6 +31,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".LogActivity" android:exported="false" android:label="Log" android:parentActivityName=".MainActivity" />
+        <activity android:name=".FaceActivity" android:exported="false" android:label="Photo watch face" android:parentActivityName=".MainActivity" android:configChanges="orientation|screenSize|uiMode" />
         <receiver android:name=".Updater$Result" android:exported="false" />
         <service android:name=".WatchService" android:exported="false"
             android:foregroundServiceType="connectedDevice" />

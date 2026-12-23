@@ -27,6 +27,20 @@ public class ProtoTest {
         assertEquals(7, Proto.windDirection(0)); assertEquals(1, Proto.windDirection(90)); assertEquals(5, Proto.windDirection(270)); assertEquals(8, Proto.windDirection(45));
         assertEquals(4, Proto.beaufort(25));
     }
+    @Test public void photoFace() {
+        int[] big = new int[240 * 294], small = new int[160 * 189];
+        big[0] = 0xFFFF0000; big[1] = 0xFF00FF00; small[0] = 0xFF0000FF;
+        byte[] f = Proto.photoFace(1, 0xFFD9F23C, 240, 294, 160, 189, big, small);
+        assertEquals(201617, f.length); assertEquals(877, Proto.facePackets(f));
+        assertEquals("01 00 00 D9 F2 3C 00 00 26 01 F0 00 BD 00 A0 00 F8 00 07 E0", Proto.hex(java.util.Arrays.copyOf(f, 20)));
+        assertEquals("00 1F", Proto.hex(java.util.Arrays.copyOfRange(f, 16 + 141120, 18 + 141120)));
+        assertEquals("BC C8 02 07 01 91 13 03 00 6D 03 18", Proto.hex(Proto.faceStart(f)));
+        assertEquals(237, Proto.facePacket(f, 0).length); assertEquals(144, Proto.facePacket(f, 876).length);
+        Proto.Reader r = new Proto.Reader(); int n = 0;
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        for (int i = 0; i < 877; i++) for (Proto.Frame x : r.add(Proto.facePacket(f, i))) { assertEquals(n++, Proto.u16(x.data, 0)); o.write(x.data, 2, x.data.length - 2); }
+        assertTrue(java.util.Arrays.equals(f, o.toByteArray()));
+    }
     @Test public void sleep() {
         byte[] p = new byte[26];
         int a = 1798000000, b = a + 5400;

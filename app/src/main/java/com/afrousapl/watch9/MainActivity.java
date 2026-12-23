@@ -25,10 +25,15 @@ public class MainActivity extends Activity {
     private static final String[] TABS = {"Home", "Health", "Watch", "Settings"}, DAYS = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
     private int ink, mute, card, accent, line, tab;
     private final ScrollView[] pages = new ScrollView[4];
-    private final TextView[] tabs = new TextView[4];
+    private final LinearLayout[] tabs = new LinearLayout[4];
+    private static final int[] ICONS = {R.drawable.ic_home, R.drawable.ic_heart, R.drawable.ic_watch, R.drawable.ic_tune};
+    private RingView ring;
+    private ChartView todayChart;
+    private WeekView stepWeek, heartWeek, oxWeek, sleepWeek;
+    private Button dayMode, weekMode;
+    private boolean week;
     private LinearLayout page, alarmBox;
-    private TextView status, battery, steps, goalText, distance, kcal, heart, oxygen, sleep, weather, day, stepSum, heartSum, oxSum, sleepSum, info, access, town, goalSet;
-    private ProgressBar goalBar;
+    private TextView status, battery, distance, kcal, heart, oxygen, sleep, weather, day, stepSum, heartSum, oxSum, sleepSum, info, access, town, goalSet;
     private ChartView stepChart, heartChart, oxChart;
     private SleepView sleepChart;
     private Button connect;
@@ -46,12 +51,13 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(back);
-        getWindow().setStatusBarColor(back); getWindow().setNavigationBarColor(card);
+        getWindow().setStatusBarColor(back); getWindow().setNavigationBarColor(back);
         if (!dark) root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         FrameLayout body = new FrameLayout(this);
         root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout bar = new LinearLayout(this);
-        bar.setBackgroundColor(card);
+        GradientDrawable bg = new GradientDrawable(); bg.setColor(card); bg.setCornerRadius(dp(26));
+        bar.setBackground(bg); bar.setElevation(dp(6)); bar.setPadding(dp(6), dp(6), dp(6), dp(6));
         for (int i = 0; i < 4; i++) {
             page = new LinearLayout(this);
             page.setOrientation(LinearLayout.VERTICAL);
@@ -61,14 +67,19 @@ public class MainActivity extends Activity {
             body.addView(pages[i], new FrameLayout.LayoutParams(-1, -1));
             if (i == 0) home(); else if (i == 1) health(); else if (i == 2) watch(); else settings();
             int n = i;
-            TextView t = tabs[i] = new TextView(this);
-            t.setText(TABS[i]); t.setGravity(Gravity.CENTER); t.setTextSize(15); t.setOnClickListener(v -> show(n));
-            bar.addView(t, new LinearLayout.LayoutParams(0, dp(56), 1));
+            LinearLayout t = tabs[i] = new LinearLayout(this);
+            t.setOrientation(LinearLayout.VERTICAL); t.setGravity(Gravity.CENTER); t.setOnClickListener(v -> show(n)); t.setContentDescription(TABS[i]);
+            ImageView im = new ImageView(this); im.setImageResource(ICONS[i]); t.addView(im, new LinearLayout.LayoutParams(dp(24), dp(24)));
+            TextView tx = new TextView(this); tx.setText(TABS[i]); tx.setTextSize(13); tx.setPadding(0, dp(2), 0, 0); t.addView(tx, new LinearLayout.LayoutParams(-2, -2));
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, dp(58), 1); tp.setMargins(dp(3), 0, dp(3), 0); bar.addView(t, tp);
         }
-        root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2); bp.setMargins(dp(12), dp(6), dp(12), dp(10));
+        root.addView(bar, bp);
         setContentView(root);
-        show(b == null ? 0 : b.getInt("tab"));
-        if (b == null) {
+        boolean demo = (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 && getIntent().hasExtra("demo");
+        if (demo) { Demo.fill(this); week = getIntent().getBooleanExtra("week", false); }
+        show(b == null ? getIntent().getIntExtra("tab", 0) & 3 : b.getInt("tab"));
+        if (b == null && !demo) {
             if (!allowed()) askPermissions();
             else if (WatchService.prefs(this).getString("mac", null) != null && WatchService.status.equals("Not connected")) WatchService.start(this, WatchService.CONNECT);
         }
@@ -80,7 +91,9 @@ public class MainActivity extends Activity {
         tab = n;
         for (int i = 0; i < 4; i++) {
             pages[i].setVisibility(i == n ? View.VISIBLE : View.GONE);
-            tabs[i].setTextColor(i == n ? accent : mute); tabs[i].setTypeface(i == n ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT); tabs[i].setSelected(i == n);
+            int col = i == n ? Ui.onAccent(this) : mute;
+            tabs[i].setBackground(Ui.round(this, i == n ? accent : card, 20)); tabs[i].setSelected(i == n);
+            ((ImageView) tabs[i].getChildAt(0)).setColorFilter(col); ((TextView) tabs[i].getChildAt(1)).setTextColor(col);
         }
     }
 
@@ -94,11 +107,9 @@ public class MainActivity extends Activity {
         button(r, "Sync now", v -> { WatchService.syncTime(); WatchService.refresh(); Weather.update(this, false); });
 
         c = section("Steps today");
-        steps = text(c, "0", 40, accent); steps.setTypeface(Typeface.DEFAULT_BOLD);
-        goalBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        c.addView(goalBar, new LinearLayout.LayoutParams(-1, dp(20)));
-        goalText = text(c, "", 14, mute);
+        ring = new RingView(this, accent, Ui.soft(this), ink, mute); c.addView(ring, new LinearLayout.LayoutParams(-1, dp(190)));
         r = row(c); distance = tile(r, "Distance"); kcal = tile(r, "Calories");
+        todayChart = chart(c, true, accent);
 
         c = section("Latest readings");
         r = row(c); heart = tile(r, "Heart rate"); oxygen = tile(r, "Blood oxygen"); sleep = tile(r, "Last sleep");
@@ -111,20 +122,26 @@ public class MainActivity extends Activity {
         day = new TextView(this); day.setGravity(Gravity.CENTER); day.setTextSize(17); day.setTextColor(ink); day.setTypeface(Typeface.DEFAULT_BOLD);
         r.addView(day, new LinearLayout.LayoutParams(0, -1, 3));
         button(r, "›", v -> { if (shown.isBefore(LocalDate.now())) { shown = shown.plusDays(1); draw(); } }).setContentDescription("Next day");
+        r = row(page);
+        dayMode = button(r, "One day", v -> { week = false; draw(); }); weekMode = button(r, "7 days", v -> { week = true; draw(); });
         LinearLayout c = section("Steps");
-        stepSum = text(c, "", 15, mute); stepChart = chart(c, true, accent);
+        stepSum = text(c, "", 15, mute); stepChart = chart(c, true, accent); stepWeek = weekly(c, accent);
         c = section("Heart rate");
-        heartSum = text(c, "", 15, mute); heartChart = chart(c, false, 0xFFD9534F);
+        heartSum = text(c, "", 15, mute); heartChart = chart(c, false, 0xFFD9534F); heartWeek = weekly(c, 0xFFD9534F);
         c = section("Blood oxygen");
-        oxSum = text(c, "", 15, mute); oxChart = chart(c, false, 0xFF3F8FD2);
+        oxSum = text(c, "", 15, mute); oxChart = chart(c, false, 0xFF3F8FD2); oxWeek = weekly(c, 0xFF3F8FD2);
         c = section("Sleep");
         sleepSum = text(c, "", 15, mute);
-        sleepChart = new SleepView(this, mute); c.addView(sleepChart, new LinearLayout.LayoutParams(-1, dp(130)));
+        sleepChart = new SleepView(this, mute); c.addView(sleepChart, new LinearLayout.LayoutParams(-1, dp(130))); sleepWeek = weekly(c, 0xFF7A6BD0);
         text(page, "Readings from this watch are estimates, not medical measurements.", 13, mute).setPadding(dp(4), dp(12), dp(4), 0);
     }
     private void watch() {
         LinearLayout c = section("Find"), r = row(c);
         button(r, "Find watch", v -> WatchService.command(Proto.write(Proto.FIND, 0), "find watch"));
+
+        c = section("Watch faces");
+        text(c, "Turn one of your photos into a watch face.", 15, mute);
+        button(row(c), "Make a photo face", v -> startActivity(new Intent(this, FaceActivity.class)));
 
         c = section("Alarms");
         alarmBox = new LinearLayout(this); alarmBox.setOrientation(LinearLayout.VERTICAL); c.addView(alarmBox);
@@ -200,9 +217,9 @@ public class MainActivity extends Activity {
         connect.setText(active() ? "Disconnect" : "Connect");
         int goal = p.getInt("goal", 8000);
         boolean miles = p.getInt("units", 0) == 1;
-        steps.setText(String.format(Locale.UK, "%,d", WatchService.steps));
-        goalBar.setMax(goal); goalBar.setProgress((int) Math.min(goal, WatchService.steps));
-        goalText.setText(String.format(Locale.UK, "%d%% of %,d", WatchService.steps * 100 / goal, goal));
+        ring.set(WatchService.steps / (float) goal, String.format(Locale.UK, "%,d", WatchService.steps), String.format(Locale.UK, "%d%% of %,d", WatchService.steps * 100 / goal, goal));
+        int[] now = Health.get(this, Health.STEPS, LocalDate.now());
+        todayChart.set(now, "Steps by hour"); todayChart.setVisibility(now.length == 0 ? View.GONE : View.VISIBLE);
         distance.setText(String.format(Locale.UK, miles ? "%.2f mi" : "%.2f km", WatchService.metres / (miles ? 1609.34 : 1000)));
         kcal.setText(WatchService.kcal + " kcal");
         heart.setText(WatchService.heart == 0 ? "–" : WatchService.heart + " bpm");
@@ -214,15 +231,10 @@ public class MainActivity extends Activity {
         town.setText(name == null ? "No town chosen" : name);
 
         day.setText(shown.equals(LocalDate.now()) ? "Today" : shown.equals(LocalDate.now().minusDays(1)) ? "Yesterday" : shown.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)));
-        int[] v = Health.get(this, Health.STEPS, shown);
-        int sum = 0; for (int x : v) sum += x;
-        stepSum.setText(String.format(Locale.UK, "%,d steps", sum)); stepChart.set(v, stepSum.getText().toString());
-        heartSum.setText(range(v = Health.get(this, Health.HR, shown), " bpm")); heartChart.set(v, heartSum.getText().toString());
-        oxSum.setText(range(v = Health.get(this, Health.OX, shown), "%")); oxChart.set(v, oxSum.getText().toString());
-        v = Health.get(this, Health.SLEEP, shown);
-        int[] m = new int[3]; for (int i = 2; i + 1 < v.length; i += 2) m[SleepView.row(v[i])] += v[i + 1];
-        sleepSum.setText(v.length < 4 ? "" : hm(m[1] + m[2]) + " asleep: " + hm(m[2]) + " deep, " + hm(m[1]) + " light" + (m[0] > 0 ? ", " + hm(m[0]) + " awake" : ""));
-        sleepChart.set(v); sleepChart.setContentDescription(sleepSum.getText());
+        mode(dayMode, !week); mode(weekMode, week);
+        for (View x : new View[]{stepChart, heartChart, oxChart, sleepChart}) x.setVisibility(week ? View.GONE : View.VISIBLE);
+        for (View x : new View[]{stepWeek, heartWeek, oxWeek, sleepWeek}) x.setVisibility(week ? View.VISIBLE : View.GONE);
+        if (week) drawWeek(); else drawDay();
 
         drawAlarms();
         reminder(sitOn, sitText, WatchService.sit); reminder(drinkOn, drinkText, WatchService.drink);
@@ -233,6 +245,37 @@ public class MainActivity extends Activity {
         access.setText(on != null && on.contains(getPackageName()) ? "Notification access is on" : "Notification access is off. Turn it on with the button below.");
         rejectSwitch.setChecked(p.getBoolean("reject", false) && checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED);
         filling = false;
+    }
+    private void mode(Button b, boolean on) { b.setBackground(Ui.round(this, on ? accent : Ui.soft(this), 14)); b.setTextColor(on ? Ui.onAccent(this) : accent); b.setSelected(on); }
+    private void drawWeek() {
+        double[][] v = new double[4][7];
+        String[][] t = new String[4][7];
+        String[] names = new String[7];
+        for (int i = 0; i < 7; i++) {
+            LocalDate d = shown.minusDays(6 - i);
+            names[i] = DAYS[d.getDayOfWeek().getValue() % 7];
+            for (int x : Health.get(this, Health.STEPS, d)) v[0][i] += x;
+            v[1][i] = mean(Health.get(this, Health.HR, d)); v[2][i] = mean(Health.get(this, Health.OX, d)); v[3][i] = asleep(Health.get(this, Health.SLEEP, d)) / 60.0;
+            t[0][i] = v[0][i] >= 1000 ? String.format(Locale.UK, "%.1fk", v[0][i] / 1000) : String.valueOf((int) v[0][i]);
+            t[1][i] = String.valueOf(Math.round(v[1][i])); t[2][i] = Math.round(v[2][i]) + "%"; t[3][i] = String.format(Locale.UK, "%.1fh", v[3][i]);
+        }
+        stepWeek.set(v[0], t[0], names); heartWeek.set(v[1], t[1], names); oxWeek.set(v[2], t[2], names); sleepWeek.set(v[3], t[3], names);
+        double[] m = new double[4];
+        for (int k = 0; k < 4; k++) { int n = 0; for (double x : v[k]) if (x > 0) { m[k] += x; n++; } if (n > 0) m[k] /= n; }
+        stepSum.setText(m[0] == 0 ? "" : String.format(Locale.UK, "Average %,d a day", Math.round(m[0]))); heartSum.setText(m[1] == 0 ? "" : "Average " + Math.round(m[1]) + " bpm");
+        oxSum.setText(m[2] == 0 ? "" : "Average " + Math.round(m[2]) + "%"); sleepSum.setText(m[3] == 0 ? "" : "Average " + hm((int) Math.round(m[3] * 60)) + " a night");
+    }
+    private static double mean(int[] v) { int s = 0, n = 0; for (int x : v) if (x > 0) { s += x; n++; } return n == 0 ? 0 : s / (double) n; }
+    private void drawDay() {
+        int[] v = Health.get(this, Health.STEPS, shown);
+        int sum = 0; for (int x : v) sum += x;
+        stepSum.setText(String.format(Locale.UK, "%,d steps", sum)); stepChart.set(v, stepSum.getText().toString());
+        heartSum.setText(range(v = Health.get(this, Health.HR, shown), " bpm")); heartChart.set(v, heartSum.getText().toString());
+        oxSum.setText(range(v = Health.get(this, Health.OX, shown), "%")); oxChart.set(v, oxSum.getText().toString());
+        v = Health.get(this, Health.SLEEP, shown);
+        int[] m = new int[3]; for (int i = 2; i + 1 < v.length; i += 2) m[SleepView.row(v[i])] += v[i + 1];
+        sleepSum.setText(v.length < 4 ? "" : hm(m[1] + m[2]) + " asleep: " + hm(m[2]) + " deep, " + hm(m[1]) + " light" + (m[0] > 0 ? ", " + hm(m[0]) + " awake" : ""));
+        sleepChart.set(v); sleepChart.setContentDescription(sleepSum.getText());
     }
     private static int asleep(int[] v) { int s = 0; for (int i = 2; i + 1 < v.length; i += 2) if (v[i] != 0) s += v[i + 1]; return s; }
     private static String hm(int min) { return min < 60 ? min + " min" : min / 60 + " h " + min % 60 + " min"; }
@@ -445,7 +488,7 @@ public class MainActivity extends Activity {
     private LinearLayout section(String title) {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable g = new GradientDrawable(); g.setColor(card); g.setCornerRadius(dp(12));
+        GradientDrawable g = new GradientDrawable(); g.setColor(card); g.setCornerRadius(dp(18));
         l.setBackground(g); l.setPadding(dp(16), dp(14), dp(16), dp(12));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(12);
         page.addView(l, p);
@@ -469,10 +512,11 @@ public class MainActivity extends Activity {
         return v;
     }
     private ChartView chart(LinearLayout to, boolean bars, int color) { ChartView v = new ChartView(this, bars, color, mute, line); to.addView(v, new LinearLayout.LayoutParams(-1, dp(150))); return v; }
+    private WeekView weekly(LinearLayout to, int color) { WeekView v = new WeekView(this, color, mute, line); to.addView(v, new LinearLayout.LayoutParams(-1, dp(170))); return v; }
     private LinearLayout row(LinearLayout to) { LinearLayout r = new LinearLayout(this); r.setPadding(0, dp(6), 0, 0); to.addView(r, new LinearLayout.LayoutParams(-1, -2)); return r; }
     private Button button(LinearLayout to, String s, View.OnClickListener a) {
-        Button b = new Button(this); b.setText(s); b.setAllCaps(false); b.setOnClickListener(a);
-        to.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+        Button b = Ui.button(this, s, false, a);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(dp(3), 0, dp(3), 0); to.addView(b, p);
         return b;
     }
     private interface OnOff { void set(boolean on); }

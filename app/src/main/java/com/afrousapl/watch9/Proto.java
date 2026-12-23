@@ -8,7 +8,8 @@ import java.util.List;
 final class Proto {
     static final int FIND = 0, NOTIFY = 11, PRODUCT = 60, FIRMWARE = 62, UI = 63, TIME = 67, BATTERY = 72, STEPS_DAY = 74,
             SLEEP = 79, HR_LIVE = 92, HR_DAY = 95, OX_DAY = 96, CAMERA = 100, PHONE_TYPE = 103, TODAY = 105, FIND_PHONE = 106, CALL = 111, FEATURES = 121,
-            UNITS = 66, CLOCK = 68, TEMP_UNIT = 69, GOAL = 73, WEATHER_WEEK = 82, WEATHER_NOW = 83, WRIST = 84, SIT = 86, DRINK = 87, ALARMS = 90, ALL_DAY = 98, CONFIG = 102, CALL_MAC = 122;
+            UNITS = 66, CLOCK = 68, TEMP_UNIT = 69, GOAL = 73, WEATHER_WEEK = 82, WEATHER_NOW = 83, WRIST = 84, SIT = 86, DRINK = 87, ALARMS = 90, ALL_DAY = 98, CONFIG = 102, CALL_MAC = 122,
+            FACE_START = 200, FACE_DATA = 201, FACE_END = 202, FACE_CHUNK = 230;
     static final int T_OTHER = 0, T_CALL = 1, T_SMS = 3, T_WECHAT = 4, T_FACEBOOK = 6, T_MESSENGER = 7, T_TWITTER = 8, T_WHATSAPP = 11, T_KAKAO = 13;
     static final int[] FEATURE_BYTE = {16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 9, 10, 14};
     static final String[] FEATURE_NAME = {"Custom watch face", "Watch face library", "Bluetooth calls", "Find phone", "Find watch", "Heart rate",
@@ -43,6 +44,31 @@ final class Proto {
         System.arraycopy(t, 0, p, 3, t.length);
         System.arraycopy(b, 0, p, 3 + t.length, b.length);
         return frame(NOTIFY, 2, p);
+    }
+    /** Photo face: 16-byte header, the screen picture, the preview picture, one zero. Pixels are RGB565, high byte first. Place: 0 top, 1 bottom, 2 other. */
+    static byte[] photoFace(int place, int rgb, int w, int h, int sw, int sh, int[] big, int[] small) {
+        if (big.length != w * h || small.length != sw * sh) throw new IllegalArgumentException("picture size");
+        byte[] f = new byte[17 + 2 * (big.length + small.length)];
+        int[] head = {place, 0, 0, rgb >> 16, rgb >> 8, rgb, 0, 0, h, h >> 8, w, w >> 8, sh, sh >> 8, sw, sw >> 8};
+        int o = 0;
+        for (int x : head) f[o++] = (byte) x;
+        for (int[] px : new int[][]{big, small}) for (int c : px) {
+            int v = (c >> 8 & 0xF800) | (c >> 5 & 0x07E0) | (c >> 3 & 0x001F);
+            f[o++] = (byte) (v >> 8); f[o++] = (byte) v;
+        }
+        return f;
+    }
+    static int facePackets(byte[] f) { return (f.length + FACE_CHUNK - 1) / FACE_CHUNK; }
+    static byte[] faceStart(byte[] f) {
+        int n = f.length, k = facePackets(f);
+        return write(FACE_START, 1, n & 255, n >> 8 & 255, n >> 16 & 255, n >> 24 & 255, k & 255, k >> 8 & 255);
+    }
+    static byte[] facePacket(byte[] f, int i) {
+        int from = i * FACE_CHUNK, n = Math.min(FACE_CHUNK, f.length - from);
+        byte[] p = new byte[n + 2];
+        p[0] = (byte) i; p[1] = (byte) (i >> 8);
+        System.arraycopy(f, from, p, 2, n);
+        return frame(FACE_DATA, 2, p);
     }
     static byte[] readAlarms() { return frame(ALARMS, 1, (byte) -1); }
     /** Four alarms of {on, type, days, hour, minute}. Type 0 = empty, 1 = once, 3 = weekly. Days: bit 0 = Sunday to bit 6 = Saturday. */

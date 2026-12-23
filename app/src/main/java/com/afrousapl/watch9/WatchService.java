@@ -23,6 +23,9 @@ public class WatchService extends Service {
     static final Map<String, String> info = new LinkedHashMap<>(), features = new LinkedHashMap<>();
     static String status = "Not connected";
     static boolean ready;
+    interface FaceProgress { void at(int percent, String text); }
+    static FaceProgress faceListener;      // percent below 0 = not running
+    static int[] screen;                   // {width, height, preview width, preview height}
     static long steps, metres, kcal;
     static int heart, oxygen;
     static int[][] alarms;                 // null until the watch has sent them
@@ -37,6 +40,9 @@ public class WatchService extends Service {
     private int fails;
     private final Proto.Reader reader = new Proto.Reader();
     private Ringtone ring;
+    private int mtu = 23, faceAt, faceTries, facePercent;
+    private byte[] face;
+    private boolean facePaused;
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("watch9", MODE_PRIVATE); }
     static void start(Context c, String action) {
@@ -64,6 +70,9 @@ public class WatchService extends Service {
         });
     }
     static void command(byte[] f, String name) { ui.post(() -> { if (self != null && ready) self.send(f, name, true); else log("Watch is not connected"); }); }
+    static boolean sendingFace() { return self != null && self.face != null; }
+    static void sendFace(byte[] f) { ui.post(() -> { if (self != null && ready) self.faceBegin(f); else tell(-1, "The watch is not connected"); }); }
+    private static void tell(int percent, String s) { if (percent < 0 || percent == 100) log((percent < 0 ? "! " : "") + "Watch face: " + s); if (faceListener != null) faceListener.at(percent, s); }
     static void refresh() {
         command(Proto.read(Proto.BATTERY), "read battery");
         command(Proto.read(Proto.TODAY), "read today");
@@ -131,6 +140,7 @@ public class WatchService extends Service {
         if (!waitForIt) ui.postDelayed(setupTimeout, 35_000);
     }
     private void close() {
+        if (face != null) faceStop(-1, "The connection was lost. Try again; the watch keeps its old faces.");
         ui.removeCallbacks(setupTimeout); ui.removeCallbacks(writeTimeout); ui.removeCallbacks(dropPartial);
         queue.clear(); busy = false; ready = false; tx = null; reader.reset();
         if (gatt != null) { try { gatt.disconnect(); gatt.close(); } catch (Exception ignored) {} gatt = null; }
@@ -167,7 +177,7 @@ public class WatchService extends Service {
                 } else lost();
             });
         }
-        @Override public void onMtuChanged(BluetoothGatt g, int mtu, int st) { on(g, () -> { log("MTU " + mtu); if (tx == null) g.discoverServices(); }); }
+        @Override public void onMtuChanged(BluetoothGatt g, int mtu, int st) { on(g, () -> { WatchService.this.mtu = mtu; log("MTU " + mtu); if (tx == null) g.discoverServices(); }); }
         @Override public void onServicesDiscovered(BluetoothGatt g, int st) {
             on(g, () -> {
                 for (BluetoothGattService s : g.getServices()) {
@@ -193,7 +203,7 @@ public class WatchService extends Service {
             on(g, () -> { if (st == BluetoothGatt.GATT_SUCCESS) online(); else { log("! Could not turn on replies, status " + st); lost(); } });
         }
         @Override public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, int st) {
-            on(g, () -> { ui.removeCallbacks(writeTimeout); if (st != 0) log("! write status " + st); ui.postDelayed(() -> { if (g == gatt) { busy = false; next(); } }, 120); });
+            on(g, () -> { ui.removeCallbacks(writeTimeout); if (st != 0) log("! write status " + st); ui.postDelayed(() -> { if (g == gatt) { busy = false; next(); } }, face != null ? 20 : 120); });
         }
         @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) {
             byte[] v = c.getValue().clone();
@@ -219,16 +229,69 @@ public class WatchService extends Service {
         Weather.update(this, false);
     }
     private void send(byte[] f, String name, boolean showBytes) {
+        if (face != null) return;   // nothing else while a face is being sent
         if (queue.size() > 40) queue.poll();
         log("> " + name + (showBytes ? "  " + Proto.hex(f) : " (" + f.length + " bytes)"));   // message text stays out of the log
         queue.add(f); next();
     }
     private void next() {
-        if (busy || !ready || gatt == null || queue.isEmpty()) return;
+        if (busy || !ready || gatt == null) return;
+        byte[] f;
+        if (face != null && faceAt >= 0) {
+            if (facePaused || faceAt >= Proto.facePackets(face)) return;
+            f = Proto.facePacket(face, faceAt++);
+            int pc = Math.min(99, faceAt * 100 / Proto.facePackets(face));
+            if (pc != facePercent) { facePercent = pc; if (pc % 10 == 0) log("Watch face " + pc + "%"); tell(pc, "Sending " + pc + "%"); }
+            if (faceAt >= Proto.facePackets(face)) { tell(99, "Waiting for the watch…"); ui.postDelayed(faceNudge, 5000); }
+        } else { if (queue.isEmpty()) return; f = queue.poll(); }
         busy = true;
-        tx.setValue(queue.poll());
+        tx.setValue(f);
         ui.postDelayed(writeTimeout, 5000);
         if (!gatt.writeCharacteristic(tx)) { ui.removeCallbacks(writeTimeout); log("! write refused by Android"); ui.postDelayed(() -> { busy = false; next(); }, 500); }
+    }
+
+    // ---- watch face: start, wait for the watch, send numbered packets, then wait for its verdict
+    private final Runnable faceTimeout = () -> faceStop(-1, "The watch did not answer. Nothing was changed.");
+    private final Runnable faceNudge = new Runnable() { @Override public void run() {   // sends the last packet again if the watch stays silent
+        if (face == null) return;
+        if (++faceTries > 5) { faceStop(-1, "The watch did not confirm the face. Try again."); return; }
+        faceAt = Math.max(0, faceAt - 1); ui.removeCallbacks(this); next();
+    } };
+    private void faceBegin(byte[] f) {
+        if (face != null) return;
+        if (mtu < 240) { tell(-1, "This phone's Bluetooth packets are too small (" + mtu + ")"); return; }
+        String b = info.get("Battery");
+        if (b == null || Integer.parseInt(b.replace("%", "")) < 30) { tell(-1, "Charge the watch to at least 30% first"); return; }
+        queue.clear(); face = f; faceAt = -1; faceTries = 0; facePercent = 0; facePaused = false;
+        tell(0, "Asking the watch…");
+        byte[] s = Proto.faceStart(f);
+        log("> watch face start, " + Proto.facePackets(f) + " packets  " + Proto.hex(s));
+        queue.add(s); next();
+        ui.postDelayed(faceTimeout, 10_000);
+    }
+    private void faceStop(int percent, String s) {
+        if (face == null) return;
+        boolean started = faceAt >= 0;
+        face = null; facePaused = false;
+        ui.removeCallbacks(faceTimeout); ui.removeCallbacks(faceNudge);
+        queue.clear();
+        if (started && ready) send(Proto.write(Proto.FACE_END, 5), "watch face end", true);
+        tell(percent, s);
+    }
+    private void faceReply(int cmd, byte[] p) {
+        if (face == null) return;
+        if (cmd == Proto.FACE_START) { if (faceAt < 0) { ui.removeCallbacks(faceTimeout); faceAt = 0; next(); } return; }
+        if (cmd != Proto.FACE_END) return;
+        ui.removeCallbacks(faceNudge);
+        if (p[0] == 0) { faceStop(100, "Done! The new face is on the watch."); return; }
+        if (p[0] == 1 && p.length >= 3) {            // packet lost: resend the one after the last good packet
+            int again = Proto.u16(p, 1) + 1;
+            if (++faceTries > 40 || again >= Proto.facePackets(face)) { faceStop(-1, "Too many packets were lost. Move the watch closer and try again."); return; }
+            log("Watch asks for packet " + again + " again");
+            facePaused = false; faceAt = again; next(); facePaused = true;
+            ui.postDelayed(faceNudge, 5000);
+        } else if (p[0] == 6) { facePaused = false; next(); }
+        else faceStop(-1, "The watch refused the face (code " + p[0] + ")");
     }
 
     private void handle(Proto.Frame f) {
@@ -249,6 +312,7 @@ public class WatchService extends Service {
             case Proto.FEATURES:
                 if (n < 20) break;
                 features.clear();
+                screen = new int[]{Proto.u16(p, 2), Proto.u16(p, 0), Proto.u16(p, 6), Proto.u16(p, 4)};
                 features.put("Screen", Proto.u16(p, 2) + " × " + Proto.u16(p, 0));
                 for (int i = 0; i < Proto.FEATURE_BYTE.length; i++) if (Proto.FEATURE_BYTE[i] < n) features.put(Proto.FEATURE_NAME[i], p[Proto.FEATURE_BYTE[i]] != 0 ? "Yes" : "No");
                 break;
@@ -269,6 +333,7 @@ public class WatchService extends Service {
                 sit = part(p, 88); drink = part(p, 96); wrist = part(p, 112); break;
             case Proto.WEATHER_NOW: Weather.update(this, false); break;
             case Proto.FIND_PHONE: if (p[0] == 1) startRing(); else stopRing(); break;
+            case Proto.FACE_START: case Proto.FACE_DATA: case Proto.FACE_END: faceReply(f.cmd, p); break;
             case Proto.CAMERA: log("Watch camera button"); break;
             case Proto.CALL: log("Watch call button " + p[0]); if (p[0] == 0) reject(); break;
             default: break;

@@ -104,8 +104,8 @@ public class LogActivity extends Activity {
         } catch (Exception e) { toast("Could not save: " + e.getMessage()); }
     }
     private void add(LinearLayout r, String s, View.OnClickListener a) {
-        Button b = new Button(this); b.setText(s); b.setAllCaps(false); b.setOnClickListener(a);
-        r.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(6, 6, 6, 6);
+        r.addView(Ui.button(this, s, false, a), p);
     }
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
 }

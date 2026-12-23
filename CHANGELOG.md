@@ -1,3 +1,9 @@
+## 0.4 (code 4)
+- New look: menu buttons with icons, rounder cards and buttons, a step ring
+- New app icon: the pink and gold watch
+- More graphs: steps by hour on Home, and a 7-day view for steps, heart rate, blood oxygen and sleep
+- Photo watch faces (new, still being tested)
+
 ## 0.3 (code 3)
 - New layout with four tabs: Home, Health, Watch and Settings
 - Weather on the watch for a town you choose
