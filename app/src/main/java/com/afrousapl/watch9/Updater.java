@@ -76,11 +76,11 @@ final class Updater {
             } finally { f.delete(); working = false; }
         }).start();
     }
-    private static byte[] get(String url, int max) throws IOException {
+    static byte[] get(String url, int max) throws IOException {
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();   // follows GitHub's https redirects
         h.setConnectTimeout(15_000); h.setReadTimeout(30_000); h.setUseCaches(false);
         try {
-            if (h.getResponseCode() != 200) throw new IOException("GitHub answered " + h.getResponseCode());
+            if (h.getResponseCode() != 200) throw new IOException("the server answered " + h.getResponseCode());
             ByteArrayOutputStream o = new ByteArrayOutputStream();
             try (InputStream in = h.getInputStream()) {
                 byte[] b = new byte[32768];

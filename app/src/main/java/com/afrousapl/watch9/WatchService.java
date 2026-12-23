@@ -9,6 +9,8 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.media.*;
 import android.os.*;
+import android.telecom.TelecomManager;
+import java.time.LocalDate;
 import java.util.*;
 
 /** Keeps the Bluetooth connection open and talks to the watch. All work runs on the main thread. */
@@ -21,6 +23,10 @@ public class WatchService extends Service {
     static final Map<String, String> info = new LinkedHashMap<>(), features = new LinkedHashMap<>();
     static String status = "Not connected";
     static boolean ready;
+    static long steps, metres, kcal;
+    static int heart, oxygen;
+    static int[][] alarms;                 // null until the watch has sent them
+    static int[] sit, drink, wrist;        // {on, minutes, start hour, start minute, end hour, end minute}
     static Runnable listener;
     private static WatchService self;
 
@@ -47,7 +53,8 @@ public class WatchService extends Service {
         return b.toString();
     }
     static String summary(Context c) {
-        return "Watch9 v" + Updater.versionName(c) + " on " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nStatus: " + status + "\n" + list(info) + "\n\n" + list(features);
+        return "Watch9 v" + Updater.versionName(c) + " on " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nStatus: " + status + "\n" + list(info) + "\nToday: " + steps + " steps, " + metres + " m, " + kcal + " kcal, heart rate " + heart + ", oxygen " + oxygen
+                + "\nSettings: sit " + Arrays.toString(sit) + ", drink " + Arrays.toString(drink) + ", wrist " + Arrays.toString(wrist) + ", alarms " + Arrays.deepToString(alarms) + "\n\n" + list(features);
     }
     private static void changed() { if (listener != null) listener.run(); }
     static void push(int type, String title, String text, String app) {
@@ -60,6 +67,10 @@ public class WatchService extends Service {
     static void refresh() {
         command(Proto.read(Proto.BATTERY), "read battery");
         command(Proto.read(Proto.TODAY), "read today");
+        command(Proto.read(Proto.STEPS_DAY), "read steps by hour");
+        command(Proto.read(Proto.HR_DAY), "read heart rate day");
+        command(Proto.read(Proto.OX_DAY), "read blood oxygen day");
+        command(Proto.read(Proto.SLEEP), "read sleep");
     }
     static void syncTime() {
         long now = System.currentTimeMillis();
@@ -69,6 +80,7 @@ public class WatchService extends Service {
     @Override public IBinder onBind(Intent i) { return null; }
     @Override public void onCreate() {
         self = this;
+        Health.prune(this);
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("link", "Watch connection", NotificationManager.IMPORTANCE_LOW));
         nm.createNotificationChannel(new NotificationChannel("find", "Find my phone", NotificationManager.IMPORTANCE_HIGH));
@@ -102,7 +114,7 @@ public class WatchService extends Service {
         }
     };
     private final Runnable retry = () -> connect(true);
-    private final Runnable poll = new Runnable() { @Override public void run() { if (ready) refresh(); ui.postDelayed(this, 30 * 60_000); } };
+    private final Runnable poll = new Runnable() { @Override public void run() { if (ready) { refresh(); Weather.update(WatchService.this, false); } ui.postDelayed(this, 30 * 60_000); } };
     private final Runnable setupTimeout = () -> { if (!ready && gatt != null) { log("! Setup took too long, trying again"); lost(); } };
     private final Runnable writeTimeout = () -> { log("! no write confirmation"); busy = false; next(); };
     private final Runnable dropPartial = () -> { if (reader.pending()) { log("! incomplete reply dropped"); reader.reset(); } };
@@ -201,7 +213,10 @@ public class WatchService extends Service {
         command(Proto.read(Proto.UI), "read UI version");
         command(Proto.write(Proto.PHONE_TYPE, 2), "phone type Android");
         command(Proto.read(Proto.FEATURES), "read features");
+        command(Proto.read(Proto.CONFIG), "read watch settings");
+        command(Proto.readAlarms(), "read alarms");
         refresh();
+        Weather.update(this, false);
     }
     private void send(byte[] f, String name, boolean showBytes) {
         if (queue.size() > 40) queue.poll();
@@ -224,14 +239,12 @@ public class WatchService extends Service {
             case Proto.FIRMWARE: info.put("Firmware", Proto.text(p)); break;
             case Proto.UI: info.put("UI version", Proto.text(p)); break;
             case Proto.BATTERY: info.put("Battery", Proto.u8(p, 0) + "%"); set(status); break;
-            case Proto.HR_LIVE: info.put("Heart rate", Proto.u8(p, 0) + " bpm"); break;
+            case Proto.HR_LIVE: heart = Proto.u8(p, 0); break;
             case Proto.TODAY:
                 if (n < 16) break;
-                info.put("Steps", String.valueOf(Proto.u32(p, 0)));
-                info.put("Distance", String.format(Locale.UK, "%.2f km", Proto.u32(p, 8) / 10000.0));
-                info.put("Calories", Proto.u32(p, 4) / 10 + " kcal");
-                info.put("Heart rate", p[12] == 0 ? "no reading" : Proto.u8(p, 12) + " bpm");
-                info.put("Blood oxygen", p[13] == 0 ? "no reading" : Proto.u8(p, 13) + "%");
+                steps = Proto.u32(p, 0); kcal = Proto.u32(p, 4) / 10; metres = Proto.u32(p, 8) / 10;
+                if (p[12] != 0) heart = Proto.u8(p, 12);
+                if (p[13] != 0) oxygen = Proto.u8(p, 13);
                 break;
             case Proto.FEATURES:
                 if (n < 20) break;
@@ -239,25 +252,44 @@ public class WatchService extends Service {
                 features.put("Screen", Proto.u16(p, 2) + " × " + Proto.u16(p, 0));
                 for (int i = 0; i < Proto.FEATURE_BYTE.length; i++) if (Proto.FEATURE_BYTE[i] < n) features.put(Proto.FEATURE_NAME[i], p[Proto.FEATURE_BYTE[i]] != 0 ? "Yes" : "No");
                 break;
-            case Proto.HR_DAY: log("Heart rate today: " + slots(p)); break;
-            case Proto.OX_DAY: log("Blood oxygen today: " + slots(p)); break;
+            case Proto.HR_DAY: slots(Health.HR, p); break;
+            case Proto.OX_DAY: slots(Health.OX, p); break;
             case Proto.STEPS_DAY:
                 if (n < 96) break;
-                StringBuilder b = new StringBuilder("Steps by hour:");
-                for (int h = 0; h < 24; h++) if (Proto.u16(p, 4 * h) > 0) b.append(' ').append(h).append("h=").append(Proto.u16(p, 4 * h));
-                log(b.toString()); break;
-            case Proto.SLEEP: log(n > 20 ? "Sleep data received" : "No sleep data"); break;
+                int[] h = new int[24];
+                for (int i = 0; i < 24; i++) h[i] = Proto.u16(p, 4 * i);
+                Health.merge(this, Health.STEPS, LocalDate.now(), h); break;
+            case Proto.SLEEP:
+                int[] s = Proto.sleep(p);
+                if (s == null) { log(n > 1 ? "! Sleep data not understood" : "No sleep data yet"); break; }
+                Health.put(this, Health.SLEEP, LocalDate.ofEpochDay((s[1] & 0xFFFFFFFFL) / 86400), s); break;
+            case Proto.ALARMS: int[][] a = Proto.parseAlarms(p); if (a != null) alarms = a; break;
+            case Proto.CONFIG:
+                if (n < 118) { log("! Watch settings reply is shorter than expected (" + n + ")"); break; }
+                sit = part(p, 88); drink = part(p, 96); wrist = part(p, 112); break;
+            case Proto.WEATHER_NOW: Weather.update(this, false); break;
             case Proto.FIND_PHONE: if (p[0] == 1) startRing(); else stopRing(); break;
             case Proto.CAMERA: log("Watch camera button"); break;
-            case Proto.CALL: log("Watch call button " + p[0]); break;
+            case Proto.CALL: log("Watch call button " + p[0]); if (p[0] == 0) reject(); break;
             default: break;
         }
         changed();
     }
-    private static String slots(byte[] p) {
-        StringBuilder b = new StringBuilder();
-        if (p.length > 1) for (int i = 0; i < p.length; i++) if (p[i] != 0) b.append(String.format(Locale.UK, "%02d:%02d=%d ", i / 2, i % 2 * 30, p[i] & 255));
-        return b.length() == 0 ? "no readings" : b.toString();
+    private void slots(String kind, byte[] p) {
+        if (p.length != 48) return;
+        int[] v = new int[48];
+        for (int i = 0; i < 48; i++) v[i] = p[i] & 255;
+        Health.merge(this, kind, LocalDate.now(), v);
+    }
+    private static int[] part(byte[] p, int at) {
+        int[] v = new int[6];
+        for (int i = 0; i < 6; i++) v[i] = p[at + i] & 255;
+        return v[2] > 23 || v[3] > 59 || v[4] > 23 || v[5] > 59 ? null : v;
+    }
+    private void reject() {
+        if (!prefs(this).getBoolean("reject", false) || checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED) return;
+        try { log(getSystemService(TelecomManager.class).endCall() ? "Call rejected on the phone" : "No phone call to reject"); }
+        catch (Exception e) { log("! Could not reject the call: " + e.getMessage()); }
     }
     private final Runnable ringEnd = this::stopRing;
     private void startRing() {

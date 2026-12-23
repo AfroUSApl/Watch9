@@ -1,8 +1,8 @@
 # Watch9
 
-A small Android companion app for the "Watch 9" smartwatch (firmware `NJY-N4Q`). No account, no ads, no cloud. The internet is used only to fetch app updates from GitHub.
+A small Android companion app for the "Watch 9" smartwatch (firmware `NJY-N4Q`). No account, no ads, no cloud. The internet is used only for app updates (GitHub) and, if you choose a town, weather (open-meteo.com).
 
-**Test version:** connect and reconnect, time sync, battery, today's readings, phone notifications, call alerts, find watch, find phone, log reader, updates inside the app.
+**Test version:** connect and reconnect, time sync, battery, today's readings, phone notifications, call alerts and reject, weather, daily charts, alarms, reminders, find watch, find phone, log reader, updates inside the app.
 
 Not included on purpose: watch face and firmware writes.
 

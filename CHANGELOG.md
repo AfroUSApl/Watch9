@@ -1,3 +1,10 @@
+## 0.3 (code 3)
+- New layout with four tabs: Home, Health, Watch and Settings
+- Weather on the watch for a town you choose
+- Daily charts for steps, heart rate, blood oxygen and sleep, kept on the phone
+- Alarms, sit and drink reminders, raise to wake, step goal, 12/24-hour clock and units
+- Reject a phone call from the watch (optional)
+
 ## 0.2 (code 2)
 - Log reader: filter, search, copy, share or save. The log now survives restarts and records crashes
 - Updates inside the app: checks GitHub, downloads and installs the new version

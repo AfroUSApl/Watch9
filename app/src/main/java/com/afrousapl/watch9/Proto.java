@@ -7,7 +7,8 @@ import java.util.List;
 /** NJY / RuiYu frames: BC, command, control (1 read, 2 write, 3 reply), length, payload, checksum. No Android code here. */
 final class Proto {
     static final int FIND = 0, NOTIFY = 11, PRODUCT = 60, FIRMWARE = 62, UI = 63, TIME = 67, BATTERY = 72, STEPS_DAY = 74,
-            SLEEP = 79, HR_LIVE = 92, HR_DAY = 95, OX_DAY = 96, CAMERA = 100, PHONE_TYPE = 103, TODAY = 105, FIND_PHONE = 106, CALL = 111, FEATURES = 121;
+            SLEEP = 79, HR_LIVE = 92, HR_DAY = 95, OX_DAY = 96, CAMERA = 100, PHONE_TYPE = 103, TODAY = 105, FIND_PHONE = 106, CALL = 111, FEATURES = 121,
+            UNITS = 66, CLOCK = 68, TEMP_UNIT = 69, GOAL = 73, WEATHER_WEEK = 82, WEATHER_NOW = 83, WRIST = 84, SIT = 86, DRINK = 87, ALARMS = 90, ALL_DAY = 98, CONFIG = 102, CALL_MAC = 122;
     static final int T_OTHER = 0, T_CALL = 1, T_SMS = 3, T_WECHAT = 4, T_FACEBOOK = 6, T_MESSENGER = 7, T_TWITTER = 8, T_WHATSAPP = 11, T_KAKAO = 13;
     static final int[] FEATURE_BYTE = {16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 9, 10, 14};
     static final String[] FEATURE_NAME = {"Custom watch face", "Watch face library", "Bluetooth calls", "Find phone", "Find watch", "Heart rate",
@@ -42,6 +43,59 @@ final class Proto {
         System.arraycopy(t, 0, p, 3, t.length);
         System.arraycopy(b, 0, p, 3 + t.length, b.length);
         return frame(NOTIFY, 2, p);
+    }
+    static byte[] readAlarms() { return frame(ALARMS, 1, (byte) -1); }
+    /** Four alarms of {on, type, days, hour, minute}. Type 0 = empty, 1 = once, 3 = weekly. Days: bit 0 = Sunday to bit 6 = Saturday. */
+    static byte[] alarms(int[][] a) {
+        int[] p = new int[21];
+        p[0] = 255;
+        for (int i = 0; i < 4; i++) for (int k = 0; k < 5; k++) p[1 + i * 5 + k] = a[i][k];
+        return write(ALARMS, p);
+    }
+    static int[][] parseAlarms(byte[] p) {
+        if (p.length < 21) return null;
+        int[][] a = new int[4][5];
+        for (int i = 0; i < 4; i++) {
+            for (int k = 0; k < 5; k++) a[i][k] = u8(p, 1 + i * 5 + k);
+            if (a[i][3] > 23 || a[i][4] > 59) a[i] = new int[5];
+        }
+        return a;
+    }
+    static byte[] goal(int steps) { return write(GOAL, steps & 255, steps >> 8 & 255, steps >> 16 & 255, steps >> 24 & 255); }
+    /** Days of {weekday 0 = Sunday, type, high, low, pressure, UV, humidity, wind direction, wind force, visibility in m, rain in mm}. */
+    static byte[] forecast(int[][] days) {
+        int[] p = new int[days.length * 16];
+        for (int i = 0; i < days.length; i++) {
+            int[] d = days[i];
+            int o = i * 16;
+            p[o] = d[0]; p[o + 1] = d[1]; p[o + 2] = d[2]; p[o + 3] = d[3];
+            p[o + 4] = d[4] & 255; p[o + 5] = d[4] >> 8 & 255;
+            p[o + 6] = d[5]; p[o + 7] = d[6]; p[o + 8] = d[7]; p[o + 9] = d[8];
+            p[o + 10] = d[9] & 255; p[o + 11] = d[9] >> 8 & 255;
+            p[o + 12] = d[10] & 255; p[o + 13] = d[10] >> 8 & 255;
+        }
+        return write(WEATHER_WEEK, p);
+    }
+    /** Degrees to 1 = east, 2 = south-east … 8 = north-east. */
+    static int windDirection(int deg) { int s = Math.round((((deg % 360) + 360) % 360) / 45f) % 8; return s >= 2 ? s - 1 : s + 7; }
+    static int beaufort(int kmh) { int[] t = {1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118}; int b = 0; while (b < t.length && kmh >= t[b]) b++; return b; }
+    /** {local start, local end, stage, minutes, …} in seconds as the watch stores them, or null. */
+    static int[] sleep(byte[] p) {
+        if (p.length < 22) return null;
+        long a = u32(p, 12), b = u32(p, 16);
+        if (a == 0 || b <= a || b - a > 24 * 3600) return null;
+        List<Integer> l = new ArrayList<>();
+        l.add((int) a); l.add((int) b);
+        int sum = 0, max = (int) (b - a) / 60 + 2;
+        for (int i = 20; i + 1 < p.length && sum < max; i += 2) {
+            int m = u8(p, i + 1);
+            if (m == 0) continue;
+            l.add(u8(p, i)); l.add(m); sum += m;
+        }
+        if (sum == 0) return null;
+        int[] r = new int[l.size()];
+        for (int i = 0; i < r.length; i++) r[i] = l.get(i);
+        return r;
     }
     /** Cuts to a number of UTF-8 bytes without splitting a character. */
     static String cut(String s, int max) {

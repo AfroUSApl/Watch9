@@ -13,7 +13,14 @@ public class NoticeService extends NotificationListenerService {
 
     @Override public void onListenerConnected() { WatchService.log("Notification access is on"); }
     @Override public void onListenerDisconnected() { WatchService.log("Notification access is off"); }
-    @Override public void onNotificationRemoved(StatusBarNotification s) { last.remove(s.getKey()); }
+    @Override public void onNotificationRemoved(StatusBarNotification s) { last.remove(s.getKey()); callOver(s.getKey()); }
+    private String ringing;
+    /** Clears the call screen on the watch when the call is answered, rejected or missed. */
+    private void callOver(String key) {
+        if (!key.equals(ringing)) return;
+        ringing = null;
+        WatchService.command(Proto.write(Proto.CALL, 0), "call over");
+    }
 
     @Override public void onNotificationPosted(StatusBarNotification s) {
         Notification n = s.getNotification();
@@ -22,6 +29,7 @@ public class NoticeService extends NotificationListenerService {
         if (n == null || pkg.equals(getPackageName()) || !p.getBoolean("forward", true)) return;
         boolean call = Notification.CATEGORY_CALL.equals(n.category);
         if (call) {
+            if (n.fullScreenIntent == null) callOver(s.getKey());
             if (n.fullScreenIntent == null || !p.getBoolean("calls", true)) return;   // only a ringing call has a full-screen screen
         } else {
             if (s.isOngoing() || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
@@ -38,6 +46,7 @@ public class NoticeService extends NotificationListenerService {
         if (all.equals(last.put(s.getKey(), all))) return;   // same text again, for example an updated icon
         if (last.size() > 100) last.remove(last.keySet().iterator().next());
 
+        if (call) ringing = s.getKey();
         int type = call ? Proto.T_CALL : Proto.typeFor(pkg);
         if (type == Proto.T_OTHER) title = label(pkg) + (title.isEmpty() ? "" : " - " + title);
         WatchService.push(type, title, text.isEmpty() && call ? "Incoming call" : text, label(pkg));

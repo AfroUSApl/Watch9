@@ -16,6 +16,25 @@ public class ProtoTest {
         assertEquals("zażó", Proto.cut("zażółć", 6));
         assertEquals("a", Proto.cut("a😀", 4));
     }
+    @Test public void settings() {
+        int[][] a = {{1, 3, 0x3E, 7, 30}, {0, 1, 0, 9, 5}, new int[5], new int[5]};
+        byte[] f = Proto.alarms(a);
+        assertEquals("BC 5A 02 15 FF 01 03 3E 07 1E 00 01 00 09 05 00 00 00 00 00 00 00 00 00 00 75", Proto.hex(f));
+        assertTrue(java.util.Arrays.deepEquals(a, Proto.parseAlarms(java.util.Arrays.copyOfRange(f, 4, f.length - 1))));
+        assertEquals("BC 5A 01 01 FF FF", Proto.hex(Proto.readAlarms()));
+        assertEquals("BC 49 02 04 10 27 00 00 37", Proto.hex(Proto.goal(10000)));
+        assertEquals("BC 52 02 10 03 07 09 FD F5 03 01 50 05 04 10 27 02 00 00 00 9B", Proto.hex(Proto.forecast(new int[][]{{3, 7, 9, -3, 1013, 1, 80, 5, 4, 10000, 2}})));
+        assertEquals(7, Proto.windDirection(0)); assertEquals(1, Proto.windDirection(90)); assertEquals(5, Proto.windDirection(270)); assertEquals(8, Proto.windDirection(45));
+        assertEquals(4, Proto.beaufort(25));
+    }
+    @Test public void sleep() {
+        byte[] p = new byte[26];
+        int a = 1798000000, b = a + 5400;
+        for (int i = 0; i < 4; i++) { p[12 + i] = (byte) (a >> 8 * i); p[16 + i] = (byte) (b >> 8 * i); }
+        p[20] = 1; p[21] = 60; p[22] = 2; p[23] = 30;
+        assertEquals("[" + a + ", " + b + ", 1, 60, 2, 30]", java.util.Arrays.toString(Proto.sleep(p)));
+        assertTrue(Proto.sleep(new byte[]{0}) == null);
+    }
     @Test public void splitPacketsAndNoise() {
         byte[] f = Proto.frame(Proto.FIRMWARE, 3, "NJY-N4Q-1.1.7".getBytes());
         Proto.Reader r = new Proto.Reader();

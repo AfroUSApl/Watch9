@@ -13,96 +13,362 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
+import android.text.InputType;
 import android.view.*;
 import android.widget.*;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @SuppressLint({"MissingPermission", "SetTextI18n"})
 public class MainActivity extends Activity {
-    private int ink, mute, card, accent;
-    private TextView status, readings, features, access;
+    private static final String[] TABS = {"Home", "Health", "Watch", "Settings"}, DAYS = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+    private int ink, mute, card, accent, line, tab;
+    private final ScrollView[] pages = new ScrollView[4];
+    private final TextView[] tabs = new TextView[4];
+    private LinearLayout page, alarmBox;
+    private TextView status, battery, steps, goalText, distance, kcal, heart, oxygen, sleep, weather, day, stepSum, heartSum, oxSum, sleepSum, info, access, town, goalSet;
+    private ProgressBar goalBar;
+    private ChartView stepChart, heartChart, oxChart;
+    private SleepView sleepChart;
     private Button connect;
-    private LinearLayout page;
-    private boolean drawPending;
+    private Switch sitOn, drinkOn, wristOn;
+    private TextView sitText, drinkText;
+    private LocalDate shown = LocalDate.now();
+    private boolean drawPending, filling;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (getActionBar() != null) getActionBar().hide();
         boolean dark = Ui.dark(this);
-        ink = dark ? 0xFFE8EDEA : 0xFF1C2320; mute = dark ? 0xFF9AA69F : 0xFF5D6862; card = dark ? 0xFF1B211E : Color.WHITE; accent = dark ? 0xFF4CC79C : 0xFF0B6B50;
-        page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(12), dp(4), dp(12), dp(32));
-        ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(dark ? 0xFF121614 : 0xFFF4F5F3);
-        sv.addView(page);
-        setContentView(sv);
+        ink = dark ? 0xFFE8EDEA : 0xFF1C2320; mute = dark ? 0xFF9AA69F : 0xFF5D6862; card = dark ? 0xFF1B211E : Color.WHITE; accent = dark ? 0xFF4CC79C : 0xFF0B6B50; line = dark ? 0xFF2E3733 : 0xFFDBE0DC;
+        int back = dark ? 0xFF121614 : 0xFFF4F5F3;
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(back);
+        getWindow().setStatusBarColor(back); getWindow().setNavigationBarColor(card);
+        if (!dark) root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        FrameLayout body = new FrameLayout(this);
+        root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout bar = new LinearLayout(this);
+        bar.setBackgroundColor(card);
+        for (int i = 0; i < 4; i++) {
+            page = new LinearLayout(this);
+            page.setOrientation(LinearLayout.VERTICAL);
+            page.setPadding(dp(12), 0, dp(12), dp(20));
+            pages[i] = new ScrollView(this);
+            pages[i].addView(page);
+            body.addView(pages[i], new FrameLayout.LayoutParams(-1, -1));
+            if (i == 0) home(); else if (i == 1) health(); else if (i == 2) watch(); else settings();
+            int n = i;
+            TextView t = tabs[i] = new TextView(this);
+            t.setText(TABS[i]); t.setGravity(Gravity.CENTER); t.setTextSize(15); t.setOnClickListener(v -> show(n));
+            bar.addView(t, new LinearLayout.LayoutParams(0, dp(56), 1));
+        }
+        root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        setContentView(root);
+        show(b == null ? 0 : b.getInt("tab"));
+        if (b == null) {
+            if (!allowed()) askPermissions();
+            else if (WatchService.prefs(this).getString("mac", null) != null && WatchService.status.equals("Not connected")) WatchService.start(this, WatchService.CONNECT);
+        }
+    }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("tab", tab); }
+    @Override protected void onResume() { super.onResume(); WatchService.listener = this::later; draw(); Updater.check(this, true); }
+    @Override protected void onPause() { super.onPause(); stopScan(); WatchService.listener = null; }
+    private void show(int n) {
+        tab = n;
+        for (int i = 0; i < 4; i++) {
+            pages[i].setVisibility(i == n ? View.VISIBLE : View.GONE);
+            tabs[i].setTextColor(i == n ? accent : mute); tabs[i].setTypeface(i == n ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT); tabs[i].setSelected(i == n);
+        }
+    }
 
+    // ---- pages
+    private void home() {
         LinearLayout c = section(null);
         status = text(c, "", 20, ink); status.setTypeface(Typeface.DEFAULT_BOLD);
-        connect = button(row(c), "Connect", v -> toggle());
-        button((LinearLayout) connect.getParent(), "Choose watch", v -> scan());
+        battery = text(c, "", 15, mute);
+        LinearLayout r = row(c);
+        connect = button(r, "Connect", v -> toggleLink());
+        button(r, "Sync now", v -> { WatchService.syncTime(); WatchService.refresh(); Weather.update(this, false); });
 
-        readings = text(section("Today"), "", 16, ink);
-        LinearLayout r = row((LinearLayout) readings.getParent());
-        button(r, "Refresh", v -> WatchService.refresh());
-        button(r, "Read history", v -> {
-            WatchService.command(Proto.read(Proto.HR_DAY), "read heart rate day");
-            WatchService.command(Proto.read(Proto.OX_DAY), "read blood oxygen day");
-            WatchService.command(Proto.read(Proto.STEPS_DAY), "read steps by hour");
-            WatchService.command(Proto.read(Proto.SLEEP), "read sleep");
+        c = section("Steps today");
+        steps = text(c, "0", 40, accent); steps.setTypeface(Typeface.DEFAULT_BOLD);
+        goalBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        c.addView(goalBar, new LinearLayout.LayoutParams(-1, dp(20)));
+        goalText = text(c, "", 14, mute);
+        r = row(c); distance = tile(r, "Distance"); kcal = tile(r, "Calories");
+
+        c = section("Latest readings");
+        r = row(c); heart = tile(r, "Heart rate"); oxygen = tile(r, "Blood oxygen"); sleep = tile(r, "Last sleep");
+        c = section("Weather");
+        weather = text(c, "", 16, ink);
+    }
+    private void health() {
+        LinearLayout r = row(page);
+        button(r, "‹", v -> { shown = shown.minusDays(1); draw(); }).setContentDescription("Previous day");
+        day = new TextView(this); day.setGravity(Gravity.CENTER); day.setTextSize(17); day.setTextColor(ink); day.setTypeface(Typeface.DEFAULT_BOLD);
+        r.addView(day, new LinearLayout.LayoutParams(0, -1, 3));
+        button(r, "›", v -> { if (shown.isBefore(LocalDate.now())) { shown = shown.plusDays(1); draw(); } }).setContentDescription("Next day");
+        LinearLayout c = section("Steps");
+        stepSum = text(c, "", 15, mute); stepChart = chart(c, true, accent);
+        c = section("Heart rate");
+        heartSum = text(c, "", 15, mute); heartChart = chart(c, false, 0xFFD9534F);
+        c = section("Blood oxygen");
+        oxSum = text(c, "", 15, mute); oxChart = chart(c, false, 0xFF3F8FD2);
+        c = section("Sleep");
+        sleepSum = text(c, "", 15, mute);
+        sleepChart = new SleepView(this, mute); c.addView(sleepChart, new LinearLayout.LayoutParams(-1, dp(130)));
+        text(page, "Readings from this watch are estimates, not medical measurements.", 13, mute).setPadding(dp(4), dp(12), dp(4), 0);
+    }
+    private void watch() {
+        LinearLayout c = section("Find"), r = row(c);
+        button(r, "Find watch", v -> WatchService.command(Proto.write(Proto.FIND, 0), "find watch"));
+
+        c = section("Alarms");
+        alarmBox = new LinearLayout(this); alarmBox.setOrientation(LinearLayout.VERTICAL); c.addView(alarmBox);
+        button(row(c), "Add alarm", v -> addAlarm());
+
+        c = section("Reminders");
+        sitOn = remind(c, "Sit reminder", true); sitText = link(c, v -> editReminder(true));
+        drinkOn = remind(c, "Drink reminder", false); drinkText = link(c, v -> editReminder(false));
+
+        c = section("Watch settings");
+        wristOn = sw(c, "Raise wrist to wake the screen", on -> {
+            int[] w = WatchService.wrist == null ? new int[]{0, 0, 0, 0, 23, 59} : WatchService.wrist;
+            if (w[2] == w[4] && w[3] == w[5]) { w[2] = 0; w[3] = 0; w[4] = 23; w[5] = 59; }
+            w[0] = on ? 1 : 0; WatchService.wrist = w;
+            WatchService.command(Proto.write(Proto.WRIST, w[0], w[2], w[3], w[4], w[5]), "raise to wake");
         });
+        goalSet = link(c, v -> editGoal());
+        choice(c, "Clock", "clock", new String[]{"24-hour", "12-hour"}, Proto.CLOCK);
+        choice(c, "Distance", "units", new String[]{"Kilometres", "Miles"}, Proto.UNITS);
+        choice(c, "Temperature", "temp", new String[]{"Celsius", "Fahrenheit"}, Proto.TEMP_UNIT);
+        button(row(c), "Heart rate all day: on or off", v -> new AlertDialog.Builder(this).setTitle("Measure heart rate all day")
+                .setMessage("Gives you a full chart, but uses more of the watch battery.")
+                .setPositiveButton("Turn on", (d, i) -> WatchService.command(Proto.write(Proto.ALL_DAY, 1, 1), "all-day heart rate on"))
+                .setNegativeButton("Turn off", (d, i) -> WatchService.command(Proto.write(Proto.ALL_DAY, 1, 0), "all-day heart rate off")).show());
 
-        c = section("Try it");
-        r = row(c);
-        button(r, "Find watch", v -> WatchService.command(Proto.write(Proto.FIND, 0), "find watch A"));
-        button(r, "Find watch B", v -> WatchService.command(Proto.write(Proto.FIND, 1, 1), "find watch B"));
-        r = row(c);
-        button(r, "Set time", v -> WatchService.syncTime());
-        button(r, "Test message", v -> WatchService.push(Proto.T_WHATSAPP, "Watch9", "Hello from our own app", "test"));
-        button(r, "Test call", v -> WatchService.push(Proto.T_CALL, "Watch9", "Incoming call", "test call"));
-
-        c = section("Notifications");
+        info = text(section("About the watch"), "", 15, ink);
+    }
+    private void settings() {
+        LinearLayout c = section("Notifications"), r;
         access = text(c, "", 14, mute);
-        toggle(c, "Send notifications to the watch", "forward");
-        toggle(c, "Include incoming calls", "calls");
+        pref(c, "Send notifications to the watch", "forward", true);
+        pref(c, "Include incoming calls", "calls", true);
+        Switch[] rej = new Switch[1];
+        rej[0] = sw(c, "Reject phone calls from the watch", on -> {
+            WatchService.prefs(this).edit().putBoolean("reject", on).apply();
+            if (on && checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.ANSWER_PHONE_CALLS}, 2);
+        });
+        rejectSwitch = rej[0];
         r = row(c);
         button(r, "Notification access", v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
         button(r, "Choose apps", v -> apps());
-        button(row(c), "Allow running in background", v -> background());
+        r = row(c);
+        button(r, "Test message", v -> WatchService.push(Proto.T_WHATSAPP, "Watch9", "Hello from our own app", "test"));
+        button(r, "Test call", v -> WatchService.push(Proto.T_CALL, "Watch9", "Incoming call", "test call"));
 
-        features = text(section("What the watch supports"), "", 15, ink);
+        c = section("Weather");
+        town = text(c, "", 15, ink);
+        r = row(c);
+        button(r, "Choose town", v -> chooseTown());
+        button(r, "Update now", v -> { if (WatchService.prefs(this).getString("place", null) == null) chooseTown(); else Weather.update(this, true); });
+
+        c = section("Connection");
+        button(row(c), "Choose another watch", v -> scan());
+        button(row(c), "Allow running in background", v -> background());
 
         c = section("Log and updates");
         text(c, "Watch9 v" + Updater.versionName(this), 15, ink);
         r = row(c);
         button(r, "Open log", v -> startActivity(new Intent(this, LogActivity.class)));
         button(r, "Check for updates", v -> Updater.check(this, false));
-        toggle(c, "Check for updates automatically", "autoupdate");
-
-        if (b == null) {
-            if (!allowed()) askPermissions();
-            else if (WatchService.prefs(this).getString("mac", null) != null && WatchService.status.equals("Not connected")) WatchService.start(this, WatchService.CONNECT);
-        }
+        pref(c, "Check for updates automatically", "autoupdate", true);
     }
-    @Override protected void onResume() { super.onResume(); WatchService.listener = this::later; draw(); Updater.check(this, true); }
-    @Override protected void onPause() { super.onPause(); stopScan(); WatchService.listener = null; }
+    private Switch rejectSwitch;
 
+    // ---- showing data
     private void later() { if (!drawPending) { drawPending = true; WatchService.ui.postDelayed(() -> { drawPending = false; draw(); }, 200); } }
     private void draw() {
-        status.setText(WatchService.status);
-        status.setTextColor(WatchService.ready ? accent : ink);
+        SharedPreferences p = WatchService.prefs(this);
+        filling = true;
+        status.setText(WatchService.status); status.setTextColor(WatchService.ready ? accent : ink);
+        String bat = WatchService.info.get("Battery");
+        battery.setText(bat == null ? "" : "Watch battery " + bat);
         connect.setText(active() ? "Disconnect" : "Connect");
-        readings.setText(WatchService.info.isEmpty() ? "Connect the watch to see its readings." : WatchService.list(WatchService.info));
-        features.setText(WatchService.features.isEmpty() ? "The watch reports this after connecting." : WatchService.list(WatchService.features));
+        int goal = p.getInt("goal", 8000);
+        boolean miles = p.getInt("units", 0) == 1;
+        steps.setText(String.format(Locale.UK, "%,d", WatchService.steps));
+        goalBar.setMax(goal); goalBar.setProgress((int) Math.min(goal, WatchService.steps));
+        goalText.setText(String.format(Locale.UK, "%d%% of %,d", WatchService.steps * 100 / goal, goal));
+        distance.setText(String.format(Locale.UK, miles ? "%.2f mi" : "%.2f km", WatchService.metres / (miles ? 1609.34 : 1000)));
+        kcal.setText(WatchService.kcal + " kcal");
+        heart.setText(WatchService.heart == 0 ? "–" : WatchService.heart + " bpm");
+        oxygen.setText(WatchService.oxygen == 0 ? "–" : WatchService.oxygen + "%");
+        int[] last = Health.get(this, Health.SLEEP, LocalDate.now());
+        sleep.setText(last.length < 4 ? "–" : hm(asleep(last)));
+        String w = Weather.text(this), name = p.getString("town", null);
+        weather.setText(name == null ? "Choose a town in Settings to see the weather here and on the watch." : name + "\n" + (w.isEmpty() ? "No recent forecast" : w));
+        town.setText(name == null ? "No town chosen" : name);
+
+        day.setText(shown.equals(LocalDate.now()) ? "Today" : shown.equals(LocalDate.now().minusDays(1)) ? "Yesterday" : shown.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)));
+        int[] v = Health.get(this, Health.STEPS, shown);
+        int sum = 0; for (int x : v) sum += x;
+        stepSum.setText(String.format(Locale.UK, "%,d steps", sum)); stepChart.set(v, stepSum.getText().toString());
+        heartSum.setText(range(v = Health.get(this, Health.HR, shown), " bpm")); heartChart.set(v, heartSum.getText().toString());
+        oxSum.setText(range(v = Health.get(this, Health.OX, shown), "%")); oxChart.set(v, oxSum.getText().toString());
+        v = Health.get(this, Health.SLEEP, shown);
+        int[] m = new int[3]; for (int i = 2; i + 1 < v.length; i += 2) m[SleepView.row(v[i])] += v[i + 1];
+        sleepSum.setText(v.length < 4 ? "" : hm(m[1] + m[2]) + " asleep: " + hm(m[2]) + " deep, " + hm(m[1]) + " light" + (m[0] > 0 ? ", " + hm(m[0]) + " awake" : ""));
+        sleepChart.set(v); sleepChart.setContentDescription(sleepSum.getText());
+
+        drawAlarms();
+        reminder(sitOn, sitText, WatchService.sit); reminder(drinkOn, drinkText, WatchService.drink);
+        wristOn.setChecked(WatchService.wrist != null && WatchService.wrist[0] == 1);
+        goalSet.setText(String.format(Locale.UK, "Step goal: %,d", goal));
+        info.setText(WatchService.features.isEmpty() ? "Connect the watch to see its details." : WatchService.list(WatchService.info) + "\n\n" + WatchService.list(WatchService.features));
         String on = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
         access.setText(on != null && on.contains(getPackageName()) ? "Notification access is on" : "Notification access is off. Turn it on with the button below.");
+        rejectSwitch.setChecked(p.getBoolean("reject", false) && checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED);
+        filling = false;
+    }
+    private static int asleep(int[] v) { int s = 0; for (int i = 2; i + 1 < v.length; i += 2) if (v[i] != 0) s += v[i + 1]; return s; }
+    private static String hm(int min) { return min < 60 ? min + " min" : min / 60 + " h " + min % 60 + " min"; }
+    private static String range(int[] v, String unit) {
+        int lo = 999, hi = 0, sum = 0, n = 0;
+        for (int x : v) if (x > 0) { lo = Math.min(lo, x); hi = Math.max(hi, x); sum += x; n++; }
+        return n == 0 ? "" : n == 1 ? hi + unit : lo + " to " + hi + unit + ", average " + sum / n;
     }
     private static boolean active() { return !WatchService.status.equals("Not connected") && !WatchService.status.startsWith("This watch"); }
-    private void toggle() {
+    private void toggleLink() {
         if (active()) WatchService.start(this, WatchService.DISCONNECT);
         else if (!allowed()) askPermissions();
         else if (WatchService.prefs(this).getString("mac", null) == null) scan();
         else WatchService.start(this, WatchService.CONNECT);
+    }
+    private boolean offline() { if (WatchService.ready) return false; toast("Connect the watch first"); draw(); return true; }
+
+    // ---- alarms
+    private String alarmsDrawn = "";
+    private void drawAlarms() {
+        int[][] a = WatchService.alarms;
+        String key = Arrays.deepToString(a);
+        if (key.equals(alarmsDrawn)) return;
+        alarmsDrawn = key;
+        alarmBox.removeAllViews();
+        boolean any = false;
+        for (int i = 0; a != null && i < 4; i++) {
+            if (a[i][1] == 0) continue;
+            any = true;
+            int n = i;
+            Switch s = new Switch(this);
+            s.setText(String.format(Locale.UK, "%02d:%02d   %s", a[i][3], a[i][4], days(a[i]))); s.setTextSize(17); s.setTextColor(ink); s.setMinHeight(dp(52));
+            s.setChecked(a[i][0] == 1);
+            s.setOnCheckedChangeListener((v, on) -> { if (offline()) return; WatchService.alarms[n][0] = on ? 1 : 0; saveAlarms(); });
+            alarmBox.addView(s, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout r = row(alarmBox);
+            button(r, "Time", v -> pick(a[n][3], a[n][4], (h, m) -> { a[n][3] = h; a[n][4] = m; a[n][0] = 1; saveAlarms(); }));
+            button(r, "Days", v -> editDays(n));
+            button(r, "Delete", v -> { WatchService.alarms[n] = new int[5]; saveAlarms(); });
+        }
+        if (!any) text(alarmBox, a == null ? "Connect the watch to see its alarms." : "No alarms", 15, mute);
+    }
+    private static String days(int[] a) {
+        if (a[1] != 3 || a[2] == 0) return "once";
+        if ((a[2] & 127) == 127) return "every day";
+        StringBuilder b = new StringBuilder();
+        for (int k = 1; k <= 7; k++) if ((a[2] >> k % 7 & 1) == 1) b.append(b.length() == 0 ? "" : " ").append(DAYS[k % 7]);
+        return b.toString();
+    }
+    private void addAlarm() {
+        if (offline()) return;
+        if (WatchService.alarms == null) { toast("The watch has not sent its alarms yet. Tap Sync now on Home and try again."); WatchService.command(Proto.readAlarms(), "read alarms"); return; }
+        int free = -1;
+        for (int i = 3; i >= 0; i--) if (WatchService.alarms[i][1] == 0) free = i;
+        if (free < 0) { toast("The watch holds four alarms at most"); return; }
+        int n = free;
+        pick(7, 0, (h, m) -> { WatchService.alarms[n] = new int[]{1, 1, 0, h, m}; saveAlarms(); editDays(n); });
+    }
+    private void editDays(int n) {
+        int[] a = WatchService.alarms[n];
+        boolean[] on = new boolean[7];
+        String[] names = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
+        for (int i = 0; i < 7; i++) on[i] = a[1] == 3 && (a[2] >> (i + 1) % 7 & 1) == 1;
+        new AlertDialog.Builder(this).setTitle("Repeat on (none = once)").setMultiChoiceItems(names, on, (d, i, v) -> on[i] = v).setPositiveButton("Save", (d, w) -> {
+            if (offline()) return;
+            int bits = 0; for (int i = 0; i < 7; i++) if (on[i]) bits |= 1 << (i + 1) % 7;
+            a[1] = bits == 0 ? 1 : 3; a[2] = bits; saveAlarms();
+        }).setNegativeButton("Cancel", null).show();
+    }
+    private void saveAlarms() {
+        if (offline()) return;
+        WatchService.command(Proto.alarms(WatchService.alarms), "save alarms");
+        WatchService.command(Proto.readAlarms(), "read alarms");
+        draw();
+    }
+    private interface Time { void set(int h, int m); }
+    private void pick(int h, int m, Time t) { if (!offline()) new TimePickerDialog(this, (v, a, b) -> t.set(a, b), h, m, true).show(); }
+
+    // ---- reminders and watch settings
+    private static int[] or(int[] v) { return v != null && v[1] > 0 && (v[2] != v[4] || v[3] != v[5]) ? v : new int[]{v == null ? 0 : v[0], 60, 9, 0, 18, 0}; }
+    private void reminder(Switch s, TextView t, int[] v) {
+        s.setChecked(v != null && v[0] == 1);
+        int[] r = or(v);
+        t.setText(String.format(Locale.UK, "Every %d min, %02d:%02d to %02d:%02d. Tap to change", r[1], r[2], r[3], r[4], r[5]));
+    }
+    private void sendReminder(boolean isSit, int[] r) {
+        if (offline()) return;
+        if (isSit) WatchService.sit = r; else WatchService.drink = r;
+        WatchService.command(Proto.write(isSit ? Proto.SIT : Proto.DRINK, r), isSit ? "sit reminder" : "drink reminder");
+        draw();
+    }
+    private Switch remind(LinearLayout c, String s, boolean isSit) { return sw(c, s, on -> { int[] r = or(isSit ? WatchService.sit : WatchService.drink); r[0] = on ? 1 : 0; sendReminder(isSit, r); }); }
+    private void editReminder(boolean isSit) {
+        int[] r = or(isSit ? WatchService.sit : WatchService.drink).clone(), every = {30, 60, 90, 120, 180};
+        new AlertDialog.Builder(this).setTitle("Remind me every").setItems(new String[]{"30 minutes", "1 hour", "1½ hours", "2 hours", "3 hours"}, (d, i) -> {
+            r[1] = every[i]; toast("Choose the start time");
+            pick(r[2], r[3], (h, m) -> { r[2] = h; r[3] = m; toast("Choose the end time"); pick(r[4], r[5], (h2, m2) -> { r[4] = h2; r[5] = m2; r[0] = 1; sendReminder(isSit, r); }); });
+        }).show();
+    }
+    private void editGoal() {
+        EditText e = new EditText(this);
+        e.setInputType(InputType.TYPE_CLASS_NUMBER); e.setText(String.valueOf(WatchService.prefs(this).getInt("goal", 8000)));
+        new AlertDialog.Builder(this).setTitle("Steps a day").setView(e).setPositiveButton("Save", (d, i) -> {
+            int g; try { g = Integer.parseInt(e.getText().toString()); } catch (NumberFormatException x) { g = 0; }
+            if (g < 500 || g > 100000) { toast("Enter a number from 500 to 100,000"); return; }
+            if (offline()) return;
+            WatchService.prefs(this).edit().putInt("goal", g).apply();
+            WatchService.command(Proto.goal(g), "step goal"); draw();
+        }).setNegativeButton("Cancel", null).show();
+    }
+    private void choice(LinearLayout c, String title, String key, String[] names, int cmd) {
+        TextView[] t = new TextView[1];
+        t[0] = link(c, v -> new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(names, WatchService.prefs(this).getInt(key, -1), (d, i) -> {
+            d.dismiss();
+            if (offline()) return;
+            WatchService.prefs(this).edit().putInt(key, i).apply();
+            WatchService.command(Proto.write(cmd, i), title.toLowerCase(Locale.UK));
+            t[0].setText(title + ": " + names[i]); draw();
+        }).show());
+        int now = WatchService.prefs(this).getInt(key, -1);
+        t[0].setText(title + ": " + (now < 0 ? "as set on the watch" : names[now]));
+    }
+    private void chooseTown() {
+        EditText e = new EditText(this); e.setHint("Town or city"); e.setSingleLine(true);
+        new AlertDialog.Builder(this).setTitle("Weather for").setView(e).setPositiveButton("Search", (d, i) -> {
+            String q = e.getText().toString().trim();
+            if (q.length() < 2) return;
+            Weather.search(q, (names, places) -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (names.isEmpty()) { toast("No town found. Check the spelling and the internet connection."); return; }
+                new AlertDialog.Builder(this).setTitle("Which one?").setItems(names.toArray(new String[0]), (d2, n) -> {
+                    WatchService.prefs(this).edit().putString("town", names.get(n)).putString("place", places.get(n)).remove("weather").remove("weatherAt").apply();
+                    Weather.update(this, true); draw();
+                }).show();
+            });
+        }).setNegativeButton("Cancel", null).show();
     }
 
     // ---- permissions
@@ -117,6 +383,7 @@ public class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) {
         if (g.length == 0) return;
+        if (q == 2) { draw(); return; }
         if (allowed()) scan(); else toast("Watch9 needs the Nearby devices permission to reach the watch");
     }
     private void background() {
@@ -137,7 +404,7 @@ public class MainActivity extends Activity {
         scanDialog = new AlertDialog.Builder(this).setTitle("Looking for watches…").setAdapter(names, (d, i) -> {
             WatchService.prefs(this).edit().putString("mac", macs.get(i)).apply();
             WatchService.log("Chosen: " + names.getItem(i).replace('\n', ' '));
-            WatchService.info.clear(); WatchService.features.clear();
+            WatchService.info.clear(); WatchService.features.clear(); WatchService.alarms = null; WatchService.sit = WatchService.drink = WatchService.wrist = null;
             stopScan(); WatchService.start(this, WatchService.CONNECT);
         }).setNegativeButton("Cancel", null).setOnDismissListener(d -> stopScan()).create();
         scanDialog.show();
@@ -173,7 +440,7 @@ public class MainActivity extends Activity {
     }
 
     // ---- small view helpers
-    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+    private int dp(int v) { return Ui.dp(this, v); }
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
     private LinearLayout section(String title) {
         LinearLayout l = new LinearLayout(this);
@@ -190,16 +457,35 @@ public class MainActivity extends Activity {
         to.addView(t, new LinearLayout.LayoutParams(-1, -2));
         return t;
     }
+    private TextView link(LinearLayout to, View.OnClickListener a) {
+        TextView t = text(to, "", 16, accent); t.setMinHeight(dp(48)); t.setGravity(Gravity.CENTER_VERTICAL); t.setOnClickListener(a);
+        return t;
+    }
+    private TextView tile(LinearLayout to, String name) {
+        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL);
+        text(l, name, 13, mute);
+        TextView v = text(l, "–", 17, ink); v.setTypeface(Typeface.DEFAULT_BOLD);
+        to.addView(l, new LinearLayout.LayoutParams(0, -2, 1));
+        return v;
+    }
+    private ChartView chart(LinearLayout to, boolean bars, int color) { ChartView v = new ChartView(this, bars, color, mute, line); to.addView(v, new LinearLayout.LayoutParams(-1, dp(150))); return v; }
     private LinearLayout row(LinearLayout to) { LinearLayout r = new LinearLayout(this); r.setPadding(0, dp(6), 0, 0); to.addView(r, new LinearLayout.LayoutParams(-1, -2)); return r; }
     private Button button(LinearLayout to, String s, View.OnClickListener a) {
         Button b = new Button(this); b.setText(s); b.setAllCaps(false); b.setOnClickListener(a);
         to.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
         return b;
     }
-    private void toggle(LinearLayout to, String s, String key) {
+    private interface OnOff { void set(boolean on); }
+    /** The action runs only when the user moves the switch, not when draw() fills it in. */
+    private Switch sw(LinearLayout to, String s, OnOff a) {
         Switch w = new Switch(this); w.setText(s); w.setTextSize(16); w.setTextColor(ink); w.setMinHeight(dp(48));
-        w.setChecked(WatchService.prefs(this).getBoolean(key, true));
-        w.setOnCheckedChangeListener((v, on) -> WatchService.prefs(this).edit().putBoolean(key, on).apply());
+        w.setOnCheckedChangeListener((v, on) -> { if (!filling) a.set(on); });
         to.addView(w, new LinearLayout.LayoutParams(-1, -2));
+        return w;
+    }
+    private void pref(LinearLayout to, String s, String key, boolean def) {
+        filling = true;
+        sw(to, s, on -> WatchService.prefs(this).edit().putBoolean(key, on).apply()).setChecked(WatchService.prefs(this).getBoolean(key, def));
+        filling = false;
     }
 }
