@@ -1,3 +1,8 @@
+## 0.25 (code 25)
+- Large faces on slow phones: the app now waits as long as the phone really needs. A Galaxy S5 sends about 8 packets a second, a Note 20 Ultra about 40
+- Late answers about an earlier face can no longer end the next one, and the wait at the end always has a limit
+- Connecting: fixed a case where setup hung for 35 seconds, several times in a row
+
 ## 0.24 (code 24)
 - Sending a face is steadier on slower phones: a faster Bluetooth link, the phone stays awake, lost packets are sent again the way the watch expects, and the app starts again by itself if the watch stops waiting
 - If only the last answer from the watch is missing, the app says that the face may be there already and keeps it in Sent faces

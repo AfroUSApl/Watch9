@@ -52,9 +52,21 @@ public class TransferTest {
     @Test public void slowPhone() { Random r = new Random(3); for (int k = 0; k < 10; k++) assertEquals(Transfer.DONE, run(r, 600_000, 0, .001, 120, 30, true)); }
     @Test public void silentWatch() {
         Transfer t = new Transfer(new byte[1000], 0);
-        assertEquals(Transfer.RUN, t.tick(9_000)); assertEquals(Transfer.FAILED, t.tick(11_000));
+        assertEquals(Transfer.RUN, t.tick(29_000)); assertEquals(Transfer.FAILED, t.tick(31_000));
         t = new Transfer(new byte[1000], 0); t.reply(Proto.FACE_START, new byte[]{0}, 0);
         while (t.next(0) != null) { }
-        assertEquals(Transfer.RUN, t.tick(50_000)); assertEquals(Transfer.FAILED, t.tick(61_000));
+        int s = Transfer.RUN; long now = 0;                          // the last packet goes out again and again, but not for ever
+        while (s == Transfer.RUN && now < 600_000) { now += 500; s = t.tick(now); t.next(now); }
+        assertEquals(Transfer.FAILED, s); assertTrue("gave up after " + now, now > 60_000 && now < 70_000);
+    }
+    /** Like the Galaxy S5 of 23/12: the phone takes every packet at once and sends 8 a second. */
+    @Test public void phoneThatHidesItsQueue() { Random r = new Random(4); for (int size : new int[]{96_289, 338_610, 766_097, 1_094_386}) assertEquals(Transfer.DONE, run(r, size, 0, 0, 130, 100_000, true)); }
+    @Test public void lateAnswersOfTheFaceBefore() {
+        Transfer t = new Transfer(new byte[1000], 0);
+        assertEquals(Transfer.RUN, t.reply(Proto.FACE_END, new byte[]{0, 0, 0}, 1)); assertEquals(Transfer.RUN, t.reply(Proto.FACE_END, new byte[]{3, 0, 0}, 1));
+        t.reply(Proto.FACE_START, new byte[]{0}, 2); t.next(3);
+        assertEquals(Transfer.RUN, t.reply(Proto.FACE_END, new byte[]{0, 0, 0}, 4));
+        while (t.next(5) != null) { }
+        assertEquals(Transfer.DONE, t.reply(Proto.FACE_END, new byte[]{0, 0, 0}, 6));
     }
 }

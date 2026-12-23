@@ -206,7 +206,12 @@ public class WatchService extends Service {
                 if (d == null) { online(); return; }
                 d.setValue((n.getProperties() & BluetoothGattCharacteristic.PROPERTY_NOTIFY) != 0
                         ? BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE : BluetoothGattDescriptor.ENABLE_INDICATION_VALUE);
-                if (!g.writeDescriptor(d)) { log("! Could not turn on replies"); lost(); }
+                // Seen on the Note 20 Ultra: a second MTU answer right after this list swallowed the request below, and it took 3 minutes to connect. So wait for it, and do not wait 35 s for an answer.
+                ui.postDelayed(() -> {
+                    if (g != gatt || ready) return;
+                    if (!g.writeDescriptor(d)) { log("! Could not turn on replies"); lost(); return; }
+                    ui.removeCallbacks(setupTimeout); ui.postDelayed(setupTimeout, 10_000);
+                }, 800);
             });
         }
         @Override public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int st) {
@@ -254,7 +259,7 @@ public class WatchService extends Service {
             f = t.next(SystemClock.elapsedRealtime());
             if (f == null) return;
             int pc = t.percent();
-            if (t.allSent()) tell(99, "Waiting for the watch…");
+            if (t.allSent()) tell(99, "Waiting for the watch. An older phone can need another minute…");
             else if (pc != facePercent) { facePercent = pc; if (pc % 10 == 0) log("Watch face " + pc + "%"); tell(pc, "Sending " + pc + "%"); }
         } else { if (queue.isEmpty()) return; f = queue.poll(); }
         busy = true;
