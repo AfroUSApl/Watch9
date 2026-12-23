@@ -1,3 +1,7 @@
+## 0.27 (code 27)
+- Watch settings have their own page, opened from Watch
+- About the watch opens in a window, with the hardware code to copy
+
 ## 0.26 (code 26)
 - Reminders have their own page, opened from Watch: sedentary, drinking water, medication, and female health with the menstrual period
 
