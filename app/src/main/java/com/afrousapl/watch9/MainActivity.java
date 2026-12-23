@@ -353,7 +353,7 @@ public class MainActivity extends Base {
     }
     private void theme() {
         LinearLayout c = section("Theme"), r = row(c);
-        for (int i = 0; i < 3; i++) { int n = i; mode(button(r, Ui.THEMES[i], v -> look("theme", n)), Ui.theme(this) == i); }
+        for (int i = 0; i < 3; i++) { int n = i; if (i == 1) r = row(c); mode(button(r, Ui.THEMES[i], v -> look("theme", n)), Ui.theme(this) == i); }
         c = section("Colour");
         for (int i = 0; i < Ui.TONES.length; i++) {
             if (i % 3 == 0) r = row(c);
@@ -854,7 +854,7 @@ public class MainActivity extends Base {
     }
     private ChartView chart(LinearLayout to, boolean bars, int color) { ChartView v = new ChartView(this, bars, color, mute, line); to.addView(v, new LinearLayout.LayoutParams(-1, dp(150))); return v; }
     private WeekView weekly(LinearLayout to, int color, double base) { WeekView v = new WeekView(this, color, mute, line, base); to.addView(v, new LinearLayout.LayoutParams(-1, dp(170))); return v; }
-    private LinearLayout row(LinearLayout to) { LinearLayout r = new LinearLayout(this); r.setPadding(0, dp(6), 0, 0); to.addView(r, new LinearLayout.LayoutParams(-1, -2)); return r; }
+    private LinearLayout row(LinearLayout to) { LinearLayout r = new LinearLayout(this); r.setBaselineAligned(false); r.setPadding(0, dp(6), 0, 0); to.addView(r, new LinearLayout.LayoutParams(-1, -2)); return r; }
     private Button button(LinearLayout to, String s, View.OnClickListener a) {
         Button b = Ui.button(this, s, false, a);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(dp(3), 0, dp(3), 0); to.addView(b, p);
