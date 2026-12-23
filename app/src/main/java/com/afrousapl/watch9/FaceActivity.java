@@ -133,7 +133,10 @@ public class FaceActivity extends Activity {
         if (on && preview.photo != null && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) try {   // test builds only: keep the file to check it
             int[][] many = new int[Math.max(1, moving.length)][];
             for (int k = 0; k < many.length; k++) { if (moving.length > 1) show(k); many[k] = pixels(w, h, false); }
+            boolean[] was = new boolean[parts.length];
+            for (int k = 0; k < was.length; k++) { was[k] = parts[k].on; parts[k].on = true; }
             byte[] b = biggest(many);
+            for (int k = 0; k < was.length; k++) parts[k].on = was[k];
             java.nio.file.Files.write(new java.io.File(getFilesDir(), "built.bin").toPath(), b);
             WatchService.log("Test: built " + b.length + " bytes, read back: " + (NativeFace.read(b) != null) + " " + NativeFace.why);
         } catch (Exception e) { WatchService.log("! Test: " + e); }
