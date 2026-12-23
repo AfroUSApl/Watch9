@@ -165,8 +165,8 @@ public class FaceActivity extends Activity {
             c.drawColor(0xFF000000);
             if (photo != null) { Matrix m = new Matrix(); m.setScale(scale, scale); m.postTranslate(x, y); c.drawBitmap(photo, m, p); }
             if (!clock || place == 2) return;
-            // Measured from a photo of the real watch: bottom left. Top right follows the original app, which mirrors the layout.
-            float W = getWidth(), H = getHeight(), left = W * (place == 1 ? .105f : .415f), base = H * (place == 1 ? .915f : .285f), day = H * (place == 1 ? .71f : .085f);
+            // Both places are measured from photos of the real watch.
+            float W = getWidth(), H = getHeight(), left = W * (place == 1 ? .105f : .45f), base = H * (place == 1 ? .915f : .32f), day = H * (place == 1 ? .71f : .145f);
             p.setColor(color); p.setTextAlign(Paint.Align.LEFT); p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             text(c, "10:09", left, base, W * .48f);
             text(c, "23 WED", left + W * .025f, day, W * .355f);

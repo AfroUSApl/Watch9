@@ -37,6 +37,7 @@ final class Demo {
         b[0] = 2;
         int[][] rec = {{9, 0, 0, w, h, at, at + 400}, {0, 105, 60, dw, dh, at + 400 + w * h, at + 404 + w * h}};
         for (int i = 0; i < 2; i++) { int o = 4 + 20 * i; b[o] = (byte) rec[i][0]; for (int k = 0; k < 4; k++) put(b, o + 4 + 2 * k, rec[i][k + 1], 2); put(b, o + 12, rec[i][5], 4); put(b, o + 16, rec[i][6], 4); }
+        b[25] = (byte) 138; b[26] = (byte) 130;
         for (int i = 0; i < 200; i++) {
             int r = mix(from >> 16, to >> 16, i), g = mix(from >> 8, to >> 8, i), l = mix(from, to, i);
             put(b, at + 2 * i, r >> 3 << 11 | g >> 2 << 5 | l >> 3, 2);

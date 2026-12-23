@@ -2,61 +2,109 @@ package com.afrousapl.watch9;
 
 /**
  * Reads the pictures out of a Wearfit watch face (.bin). Such a file never goes to the watch itself, only its picture does.
- * Layout: number of records, then 20-byte records {type, 3 flags, x, y, width, height, palette offset, pixel offset};
- * palettes are RGB565, pixels are one byte each. No Android code here.
+ * Layout: number of records, then 20-byte records {type, 3 flags, x, y, width, height, palette offset, pixel offset}.
+ * Palettes are RGB565, pixels are one byte each. First flag with 0x80: that many cells stacked in one tall image.
+ * Second flag, low bits: digits in the number. Third flag, low bits: languages. Pixel offset 0: a plain box, its colour in the palette field.
+ * No Android code here.
  */
 final class FaceFile {
-    static final int PICTURE = 9, WEEKDAY = 6;   // 0xF0 and above: moving background, its pictures stacked in one tall image
+    static final int AMPM = 8, PICTURE = 9, LABEL = 0x0C, UNIT = 0x15, WEATHER = 0x17, BOX = 0x19, MOVING = 0xFD;
+    /** Why the last file was refused, for the log. */
+    static String why = "";
     int width, height;
     int[][] frames;                // the background, or every picture of a moving one
-    int[] preview;
+    int[] preview;                 // how the original face looks, with sample numbers
+
+    private final byte[] b;
+    private int type, cells, digits, languages, x, y, w, h, pal, px, colors;
+    private FaceFile(byte[] b) { this.b = b; }
+
+    private static FaceFile no(String s) { why = s; return null; }
+    /** Loads record i. False when it is empty. */
+    private boolean record(int i) {
+        int o = 4 + 20 * i, f = b[o + 1] & 255;
+        type = b[o] & 255; cells = f > 128 ? f & 127 : 1; digits = b[o + 2] & 15; languages = (b[o + 3] & 128) != 0 ? Math.max(1, b[o + 3] & 127) : 1;
+        x = Proto.u16(b, o + 4); y = Proto.u16(b, o + 6); w = Proto.u16(b, o + 8); h = Proto.u16(b, o + 10);
+        pal = (int) Proto.u32(b, o + 12); px = (int) Proto.u32(b, o + 16); colors = (px - pal) / 2;
+        return w > 0 && h > 0;
+    }
+    private boolean moving() { return type == MOVING || type >= 0xF0 && cells > 1 && w >= 100 && h / cells >= 100; }
 
     /** Returns null if this is not such a file, so nothing unknown is ever used. */
     static FaceFile read(byte[] b) {
-        if (b.length < 100 || b.length > 5_000_000) return null;
+        why = "";
+        if (b.length < 100 || b.length > 5_000_000) return no("size");
         int n = b[0] & 255;
-        if (n < 1 || n > 60 || b[1] != 0 || b[2] != 0 || b[3] != 0 || 4 + 20 * n > b.length) return null;
-        FaceFile f = new FaceFile();
-        int[] seen = new int[256];
-        int lastWeekday = -1;
-        for (int i = 0; i < n; i++) if ((b[4 + 20 * i] & 255) == WEEKDAY) lastWeekday = i;
+        if (n < 1 || b[1] != 0 || b[2] != 0 || b[3] != 0 || 4 + 20 * n > b.length) return no("start");
+        FaceFile f = new FaceFile(b);
+        int right = 0, bottom = 0, stacked = 0, single = 0, useful = 0;
+        boolean full = false;
         for (int i = 0; i < n; i++) {
-            int o = 4 + 20 * i, type = b[o] & 255, x = Proto.u16(b, o + 4), y = Proto.u16(b, o + 6), w = Proto.u16(b, o + 8), h = Proto.u16(b, o + 10);
-            long pal = Proto.u32(b, o + 12), px = Proto.u32(b, o + 16);
-            if (w < 1 || h < 1 || w > 600 || h > 8000 || pal < 4 + 20 * n || px <= pal || px - pal > 512 || (px - pal) % 2 != 0 || px + (long) w * h > b.length) return null;
-            int colors = (int) (px - pal) / 2;
-            if (i == 0) {
-                int count = type >= 0xF0 ? b[o + 1] & 127 : 1;
-                if (type != PICTURE && type < 0xF0 || count < 1 || h % count != 0) return null;
-                h /= count;
-                if (w < 100 || h < 100 || h > 600) return null;
-                f.width = w; f.height = h; f.frames = new int[count][w * h];
-                for (int k = 0; k < count * w * h; k++) {
-                    int c = b[(int) px + k] & 255;
-                    if (c >= colors) return null;
-                    f.frames[k / (w * h)][k % (w * h)] = color(b, (int) pal + 2 * c);
-                }
-                f.preview = f.frames[0].clone();
-                continue;
+            if (!f.record(i)) continue;
+            String at = "part " + i + " type " + f.type + ": ";
+            if (f.w > 600 || f.h > 20000 || f.h % f.cells != 0 || f.x > 600 || f.y > 600) return no(at + "size " + f.w + " x " + f.h + " / " + f.cells);
+            if (f.px != 0 && (f.pal < 4 + 20 * n || f.px <= f.pal || f.px - f.pal > 512 || (f.px - f.pal) % 2 != 0 || f.px + (long) f.w * f.h > b.length)) return no(at + "offsets");
+            right = Math.max(right, f.x + f.w); bottom = Math.max(bottom, f.y + f.h / f.cells);
+            if (f.moving()) { if (f.cells > 1) stacked = Math.max(stacked, f.cells); else single++; }
+            if (f.type == PICTURE || f.type == BOX || f.moving()) useful++;
+            if (i == 0 && (f.type == PICTURE || f.moving()) && f.w >= 100 && f.h / f.cells >= 100 && f.x == 0 && f.y == 0) { full = true; f.width = f.w; f.height = f.h / f.cells; }
+        }
+        if (useful == 0) return no("no picture");
+        // Without one big background the face is put together from pieces on a black screen.
+        if (!full) { f.width = Math.max(240, right); f.height = f.width == 240 ? Math.max(280, bottom) : bottom; }
+        if (f.width > 600 || f.height < 100 || f.height > 600) return no("screen " + f.width + " x " + f.height);
+        int count = Math.max(1, Math.max(stacked, single));
+        if ((long) count * f.width * f.height > 12_000_000) return no("too many pictures: " + count);
+        f.frames = new int[count][];
+        for (int k = 0; k < count; k++) {
+            int[] to = f.frames[k] = f.black();
+            for (int i = 0, turn = 0; i < n; i++) {
+                if (!f.record(i)) continue;
+                if (f.moving()) {
+                    if (f.cells > 1 ? k < f.cells : turn++ == k) if (!f.draw(to, f.cells > 1 ? k : 0, true)) return no("part " + i + ": colours");
+                } else if (i == 0 && full) { if (!f.draw(to, 0, true)) return no("part 0: colours"); }
+                else if (!full && (f.type == BOX || f.type == PICTURE && f.w >= 30 && f.h >= 30)) f.draw(to, 0, false);
             }
-            if (type == PICTURE) { f.draw(b, (int) pal, (int) px, colors, x, y, w, h); continue; }
-            if (type == WEEKDAY && i != lastWeekday) continue;   // several languages on one spot: the last is English
-            int cells = type == WEEKDAY ? 7 : 10, turn = seen[type]++;
-            if (type > 2 && type != WEEKDAY || h % cells != 0) continue;   // other parts are left out of the preview
-            int cell = type == WEEKDAY ? 2 : new int[][]{{0, 1}, {9, 0}, {4, 2}}[type][turn & 1], ch = h / cells;
-            f.draw(b, (int) pal, (int) px + cell * ch * w, colors, x, y, w, ch);
+        }
+        f.preview = f.frames[0].clone();
+        int[] seen = new int[256];
+        for (int i = 0; i < n; i++) {
+            if (!f.record(i) || f.moving() || i == 0 && full) continue;
+            int t = f.type, turn = seen[t]++, l = f.languages;
+            if (t == PICTURE || t == BOX) f.draw(f.preview, 0, false);
+            else if (f.px == 0) continue;                                           // minus signs
+            else if (f.cells == 10 && f.digits > 0) {                               // numbers, last digit first
+                int d = turn % f.digits, v = sample(t);
+                for (int k = 0; k < d; k++) v /= 10;
+                if (v > 0 || d == 0 || t <= 3) f.draw(f.preview, v % 10, false);
+            } else if (f.cells == 7 || f.cells == 12) { if (turn % l == l - 1) f.draw(f.preview, f.cells == 7 ? 2 : 11, false); }   // weekday or month, last language is English
+            else if (t == LABEL) { if (turn % l == l - 1) f.draw(f.preview, 0, false); }
+            else if (t == AMPM) { if (turn % (2 * l) == 2 * l - 2) f.draw(f.preview, 0, false); }
+            else if (t == UNIT) { if (turn % (2 * l) == 2 * l - 1) f.draw(f.preview, 0, false); }
+            else if (t == WEATHER && turn == 0) f.draw(f.preview, 0, false);
         }
         return f;
     }
-    private void draw(byte[] b, int pal, int px, int colors, int x, int y, int w, int h) {
-        for (int r = 0; r < h; r++) for (int c = 0; c < w; c++) {
-            int v = b[px + r * w + c] & 255;
-            if (v != 0 && v < colors && x + c < width && y + r < height) preview[(y + r) * width + x + c] = color(b, pal + 2 * v);
+    private static int sample(int type) {
+        switch (type) {
+            case 0: return 10; case 1: return 9; case 2: return 23; case 3: return 12;
+            case 0x0B: return 80; case 0x0E: return 6825; case 0x0F: return 236; case 0x10: return 72; case 0x14: return 4;
+            case 0x16: case 0xFA: return 18;
+            default: return 0;
         }
     }
-    private static int color(byte[] b, int o) {
-        int v = Proto.u16(b, o);
-        return 0xFF000000 | (v >> 11) * 255 / 31 << 16 | (v >> 5 & 63) * 255 / 63 << 8 | (v & 31) * 255 / 31;
+    private int[] black() { int[] a = new int[width * height]; java.util.Arrays.fill(a, 0xFF000000); return a; }
+    /** Draws one cell of the current record. Pure black is see-through except in a background. False if a pixel has no colour. */
+    private boolean draw(int[] to, int cell, boolean solid) {
+        int ch = h / cells, from = px + cell * ch * w;
+        for (int r = 0; r < ch; r++) for (int c = 0; c < w; c++) {
+            int v = px == 0 ? 0 : b[from + r * w + c] & 255;
+            if (px != 0 && v >= colors) { if (solid) return false; continue; }
+            int rgb565 = px == 0 ? pal : Proto.u16(b, pal + 2 * v);
+            if (rgb565 == 0 && !solid || x + c >= width || y + r >= height) continue;
+            to[(y + r) * width + x + c] = color(rgb565);
+        }
+        return true;
     }
-    private FaceFile() {}
+    private static int color(int v) { return 0xFF000000 | (v >> 11 & 31) * 255 / 31 << 16 | (v >> 5 & 63) * 255 / 63 << 8 | (v & 31) * 255 / 31; }
 }

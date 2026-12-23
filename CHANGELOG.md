@@ -1,3 +1,9 @@
+## 0.8 (code 8)
+- Opens many more Wearfit faces: with weather, steps, heart rate, battery, month and AM/PM, and faces built from several pieces
+- Previews show those parts with sample values
+- The clock preview at Top right now matches the real watch
+- If a face file is still refused, the log says why
+
 ## 0.7 (code 7)
 - Watch faces: the preview now shows the clock and date about where the watch really puts them
 - Clock positions have their real names: Top right and Bottom left. No clock appears only if the watch supports it

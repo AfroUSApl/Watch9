@@ -50,8 +50,26 @@ public class ProtoTest {
         assertTrue(FaceFile.read(new byte[1000]) == null);
         f = FaceFile.read(Demo.moving(b));
         assertEquals(2, f.frames.length); assertEquals(140, f.height);
-        b[5] = 3; assertTrue(FaceFile.read(b) == null);
+        int flag = b[5]; b[5] = (byte) 0x8B; assertTrue(FaceFile.read(b) == null); b[5] = (byte) flag;
         b[4] = 1; assertTrue(FaceFile.read(b) == null);
+    }
+    /** A face without one big background: a coloured box, a small picture and an empty part. */
+    @Test public void faceFromPieces() {
+        byte[] b = new byte[4 + 60 + 4 + 900];
+        b[0] = 3;
+        int[][] r = {{0x19, 0, 20, 30, 100, 50, 0xF800, 0}, {9, 1, 40, 40, 30, 30, 64, 68}, {0x17, 10, 0, 0, 0, 0, 0, 0}};
+        for (int i = 0; i < 3; i++) {
+            int o = 4 + 20 * i; b[o] = (byte) r[i][0]; b[o + 1] = (byte) r[i][1];
+            for (int k = 0; k < 4; k++) { b[o + 4 + 2 * k] = (byte) r[i][2 + k]; b[o + 5 + 2 * k] = (byte) (r[i][2 + k] >> 8); }
+            for (int k = 0; k < 2; k++) for (int q = 0; q < 4; q++) b[o + 12 + 4 * k + q] = (byte) (r[i][6 + k] >> 8 * q);
+        }
+        b[66] = (byte) 0xE0; b[67] = 7;                       // colour 1 is green
+        b[68] = 1;
+        FaceFile f = FaceFile.read(b);
+        assertEquals(240, f.width); assertEquals(280, f.height); assertEquals(1, f.frames.length);
+        assertEquals(0xFF000000, f.frames[0][0]); assertEquals(0xFFFF0000, f.frames[0][30 * 240 + 20]);
+        assertEquals(0xFF00FF00, f.frames[0][40 * 240 + 40]); assertEquals(0xFFFF0000, f.frames[0][40 * 240 + 41]);
+        b[4] = 0x22; b[24] = 0x22; assertTrue(FaceFile.read(b) == null);
     }
     @Test public void sleep() {
         byte[] p = new byte[26];

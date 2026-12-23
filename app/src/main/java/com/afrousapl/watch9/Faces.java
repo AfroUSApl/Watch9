@@ -50,7 +50,7 @@ final class Faces {
     static String add(Context c, String name, byte[] data) throws IOException {
         FaceFile f = FaceFile.read(data);
         if (f == null) {
-            WatchService.log("! Face file not recognised: " + name + ", " + data.length + " bytes, starts " + Proto.hex(Arrays.copyOf(data, Math.min(48, data.length))));
+            WatchService.log("! Face file not recognised: " + name + ", " + data.length + " bytes, reason: " + FaceFile.why + ", starts " + Proto.hex(Arrays.copyOf(data, Math.min(48, data.length))));
             return name + ": this kind of face file is not supported, so it was not added.";
         }
         File saved = save(c, name, bitmap(f, f.frames[0]), bitmap(f, f.preview));
