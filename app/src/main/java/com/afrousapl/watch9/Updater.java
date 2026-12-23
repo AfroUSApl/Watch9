@@ -16,7 +16,7 @@ import org.json.JSONObject;
 final class Updater {
     private static final String BASE = "https://github.com/AfroUSApl/Watch9/releases/latest/download/";
     static final String ACTION = "com.afrousapl.watch9.INSTALL_RESULT";
-    private static boolean working;
+    private static volatile boolean checking, installing;
 
     static String versionName(Context c) { try { return info(c).versionName; } catch (Exception e) { return "?"; } }
     private static PackageInfo info(Context c) throws Exception { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0); }
@@ -30,10 +30,10 @@ final class Updater {
     static void check(Activity a, boolean quiet) {
         SharedPreferences p = WatchService.prefs(a);
         long now = System.currentTimeMillis();
-        if (quiet && (working || !p.getBoolean("autoupdate", true) || Math.abs(now - p.getLong("checked", 0)) < 6 * 3600_000L)) return;
-        if (working) { android.widget.Toast.makeText(a, "Already busy with an update", android.widget.Toast.LENGTH_SHORT).show(); return; }
-        working = true;
-        Popup w = quiet ? null : new Popup(a, "App update", "Checking for updates…", "");
+        if (quiet && (checking || installing || !p.getBoolean("autoupdate", true) || Math.abs(now - p.getLong("checked", 0)) < 6 * 3600_000L)) return;
+        if (installing) { android.widget.Toast.makeText(a, "An update is already being installed", android.widget.Toast.LENGTH_SHORT).show(); return; }
+        checking = true;   // a tap always gets its own window, even while a quiet check is running
+        Popup w = quiet ? null : popup = new Popup(a, "App update", "Checking for updates…", "");
         new Thread(() -> {
             try {
                 JSONObject o = new JSONObject(new String(get(BASE + "update.json", 200_000), StandardCharsets.UTF_8));
@@ -41,14 +41,14 @@ final class Updater {
                 boolean newer = pretendOld || o.getLong("versionCode") > info(a).getLongVersionCode();
                 WatchService.log("Update check: newest is " + o.getString("versionName") + (newer ? " (new)" : ""));
                 WatchService.ui.post(() -> {
-                    if (gone(a)) return;
+                    if (gone(a) || quiet && (popup != null || installing)) return;
                     if (newer) { if (w != null) w.close(); offer(a, o); }
                     else if (w != null) w.end("You have the newest version", "Watch9 v" + versionName(a) + " is up to date.", null);
                 });
             } catch (Exception e) {
                 WatchService.log("! Update check failed: " + e);
                 if (w != null) WatchService.ui.post(() -> w.end("Could not check for updates", reason(e), () -> check(a, false)));
-            } finally { working = false; }
+            } finally { checking = false; }
         }).start();
     }
     private static boolean gone(Activity a) { return a.isFinishing() || a.isDestroyed(); }
@@ -59,22 +59,23 @@ final class Updater {
     private static String size(long b) { return b >= 1_000_000 ? String.format(java.util.Locale.UK, "%.1f MB", b / 1e6) : Math.max(1, b / 1000) + " KB"; }
     private static String bullets(String notes) { return notes.trim().replaceAll("(?m)^- ", "•  "); }
 
+    private static AlertDialog offer;
     private static void offer(Activity a, JSONObject o) {
-        if (gone(a)) return;
+        if (gone(a) || offer != null && offer.isShowing()) return;
         long n = o.optLong("size", 0);
-        new AlertDialog.Builder(a).setTitle("Watch9 v" + o.optString("versionName") + " is available")
+        offer = new AlertDialog.Builder(a).setTitle("Watch9 v" + o.optString("versionName") + " is available")
                 .setMessage("Installed: v" + versionName(a) + (n > 0 ? "  ·  Download: " + size(n) : "") + "\n\nWhat's new\n" + bullets(o.optString("notes")))
                 .setPositiveButton("Download and install", (d, i) -> install(a, o)).setNegativeButton("Later", null).show();
     }
     private static void install(Activity a, JSONObject o) {
-        if (working || gone(a)) return;
+        if (installing || gone(a)) return;
         if (!a.getPackageManager().canRequestPackageInstalls()) {
             new AlertDialog.Builder(a).setTitle("One permission first").setMessage("Android needs your permission before Watch9 can install its own updates. Turn on \"Allow from this source\", come back and tap Check for updates again.")
                     .setPositiveButton("Open settings", (d, i) -> a.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + a.getPackageName()))))
                     .setNegativeButton("Cancel", null).show();
             return;
         }
-        working = true; cancelled = false;
+        installing = true; cancelled = false;
         String v = "Watch9 v" + o.optString("versionName");
         Popup w = popup = new Popup(a, "Updating", "Downloading " + v + "…", "Starting…");
         w.onCancel(() -> cancelled = true);
@@ -113,7 +114,7 @@ final class Updater {
             } catch (Exception e) {
                 WatchService.log("! Update failed: " + e);
                 WatchService.ui.post(() -> w.end("Update failed", reason(e), w.retry));
-            } finally { working = false; }
+            } finally { installing = false; }
         }).start();
     }
     /** Shown once, the first time the new version is opened. */

@@ -79,7 +79,7 @@ public class MainActivity extends Activity {
         boolean demo = (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 && getIntent().hasExtra("demo");
         if (demo) { Demo.fill(this); week = getIntent().getBooleanExtra("week", false); }
         if (b == null) Updater.whatsNew(this);
-        if (demo && getIntent().hasExtra("update")) { Updater.pretendOld = true; WatchService.ui.postDelayed(() -> Updater.check(this, false), 500); }
+        if (demo && getIntent().hasExtra("update")) { Updater.pretendOld = true; WatchService.ui.postDelayed(() -> Updater.check(this, false), 300); }
         show(b == null ? getIntent().getIntExtra("tab", 0) % 5 : b.getInt("tab"));
         if (b == null && !demo) {
             if (!allowed()) askPermissions();

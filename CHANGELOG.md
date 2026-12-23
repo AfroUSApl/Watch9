@@ -1,5 +1,6 @@
 ## 0.6 (code 6)
 - Update window: shows the download progress, the file check and the install, with Cancel and Try again
+- Fixed: Check for updates did nothing if the app was already checking by itself
 - Clear messages when something goes wrong, instead of small notes at the bottom
 - "What's new" after each update
 - Moving (animated) Wearfit faces now open, and you can choose which of their pictures to use
