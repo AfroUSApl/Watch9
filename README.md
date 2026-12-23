@@ -91,4 +91,7 @@ Plain Java with no libraries, built by GitHub Actions. `./gradlew testDebugUnitT
 - [watch-face-wearfit](https://github.com/fbiego/watch-face-wearfit) by Felix Biego (MIT)
 - Weather data by [Open-Meteo](https://open-meteo.com)
 
+## Licence
+[MIT](LICENSE). It covers the code and the faces and pictures made for this app.
+
 Watch9 is an independent project, not connected with the maker of the watch or its app.
