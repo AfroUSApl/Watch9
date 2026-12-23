@@ -9,6 +9,8 @@ Watch faces are sent as pictures only. The watch draws its own clock, top right 
 ## Faces
 Put `.bin` face files in the [`Faces`](Faces) folder. The app lists them under Faces, Download faces from GitHub, draws the picture from the file itself and uses the file name as the title. Uploading a face does not make a new app version.
 
+The same screen also browses the Wearfit faces in [fbiego/watch-face-wearfit](https://github.com/fbiego/watch-face-wearfit) (MIT). They are read from there, not copied here.
+
 ## Install
 Download `Watch9.apk` from [Releases](../../releases/latest). Needs Android 10 or newer.
 

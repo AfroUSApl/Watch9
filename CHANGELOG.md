@@ -1,3 +1,6 @@
+## 0.17 (code 17)
+- New: 1,000 more faces to download, from fbiego's public collection. Choose a collection at the top of Download faces from GitHub
+
 ## 0.16 (code 16)
 - New: Download faces from GitHub. The app shows every .bin file in the Faces folder with its picture and a Download button
 

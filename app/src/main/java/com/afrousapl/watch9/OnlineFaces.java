@@ -17,23 +17,37 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.json.*;
 
-/** Faces from the "Faces" folder on GitHub. A face file is fetched when it comes on screen, and its picture is drawn from the file itself. */
+/** Faces from GitHub: the "Faces" folder of this app, and fbiego's public collection of Wearfit faces, read where it is and not copied.
+ * Its list is in the app (assets/collection.txt: the commit, then folder, name, size and fingerprints), without the files the app cannot read, because GitHub answers only 60 list requests an hour per internet address.
+ * Faces of the folder are fetched when they come on screen and drawn from the file itself. The collection has a small picture for each face. */
 public class OnlineFaces extends Activity {
-    private static final String REPO = "https://api.github.com/repos/AfroUSApl/Watch9/contents";
+    private static final String REPO = "https://api.github.com/repos/AfroUSApl/Watch9/contents",
+            LIST = "https://raw.githubusercontent.com/AfroUSApl/Watch9/faces-list/list.json", COLLECTION = "https://raw.githubusercontent.com/fbiego/watch-face-wearfit/";
+    private static final class Source {
+        final String title, folder; final boolean other;
+        Source(String title, String folder) { this.title = title; this.folder = folder; other = folder != null; }
+        @Override public String toString() { return title; }
+    }
+    /** Best fitting first. HW22+ is left out: it holds the same files as HW22. */
+    private static final Source[] SOURCES = {new Source("My Faces folder", null), new Source("X8 Ultra (best fit)", "X8Ultra"), new Source("D18 Max", "D18Max"), new Source("HW22", "HW22"), new Source("HW19", "HW19"), new Source("Others", "others"),
+            new Source("HW21 (square)", "HW21"), new Source("M16 mini (square)", "M16mini"), new Source("Mibro Air (square)", "mibro_air"), new Source("X5 Pro (round)", "X5Pro")};
+    private Source source = SOURCES[0];
+    private int turn;
     /** Changed by the screenshot test only. */
     static String folder = "Faces", branch = "main";
+    static int start;
     private static final int WAITING = 0, LOADING = 1, READY = 2, BAD = 3, FAILED = 4;
 
-    private static final class Item { String name, sha, url; long size; int state; boolean newer, adding; }
+    private static final class Item { String name, title, sha, url, picture, pictureSha; long size; int state; boolean newer, adding; }
     private final List<Item> items = new ArrayList<>();
-    private final LruCache<String, Bitmap> pictures = new LruCache<>(40);
-    private final ExecutorService work = Executors.newFixedThreadPool(3);
+    private final LruCache<String, Bitmap> pictures = new LruCache<>(60);
+    /** What was asked for last goes first, so the faces on screen don't wait for those scrolled past. */
+    private final ExecutorService work = new ThreadPoolExecutor(4, 4, 0, TimeUnit.SECONDS, new LinkedBlockingDeque<Runnable>() { @Override public boolean offer(Runnable r) { return offerFirst(r); } });
     private Map<String, File> have = new HashMap<>();
     private TextView note;
     private GridView grid;
     private Button again;
     private int ink, mute, card;
-    private boolean listing;
 
     private final BaseAdapter adapter = new BaseAdapter() {
         @Override public int getCount() { return items.size(); }
@@ -51,6 +65,15 @@ public class OnlineFaces extends Activity {
         ink = dark ? 0xFFE8EDEA : 0xFF1C2320; mute = dark ? 0xFF9AA69F : 0xFF5D6862; card = dark ? 0xFF1B211E : Color.WHITE;
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL); root.setPadding(dp(12), dp(8), dp(12), 0); root.setBackgroundColor(dark ? 0xFF121614 : 0xFFF4F5F3);
+        Spinner sp = new Spinner(this);
+        sp.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, SOURCES)); sp.setContentDescription("Collection");
+        sp.setSelection(Math.max(0, Math.min(SOURCES.length - 1, start)), false);
+        source = SOURCES[sp.getSelectedItemPosition()];
+        sp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> a, View v, int i, long id) { if (source != SOURCES[i]) { source = SOURCES[i]; list(); } }
+            @Override public void onNothingSelected(AdapterView<?> a) {}
+        });
+        root.addView(sp, new LinearLayout.LayoutParams(-1, dp(48)));
         LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
         note = new TextView(this); note.setTextSize(15); note.setTextColor(mute); top.addView(note, new LinearLayout.LayoutParams(0, -2, 1));
         again = Ui.button(this, "Refresh", false, v -> list());
@@ -60,6 +83,7 @@ public class OnlineFaces extends Activity {
         grid.setNumColumns(2); grid.setHorizontalSpacing(dp(12)); grid.setVerticalSpacing(dp(12)); grid.setPadding(0, dp(12), 0, dp(20)); grid.setClipToPadding(false); grid.setSelector(new android.graphics.drawable.ColorDrawable(0)); grid.setAdapter(adapter);
         root.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
+        work.execute(this::tidy);
         list();
     }
     @Override protected void onResume() { super.onResume(); have = Faces.downloaded(this); adapter.notifyDataSetChanged(); }
@@ -70,35 +94,49 @@ public class OnlineFaces extends Activity {
 
     // ---- the list
     private void list() {
-        if (listing) return;
-        listing = true; again.setEnabled(false); note.setText("Looking on GitHub…");
+        int n = ++turn;
+        Source s = source;
+        again.setVisibility(s.other ? View.GONE : View.VISIBLE); again.setEnabled(false); note.setText("Looking on GitHub…"); items.clear(); adapter.notifyDataSetChanged(); grid.setSelection(0);
         work.execute(() -> {
             String problem = null;
             List<Item> l = new ArrayList<>();
             File saved = new File(store(), "list.json");
             try {
-                byte[] j = fetchList();
-                l = read(j);
-                if (branch.equals("main")) try (OutputStream o = new FileOutputStream(saved)) { o.write(j); } catch (IOException ignored) {}
-                tidy(l);
+                if (s.other) l = collection(s);
+                else {
+                    byte[] j = fetchList(); l = read(j);
+                    if (branch.equals("main")) try (OutputStream o = new FileOutputStream(saved)) { o.write(j); } catch (IOException ignored) {}
+                }
             } catch (Exception e) {
                 if (isDestroyed()) return;
                 WatchService.log("! Faces on GitHub: " + e);
                 String m = String.valueOf(e.getMessage());
                 problem = m.endsWith("403") || m.endsWith("429") ? "GitHub allows only so many checks an hour. Try again a little later." : "No answer from GitHub. Check the internet connection.";
-                try { l = read(Files.readAllBytes(saved.toPath())); problem += " This is the list from last time."; } catch (Exception ignored) {}
+                try { l = read(Files.readAllBytes(saved.toPath())); if (!l.isEmpty()) problem += " This is the list from last time."; } catch (Exception ignored) {}
             }
             List<Item> found = l; String bad = problem;
-            WatchService.log("Faces on GitHub: " + found.size());
+            WatchService.log("Faces on GitHub, " + s.title + ": " + found.size());
             ui(() -> {
-                listing = false; again.setEnabled(true);
+                if (n != turn) return;      // another collection was chosen meanwhile
+                again.setEnabled(true);
                 items.clear(); items.addAll(found); have = Faces.downloaded(this); adapter.notifyDataSetChanged();
-                note.setText(bad != null ? bad : found.isEmpty() ? "No faces yet. Upload .bin files to the Faces folder on GitHub and they will show up here." : found.size() == 1 ? "1 face" : found.size() + " faces");
+                note.setText(bad != null ? bad : found.isEmpty() ? "No faces yet. Upload .bin files to the Faces folder on GitHub and they will show up here."
+                        : (found.size() == 1 ? "1 face" : found.size() + " faces") + (s.other ? " from fbiego's collection. You get the picture or animation, and add the live clock and numbers yourself." : ""));
             });
         });
     }
-    /** The folder's list. The name may be written in small or capital letters. A missing folder is an empty list. */
+    /** The folder's list. When GitHub's limit is reached, the copy that a workflow makes after every upload is used. */
     private static byte[] fetchList() throws Exception {
+        try { return askList(); }
+        catch (IOException e) {
+            String m = String.valueOf(e.getMessage());
+            if (!m.endsWith("403") && !m.endsWith("429")) throw e;
+            WatchService.log("GitHub's hourly limit is reached, using the backup list");
+            return Updater.get(LIST, 5_000_000);
+        }
+    }
+    /** The folder's name may be written in small or capital letters. A missing folder is an empty list. */
+    private static byte[] askList() throws Exception {
         try { return Updater.get(REPO + "/" + folder + "?ref=" + branch, 5_000_000); }
         catch (IOException e) { if (!String.valueOf(e.getMessage()).endsWith("404")) throw e; }
         JSONArray a = new JSONArray(new String(Updater.get(REPO + "?ref=" + branch, 5_000_000), StandardCharsets.UTF_8));
@@ -116,28 +154,47 @@ public class OnlineFaces extends Activity {
             Item t = new Item();
             t.name = o.getString("name"); t.size = o.optLong("size"); t.sha = o.getString("sha"); t.url = o.optString("download_url");
             if (!o.getString("type").equals("file") || !t.name.toLowerCase(Locale.ROOT).endsWith(".bin") || !t.sha.matches("[0-9a-f]{40,64}") || !t.url.startsWith("https://raw.githubusercontent.com/")) continue;
-            t.name = t.name.substring(0, t.name.length() - 4);
+            t.name = t.title = t.name.substring(0, t.name.length() - 4);
             if (t.size > 5_000_000) t.state = BAD;
             l.add(t);
         }
-        l.sort((x, y) -> x.name.compareToIgnoreCase(y.name));
+        l.sort((x, y) -> x.title.compareToIgnoreCase(y.title));
         return l;
     }
-    /** Forgets fetched files that are no longer in the folder. */
-    private void tidy(List<Item> l) {
-        Set<String> keep = new HashSet<>(); keep.add("list.json");
-        for (Item t : l) { keep.add(t.sha + ".bin"); keep.add(t.sha + ".png"); }
+    private List<Item> collection(Source s) throws IOException {
+        List<Item> l = new ArrayList<>();
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(getAssets().open("collection.txt"), StandardCharsets.UTF_8))) {
+            String base = COLLECTION + r.readLine() + "/dials/";
+            for (String n; (n = r.readLine()) != null; ) {
+                String[] p = n.split(" ");
+                if (!p[0].equals(s.folder)) continue;
+                Item t = new Item();
+                t.url = base + p[0] + "/" + p[1] + ".bin"; t.picture = base + p[0] + "/" + p[1] + ".png"; t.size = Long.parseLong(p[2]); t.sha = p[3]; t.pictureSha = p[4];
+                t.title = p[1].replaceAll("_2_dial$", ""); t.name = p[0].replace("_", " ") + " " + t.title;
+                l.add(t);
+            }
+        }
+        l.sort((x, y) -> x.title.length() != y.title.length() ? x.title.length() - y.title.length() : x.title.compareTo(y.title));
+        return l;
+    }
+    /** Keeps what was fetched below 60 MB, dropping what was not used for longest. */
+    private void tidy() {
         File[] f = store().listFiles();
-        if (f != null) for (File x : f) if (!keep.contains(x.getName())) x.delete();
+        if (f == null) return;
+        long all = 0;
+        Map<File, Long> when = new HashMap<>();
+        for (File x : f) { when.put(x, x.lastModified()); all += x.length(); }
+        Arrays.sort(f, (x, y) -> Long.compare(when.get(x), when.get(y)));
+        for (File x : f) { if (all < 60_000_000) break; if (x.getName().endsWith(".json")) continue; all -= x.length(); x.delete(); }
     }
 
     // ---- one face
     /** The face file, from the phone if it was fetched before. Its fingerprint must match the one in the list. */
-    private byte[] bytes(Item t) throws Exception {
-        File f = new File(store(), t.sha + ".bin");
-        if (f.exists()) { byte[] b = Files.readAllBytes(f.toPath()); if (matches(b, t.sha)) return b; f.delete(); }
-        byte[] b = Updater.get(t.url, 5_000_000);
-        if (!matches(b, t.sha)) throw new IOException("the download is damaged");
+    private byte[] bytes(String url, String sha) throws Exception {
+        File f = new File(store(), sha + ".bin");
+        if (f.exists()) { byte[] b = Files.readAllBytes(f.toPath()); if (matches(b, sha)) { f.setLastModified(System.currentTimeMillis()); return b; } f.delete(); }
+        byte[] b = Updater.get(url, 5_000_000);
+        if (!matches(b, sha)) throw new IOException("the download is damaged");
         File part = File.createTempFile("part", null, store());
         try (OutputStream o = new FileOutputStream(part)) { o.write(b); }
         part.renameTo(f);
@@ -155,8 +212,9 @@ public class OnlineFaces extends Activity {
         work.execute(() -> {
             int st; Bitmap m = null; boolean newer = false;
             try {
-                byte[] b = bytes(t);
-                if (NativeFace.looksLike(b)) {
+                byte[] b = t.picture != null ? bytes(t.picture, t.pictureSha) : bytes(t.url, t.sha);
+                if (t.picture != null) m = BitmapFactory.decodeByteArray(b, 0, b.length);
+                else if (NativeFace.looksLike(b)) {
                     NativeFace n = NativeFace.read(b);
                     if (n != null) { newer = n.newer; m = Bitmap.createBitmap(n.frames[0], n.width, n.height, Bitmap.Config.ARGB_8888); }
                 } else { FaceFile f = FaceFile.read(b); if (f != null) m = Bitmap.createBitmap(f.preview, f.width, f.height, Bitmap.Config.ARGB_8888); }
@@ -171,7 +229,7 @@ public class OnlineFaces extends Activity {
         t.adding = true; adapter.notifyDataSetChanged();
         work.execute(() -> {
             String e;
-            try { e = Faces.add(this, t.name + ".bin", bytes(t), t.sha); } catch (Exception x) { WatchService.log("! Face from GitHub, " + t.name + ": " + x); e = t.name + ": could not be downloaded. Check the internet connection and try again."; }
+            try { e = Faces.add(this, t.name + ".bin", bytes(t.url, t.sha), t.sha); if (e != null) t.state = BAD; } catch (Exception x) { WatchService.log("! Face from GitHub, " + t.name + ": " + x); e = t.name + ": could not be downloaded. Check the internet connection and try again."; }
             String bad = e; Map<String, File> now = Faces.downloaded(this);
             ui(() -> { t.adding = false; have = now; adapter.notifyDataSetChanged(); Toast.makeText(this, bad == null ? t.name + " added to your faces" : bad, Toast.LENGTH_LONG).show(); });
         });
@@ -199,9 +257,9 @@ public class OnlineFaces extends Activity {
             Bitmap m = pictures.get(t.sha);
             if (t.state == WAITING || t.state == READY && m == null) load(t);
             File mine = have.get(t.sha);
-            picture.setImageBitmap(m); picture.setContentDescription(t.name);
-            wait.setText(m != null ? "" : t.state == BAD ? "This file is not a face the app can read" : t.state == FAILED ? "Could not be fetched" : "Loading…");
-            name.setText(t.name);
+            picture.setImageBitmap(t.state == BAD ? null : m); picture.setContentDescription(t.name);
+            wait.setText(m != null && t.state != BAD ? "" : t.state == BAD ? "This file is not a face the app can read" : t.state == FAILED ? "Could not be fetched" : "Loading…");
+            name.setText(t.title);
             more.setText(t.newer ? "May show noise on this watch" : t.size >= 1_000_000 ? String.format(Locale.UK, "%.1f MB", t.size / 1e6) : Math.max(1, t.size / 1000) + " KB");
             button.setEnabled(t.state != BAD && !t.adding && (m != null || t.state == FAILED)); button.setAlpha(button.isEnabled() ? 1 : .45f);
             button.setText(t.adding ? "Adding…" : mine != null ? "Use" : t.state == FAILED ? "Try again" : "Download");

@@ -1,0 +1,22 @@
+name: List of faces
+# Backup of the folder's list for the app, on branch faces-list, for when GitHub's hourly limit is reached.
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'Faces/**', '.github/workflows/faces.yml' ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: faces-list
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/Faces?ref=main" > list.json || echo '[]' > list.json
+          git init -q -b faces-list; git config user.name faces; git config user.email faces@users.noreply.github.com
+          git add list.json; git commit -qm "List of faces"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" faces-list

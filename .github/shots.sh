@@ -10,13 +10,11 @@ for m in re.finditer(r'text=\"([^\"]*)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d
     if m[1].lower()=='$1'.lower(): print((int(m[2])+int(m[4]))//2,(int(m[3])+int(m[5]))//2); break
 "); adb shell input tap $1 $2; }
 adb shell cmd uimode night no
-open --ei tab 3; snap f0
-open --ei tab 3 --es online "''"; sleep 6; snap f1
-open --ei tab 3 --es online Faces; sleep 12; snap f2; tap "Download"; sleep 4; snap f3; tap "Use"; sleep 4; snap f4
-adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1800 500 600 300; sleep 5; snap f5; adb shell input keyevent 4; sleep 2; snap f6
-open --ei tab 3 --es online .github/test_faces; sleep 6; snap f7
-open --ei tab 3 --es online faces; sleep 5; adb shell cmd uimode night yes; sleep 5; snap f8; adb shell cmd uimode night no
-adb shell svc wifi disable; adb shell svc data disable; sleep 3; open --ei tab 3 --es online Faces; sleep 5; snap f9; adb shell svc wifi enable; adb shell svc data enable
+open --ei tab 3 --es online "''" --ei from 1; sleep 7
+for q in 1 2 3 4 5 6; do adb shell input swipe 500 1800 500 400 120; done; sleep 6; snap g0; tap "Download"; sleep 5; snap g1; tap "Use"; sleep 4; snap g2
+adb shell input swipe 500 1500 500 900 300; sleep 1; tap "My own layout, with live steps and more"; sleep 1; adb shell input swipe 500 900 500 1900 300; sleep 1; snap g3
+open --ei tab 3 --es online "''" --ei from 9; sleep 9; snap g4
+open --ei tab 3 --es online "''"; sleep 8; snap g5
 timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -60 > shots/applog.txt
 adb logcat -d -b crash > shots/crash.txt
 adb logcat -d | grep -iE "PackageInstaller|watch9" | tail -60 > shots/log.txt
