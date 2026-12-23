@@ -19,6 +19,7 @@ package com.afrousapl.watch9;
 final class NativeFace {
     static String why = "";
     int width, height;
+    boolean newer;         // packed in a way that firmware 1.1.7 does not know
     int[][] frames;        // how it looks, with a sample time
 
     static boolean looksLike(byte[] b) { return b.length > 0x200 && new String(b, 0, 7, java.nio.charset.StandardCharsets.US_ASCII).equals("BCSDIAL"); }
@@ -105,6 +106,7 @@ final class NativeFace {
         long packed = Proto.u32(b, table + 12 * p + 8);
         check(at >= data && (packed <= 1 || packed == 3 || packed == 4 || packed == 8), "picture " + p + " packing " + packed);
         if (packed == 0) { for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) put(to, x0 + x, y0 + y, big(at + 2 * (y * w + x)), 255); return; }
+        if (packed > 1) newer = true;
         if (packed == 8) {
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int o = at + y * ((3 * w + 3) / 4 * 4) + 3 * x; put(to, x0 + x, y0 + y, big(o + 1), b[o] & 255); }
             return;

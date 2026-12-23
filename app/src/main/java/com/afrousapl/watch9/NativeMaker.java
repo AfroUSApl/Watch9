@@ -3,10 +3,13 @@ package com.afrousapl.watch9;
 import java.io.ByteArrayOutputStream;
 import java.util.*;
 
-/** Builds a complete face in the watch's own format (see NativeFace), laid out like the faces made for this watch. No Android code here. */
+/** Builds a complete face in the watch's own format (see NativeFace), laid out like the faces made for this watch. No Android code here.
+ * Only packing 0 and 1 are used: firmware NJY-N4Q-1.1.7 does not know 3, 4 and 8 of the newest faces and shows noise (seen on the real watch).
+ */
 final class NativeMaker {
     /** What a number shows. The first digit of the code is the kind of element, the rest is the value. */
-    static final int TIME = 0x101, SECONDS = 0x104, DAY = 0x109, STEPS = 0x200, KCAL = 0x201, DISTANCE = 0x202, HEART = 0x203, BATTERY = 0x209;
+    static final int TIME = 0x101, SECONDS = 0x104, DAY = 0x109, STEPS = 0x200, KCAL = 0x201, DISTANCE = 0x202, HEART = 0x203, BATTERY = 0x208;
+    static final int LEFT = 0, CENTRE = 1, RIGHT = 2;
     static final int WEEKDAY = 1, DISTANCE_UNIT = 11;
     static final int SERIAL = 60009, MAX_BYTES = 1_090_000;
     /** A small picture of one colour: only its opacity is kept. */
@@ -32,10 +35,10 @@ final class NativeMaker {
         }
         return this;
     }
-    /** Digits 0 to 9, then the sign for the place it is used in: 11 point, 12 colon, 14 percent. */
-    NativeMaker number(int what, int x, int y, int w, boolean centre, Glyph[] digits, Glyph point, Glyph colon, Glyph percent) {
-        element(what >> 8, pics.size(), x, y, w, centre ? 1 : 0, what & 255, 17, 0);
-        for (int i = 0; i < 17; i++) { Glyph g = i < 10 ? digits[i] : i == 11 ? point : i == 12 ? colon : i == 14 ? percent : null; pics.add(g == null ? new Pic() : glyph(g)); }
+    /** Digits 0 to 9, then the sign for the place it is used in: 11 point, 12 colon. */
+    NativeMaker number(int what, int x, int y, int w, int align, Glyph[] digits, Glyph point, Glyph colon) {
+        element(what >> 8, pics.size(), x, y, w, align, what & 255, 10 + (point == null ? 0 : 1) + (colon == null ? 0 : 1), 0);
+        for (int i = 0; i < 17; i++) { Glyph g = i < 10 ? digits[i] : i == 11 ? point : i == 12 ? colon : null; pics.add(g == null ? new Pic() : glyph(g)); }
         return this;
     }
     /** Seven days from Sunday. The watch has two languages, both get the same names. */
@@ -57,12 +60,11 @@ final class NativeMaker {
             if (p.w == 0) continue;
             le(table, 12 * i, p.w, 2); le(table, 12 * i + 2, p.h, 2); le(table, 12 * i + 4, data.size(), 4); le(table, 12 * i + 8, p.packing, 4);
             data.write(p.data, 0, p.data.length);
-            while (data.size() % 4 != 0) data.write(0);
         }
         byte[] head = new byte[256];
         Arrays.fill(head, (byte) 255);
         byte[] name = ("BCSDIAL" + new java.text.SimpleDateFormat("yyyyMMddHHmmss", Locale.US).format(new Date())).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
-        System.arraycopy(name, 0, head, 0, 21); head[21] = 1; head[22] = 1;
+        System.arraycopy(name, 0, head, 0, 21);
         int el = 16 * elements.size();
         le(head, 0x20, SERIAL, 2); le(head, 0x22, el, 4); le(head, 0x26, table.length, 4); le(head, 0x40, 256 + el + table.length + data.size(), 4);
         out.write(head, 0, 256);
@@ -73,43 +75,57 @@ final class NativeMaker {
     }
     private static void le(byte[] b, int o, int v, int n) { for (int i = 0; i < n; i++) b[o + i] = (byte) (v >> 8 * i); }
 
-    /** Packing 4: rows of {n: n colours, 128 + n: one colour n times}, with a table of {length 11 bits, start 21 bits}. */
+    /** A full picture: packed when that makes it smaller, otherwise plain. */
     private static Pic solid(int[] px, int w, int h) {
         if (px.length != w * h) throw new IllegalArgumentException("picture size");
-        int[][] rows = new int[h][w];
-        for (int i = 0; i < px.length; i++) rows[i / w][i % w] = rgb565(px[i]);
-        return pack(rows, w, h, false);
-    }
-    private Pic glyph(Glyph g) {
-        int[][] rows = new int[g.h][g.w];
-        for (int i = 0; i < g.a.length; i++) { int a = g.a[i] & 255; rows[i / g.w][i % g.w] = a == 0 ? 0 : a << 16 | color; }
-        return pack(rows, g.w, g.h, true);
-    }
-    private static Pic pack(int[][] rows, int w, int h, boolean alpha) {
-        ByteArrayOutputStream o = new ByteArrayOutputStream();
-        byte[] table = new byte[4 * h];
-        for (int y = 0; y < h; y++) {
-            int start = o.size(), x = 0;
-            int[] r = rows[y];
-            while (x < w) {
-                int n = 1;
-                while (x + n < w && n < 127 && r[x + n] == r[x]) n++;
-                if (n > 2) { o.write(128 | n); pixel(o, r[x], alpha); x += n; continue; }
-                int from = x;
-                while (x < w && x - from < 127 && !(x + 2 < w && r[x] == r[x + 1] && r[x] == r[x + 2])) x++;
-                o.write(x - from);
-                for (int i = from; i < x; i++) pixel(o, r[i], alpha);
-            }
-            int len = o.size() - start;
-            if (len > 2047) throw new IllegalStateException("row too long");
-            le(table, 4 * y, len << 21 | 4 * h + start, 4);
-        }
-        Pic p = new Pic(); p.w = w; p.h = h; p.packing = alpha ? 3 : 4;
-        p.data = Arrays.copyOf(table, table.length + o.size());
-        System.arraycopy(o.toByteArray(), 0, p.data, table.length, o.size());
+        int[] v = new int[px.length];
+        for (int i = 0; i < v.length; i++) v[i] = 255 << 16 | rgb565(px[i]);
+        Pic p = pack(v, w, h);
+        if (p.data.length < 2 * v.length) return p;
+        p.packing = 0; p.data = new byte[2 * v.length];
+        for (int i = 0; i < v.length; i++) { p.data[2 * i] = (byte) (v[i] >> 8); p.data[2 * i + 1] = (byte) v[i]; }
         return p;
     }
-    private static void pixel(ByteArrayOutputStream o, int v, boolean alpha) { if (alpha) o.write(v >> 16); o.write(v >> 8); o.write(v); }
+    private Pic glyph(Glyph g) {
+        int[] v = new int[g.a.length];
+        for (int i = 0; i < v.length; i++) v[i] = (g.a[i] & 255) << 16 | color;
+        return pack(v, g.w, g.h);
+    }
+    /** Transparency in percent of a pixel {opacity, colour}: 0 = solid, 100 = nothing. */
+    private static int clear(int v) { return 100 - ((v >> 16) * 100 + 127) / 255; }
+    private static int sort(int v) { int t = clear(v); return t >= 100 ? 3 : t > 0 ? 2 : 0; }
+    /** Packing 1: the end of every row (3 bytes, high byte first), then runs {0 n: n colours, 1 n: one colour n times, 2 n: one colour, n transparencies, 3 n: skip n}. */
+    private static Pic pack(int[] v, int w, int h) {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        byte[] ends = new byte[3 * h];
+        for (int y = 0; y < h; y++) {
+            int at = y * w;
+            for (int x = 0; x < w; ) {
+                int kind = sort(v[at + x]), n = 1;
+                if (kind == 3) { while (x + n < w && n < 255 && sort(v[at + x + n]) == 3) n++; o.write(3); o.write(n); }
+                else if (kind == 2) {
+                    while (x + n < w && n < 255 && sort(v[at + x + n]) == 2 && (v[at + x + n] & 0xFFFF) == (v[at + x] & 0xFFFF)) n++;
+                    o.write(2); o.write(n); o.write(v[at + x] >> 8); o.write(v[at + x]);
+                    for (int i = 0; i < n; i++) o.write(clear(v[at + x + i]));
+                } else {
+                    while (x + n < w && n < 255 && sort(v[at + x + n]) == 0 && (v[at + x + n] & 0xFFFF) == (v[at + x] & 0xFFFF)) n++;
+                    if (n > 2) { o.write(1); o.write(n); o.write(v[at + x] >> 8); o.write(v[at + x]); }
+                    else {
+                        n = 1;
+                        while (x + n < w && n < 255 && sort(v[at + x + n]) == 0 && !(x + n + 2 < w && (v[at + x + n] & 0xFFFF) == (v[at + x + n + 1] & 0xFFFF) && (v[at + x + n] & 0xFFFF) == (v[at + x + n + 2] & 0xFFFF) && sort(v[at + x + n + 1]) == 0 && sort(v[at + x + n + 2]) == 0)) n++;
+                        o.write(0); o.write(n);
+                        for (int i = 0; i < n; i++) { o.write(v[at + x + i] >> 8); o.write(v[at + x + i]); }
+                    }
+                }
+                x += n;
+            }
+            int e = o.size(); ends[3 * y] = (byte) (e >> 16); ends[3 * y + 1] = (byte) (e >> 8); ends[3 * y + 2] = (byte) e;
+        }
+        Pic p = new Pic(); p.w = w; p.h = h; p.packing = 1;
+        p.data = Arrays.copyOf(ends, ends.length + o.size());
+        System.arraycopy(o.toByteArray(), 0, p.data, ends.length, o.size());
+        return p;
+    }
     /** Packing 1, as the animated faces use it: rows of {0 n: n colours, 3 n: skip n}. */
     private Pic changes(int[] px, int[] base) {
         ByteArrayOutputStream o = new ByteArrayOutputStream();

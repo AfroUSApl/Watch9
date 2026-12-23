@@ -1,3 +1,7 @@
+## 0.15 (code 15)
+- Fixed: faces with My own layout showed coloured noise on the watch. Their pictures are now stored the way this watch understands
+- A warning before sending a downloaded face of the newest kind, which this watch may not show properly
+
 ## 0.14 (code 14)
 - My own layout: heart rate, calories, distance and seconds, besides time, date, steps and battery
 - Smoother moving faces with My own layout: up to 12 pictures, and a speed setting

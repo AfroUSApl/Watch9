@@ -37,7 +37,7 @@ public class FaceActivity extends Activity {
     }
     private final Part time = new Part("Time", NativeMaker.TIME, "", "10:09", true), date = new Part("Date", NativeMaker.DAY, "", "23", true),
             distance = new Part("Distance", NativeMaker.DISTANCE, "KM", "4.36", false);
-    private final Part[] parts = {time, date, new Part("Steps", NativeMaker.STEPS, "STEPS", "6825", true), new Part("Battery", NativeMaker.BATTERY, "BATTERY", "80%", true),
+    private final Part[] parts = {time, date, new Part("Steps", NativeMaker.STEPS, "STEPS", "6825", true), new Part("Battery", NativeMaker.BATTERY, "BATTERY", "80", true),
             new Part("Heart rate", NativeMaker.HEART, "HEART", "72", false), new Part("Calories", NativeMaker.KCAL, "KCAL", "236", false), distance, new Part("Seconds", NativeMaker.SECONDS, "", "52", false)};
     private static final int[] SPEEDS = {3, 6, 12, 20};
     private static final String[] SPEED_NAMES = {"fast", "normal", "slow", "very slow"};
@@ -47,7 +47,7 @@ public class FaceActivity extends Activity {
     private static Paint letters(int size) { Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); p.setTextSize(size); p.setTextAlign(Paint.Align.CENTER); p.setColor(Color.WHITE); return p; }
     private static int digit(int size) { Paint p = letters(size); float m = 0; for (char c = '0'; c <= '9'; c++) m = Math.max(m, p.measureText("" + c)); return (int) Math.ceil(m) + 1; }
     private static int tall(int size) { return Math.round(size * .82f); }
-    private static int wide(char c, int size) { int d = digit(size); return c == ':' || c == '.' ? d / 2 : c == '%' ? d * 3 / 2 : d; }
+    private static int wide(char c, int size) { int d = digit(size); return c == ':' || c == '.' ? d / 2 : d; }
     private int size(Part p) { return p == time ? SIZES[bigness] : SMALL; }
     private int daysWide() { Paint p = letters(SMALL); float m = 0; for (String d : DAYS) m = Math.max(m, p.measureText(d)); return (int) Math.ceil(m) + 2; }
     private void arrange() {
@@ -82,12 +82,13 @@ public class FaceActivity extends Activity {
         for (Part p : parts) {
             if (!p.on) continue;
             if (!p.label.isEmpty() && (numbers || p != distance)) c.drawText(p.label, p.x + p.w / 2f, p.y + LABEL - 2, word);
-            if (!numbers) continue;
             int z = size(p), all = 0;
             Paint q = letters(z); q.setColor(color);
             float base = p.y + p.h - z * .05f, x = p.x;
+            if (p.code == NativeMaker.BATTERY) c.drawText("%", p.x + 3 * digit(z) + digit(z) * .75f, base, q);     // never changes, so it is part of the picture
+            if (!numbers) continue;
             for (char k : p.sample.toCharArray()) all += wide(k, z);
-            if (!p.label.isEmpty()) x += (p.w - all) / 2f;
+            if (p.code == NativeMaker.BATTERY) x += 3 * digit(z) - all; else if (!p.label.isEmpty()) x += (p.w - all) / 2f;
             for (char k : p.sample.toCharArray()) { int cw = wide(k, z); c.drawText("" + k, x + cw / 2f, base, q); x += cw; }
             if (p == date) c.drawText("WED", x + 6 + daysWide() / 2f, base, q);
         }
@@ -105,8 +106,9 @@ public class FaceActivity extends Activity {
         for (Part p : parts) {
             if (!p.on) continue;
             int z = size(p), x = (int) p.x, y = (int) p.y + p.h - tall(z);
-            m.number(p.code, x, y, p == date ? 2 * s : p.w, !p.label.isEmpty(), digits(z), p == distance ? glyph(".", wide('.', z), z) : null,
-                    p == time ? glyph(":", wide(':', z), z) : null, p.code == NativeMaker.BATTERY ? glyph("%", wide('%', z), z) : null);
+            boolean battery = p.code == NativeMaker.BATTERY;
+            m.number(p.code, x, y, p == date ? 2 * s : battery ? 3 * s : p.w, battery ? NativeMaker.RIGHT : p.label.isEmpty() ? NativeMaker.LEFT : NativeMaker.CENTRE, digits(z),
+                    p == distance ? glyph(".", wide('.', z), z) : null, p == time ? glyph(":", wide(':', z), z) : null);
             if (p == date) { NativeMaker.Glyph[] g = new NativeMaker.Glyph[7]; for (int i = 0; i < 7; i++) g[i] = glyph(DAYS[i], daysWide(), SMALL); m.weekday(x + 2 * s + 6, y, g); }
             if (p == distance) { NativeMaker.Glyph km = glyph("KM", p.w, LABEL), mi = glyph("MI", p.w, LABEL); m.choice(NativeMaker.DISTANCE_UNIT, x, (int) p.y + LABEL - 2 - tall(LABEL), km, km, mi, mi); }
         }
@@ -320,7 +322,9 @@ public class FaceActivity extends Activity {
         if (!WatchService.ready) { toast("Connect the watch first"); return; }
         if (whole != null) {
             if (preview.photo.getWidth() != w || preview.photo.getHeight() != h) { new AlertDialog.Builder(this).setMessage("This face is " + preview.photo.getWidth() + " x " + preview.photo.getHeight() + ", but this watch needs " + w + " x " + h + ". It was not sent.").setPositiveButton("OK", null).show(); return; }
-            new AlertDialog.Builder(this).setTitle("Send this face?").setMessage("This is a complete face made for this watch (" + whole.length() / 1024 + " KB). Keep the watch next to the phone and leave both alone until it is done.")
+            boolean newer = false;
+            try { NativeFace n = NativeFace.read(java.nio.file.Files.readAllBytes(whole.toPath())); newer = n != null && n.newer; } catch (java.io.IOException ignored) {}
+            new AlertDialog.Builder(this).setTitle("Send this face?").setMessage((newer ? "This face is of a newer kind, which this watch may show as coloured noise. " : "") + "This is a complete face made for this watch (" + whole.length() / 1024 + " KB). Keep the watch next to the phone and leave both alone until it is done.")
                     .setPositiveButton("Send", (d, i) -> {
                         try { byte[] f = java.nio.file.Files.readAllBytes(whole.toPath()); if (NativeFace.read(f) == null) toast("The file is damaged"); else WatchService.sendFace(f); }
                         catch (java.io.IOException e) { WatchService.log("! Could not read the face: " + e); toast("Could not read the file"); }
