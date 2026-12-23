@@ -18,7 +18,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('**/*.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
 
       - name: Decode signing key
         env:
@@ -36,7 +42,7 @@ jobs:
         run: |
           chmod +x gradlew
           T="testReleaseUnitTest assembleRelease"
-          ./gradlew --no-daemon $T || (sleep 60 && ./gradlew --no-daemon $T)
+          for wait in 60 180 0; do ./gradlew --no-daemon $T && break; [ $wait = 0 ] && exit 1; sleep $wait; done
           rm -f app/release.keystore
 
       - name: Name the APK
