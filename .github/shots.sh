@@ -12,6 +12,6 @@ adb shell cmd uimode night no; sleep 2
 open --ei tab 0; adb shell input swipe 500 1500 500 500 300; sleep 1; snap tab0-scrolled
 open --ei tab 1 --ez week true; snap week
 open --ei tab 1; adb shell input swipe 500 1600 500 400 300; sleep 1; snap tab1-scrolled
-open --ei tab 2; adb shell input tap 540 820; sleep 2; snap after-tap
+open --ei tab 2; adb shell input tap 540 727; sleep 3; snap face
 adb shell uiautomator dump /sdcard/u.xml; adb pull /sdcard/u.xml shots/
 adb logcat -d -b crash > shots/crash.txt

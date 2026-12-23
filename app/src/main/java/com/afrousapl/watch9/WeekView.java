@@ -8,9 +8,10 @@ import android.view.View;
 class WeekView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int color, ink, line;
+    private final double base;   // value at the bottom of the bars
     private double[] v = {};
     private String[] top = {}, names = {};
-    WeekView(Context c, int color, int ink, int line) { super(c); this.color = color; this.ink = ink; this.line = line; }
+    WeekView(Context c, int color, int ink, int line, double base) { super(c); this.base = base; this.color = color; this.ink = ink; this.line = line; }
     void set(double[] values, String[] labels, String[] days) { v = values; top = labels; names = days; setContentDescription(String.join(", ", labels)); invalidate(); }
     @Override protected void onDraw(Canvas c) {
         if (v.length == 0) return;
@@ -19,7 +20,7 @@ class WeekView extends View {
         p.setTextAlign(Paint.Align.CENTER); p.setTextSize(12 * d);
         if (max == 0) { p.setColor(ink); c.drawText("No readings this week", getWidth() / 2f, getHeight() / 2f, p); return; }
         for (int i = 0; i < v.length; i++) {
-            float x = w * (i + .5f), h = (float) ((b - t) * v[i] / max);
+            float x = w * (i + .5f), h = (float) ((b - t) * Math.max(0, v[i] - base) / (max + (base > 0 ? (max - base) * .15 : 0) - base));
             p.setColor(line); c.drawRoundRect(x - w * .28f, t, x + w * .28f, b, 6 * d, 6 * d, p);
             if (v[i] > 0) { p.setColor(color); p.setAlpha(i == v.length - 1 ? 255 : 165); c.drawRoundRect(x - w * .28f, b - Math.max(h, 6 * d), x + w * .28f, b, 6 * d, 6 * d, p); p.setAlpha(255); }
             p.setColor(ink); if (v[i] > 0) c.drawText(top[i], x, t - 6 * d, p);

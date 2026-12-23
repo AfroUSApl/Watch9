@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="icon_bg">#0B0F0D</color>
-    <style name="AppTheme" parent="android:Theme.DeviceDefault.DayNight" />
+    <color name="accent">#1F8F6D</color>
+    <style name="AppTheme" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorControlActivated">@color/accent</item>
+    </style>
 </resources>

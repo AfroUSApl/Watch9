@@ -118,21 +118,21 @@ public class MainActivity extends Activity {
     }
     private void health() {
         LinearLayout r = row(page);
-        button(r, "‹", v -> { shown = shown.minusDays(1); draw(); }).setContentDescription("Previous day");
+        Button a = button(r, "‹", v -> { shown = shown.minusDays(1); draw(); }); a.setContentDescription("Previous day"); a.setTextSize(24);
         day = new TextView(this); day.setGravity(Gravity.CENTER); day.setTextSize(17); day.setTextColor(ink); day.setTypeface(Typeface.DEFAULT_BOLD);
         r.addView(day, new LinearLayout.LayoutParams(0, -1, 3));
-        button(r, "›", v -> { if (shown.isBefore(LocalDate.now())) { shown = shown.plusDays(1); draw(); } }).setContentDescription("Next day");
+        a = button(r, "›", v -> { if (shown.isBefore(LocalDate.now())) { shown = shown.plusDays(1); draw(); } }); a.setContentDescription("Next day"); a.setTextSize(24);
         r = row(page);
         dayMode = button(r, "One day", v -> { week = false; draw(); }); weekMode = button(r, "7 days", v -> { week = true; draw(); });
         LinearLayout c = section("Steps");
-        stepSum = text(c, "", 15, mute); stepChart = chart(c, true, accent); stepWeek = weekly(c, accent);
+        stepSum = text(c, "", 15, mute); stepChart = chart(c, true, accent); stepWeek = weekly(c, accent, 0);
         c = section("Heart rate");
-        heartSum = text(c, "", 15, mute); heartChart = chart(c, false, 0xFFD9534F); heartWeek = weekly(c, 0xFFD9534F);
+        heartSum = text(c, "", 15, mute); heartChart = chart(c, false, 0xFFD9534F); heartWeek = weekly(c, 0xFFD9534F, 40);
         c = section("Blood oxygen");
-        oxSum = text(c, "", 15, mute); oxChart = chart(c, false, 0xFF3F8FD2); oxWeek = weekly(c, 0xFF3F8FD2);
+        oxSum = text(c, "", 15, mute); oxChart = chart(c, false, 0xFF3F8FD2); oxWeek = weekly(c, 0xFF3F8FD2, 88);
         c = section("Sleep");
         sleepSum = text(c, "", 15, mute);
-        sleepChart = new SleepView(this, mute); c.addView(sleepChart, new LinearLayout.LayoutParams(-1, dp(130))); sleepWeek = weekly(c, 0xFF7A6BD0);
+        sleepChart = new SleepView(this, mute); c.addView(sleepChart, new LinearLayout.LayoutParams(-1, dp(130))); sleepWeek = weekly(c, 0xFF7A6BD0, 0);
         text(page, "Readings from this watch are estimates, not medical measurements.", 13, mute).setPadding(dp(4), dp(12), dp(4), 0);
     }
     private void watch() {
@@ -512,7 +512,7 @@ public class MainActivity extends Activity {
         return v;
     }
     private ChartView chart(LinearLayout to, boolean bars, int color) { ChartView v = new ChartView(this, bars, color, mute, line); to.addView(v, new LinearLayout.LayoutParams(-1, dp(150))); return v; }
-    private WeekView weekly(LinearLayout to, int color) { WeekView v = new WeekView(this, color, mute, line); to.addView(v, new LinearLayout.LayoutParams(-1, dp(170))); return v; }
+    private WeekView weekly(LinearLayout to, int color, double base) { WeekView v = new WeekView(this, color, mute, line, base); to.addView(v, new LinearLayout.LayoutParams(-1, dp(170))); return v; }
     private LinearLayout row(LinearLayout to) { LinearLayout r = new LinearLayout(this); r.setPadding(0, dp(6), 0, 0); to.addView(r, new LinearLayout.LayoutParams(-1, -2)); return r; }
     private Button button(LinearLayout to, String s, View.OnClickListener a) {
         Button b = Ui.button(this, s, false, a);
