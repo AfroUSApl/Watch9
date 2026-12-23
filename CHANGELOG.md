@@ -1,3 +1,6 @@
+## 0.26 (code 26)
+- Reminders have their own page, opened from Watch: sedentary, drinking water, medication, and female health with the menstrual period
+
 ## 0.25 (code 25)
 - Large faces on slow phones: the app now waits as long as the phone really needs. A Galaxy S5 sends about 8 packets a second, a Note 20 Ultra about 40
 - Late answers about an earlier face can no longer end the next one, and the wait at the end always has a limit

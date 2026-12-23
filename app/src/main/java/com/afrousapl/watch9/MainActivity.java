@@ -23,8 +23,9 @@ import java.util.*;
 @SuppressLint({"MissingPermission", "SetTextI18n"})
 public class MainActivity extends Activity {
     private static final String[] TABS = {"Home", "Health", "Watch", "Faces", "Settings"}, DAYS = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+    private static final int WATCH = 2, REMINDERS = 5;
     private int ink, mute, card, accent, line, tab;
-    private final ScrollView[] pages = new ScrollView[5];
+    private final ScrollView[] pages = new ScrollView[6];      // the last one is Reminders, opened from Watch
     private final LinearLayout[] tabs = new LinearLayout[5];
     private static final int[] ICONS = {R.drawable.ic_home, R.drawable.ic_heart, R.drawable.ic_watch, R.drawable.ic_faces, R.drawable.ic_tune};
     private RingView ring;
@@ -38,13 +39,13 @@ public class MainActivity extends Activity {
     private SleepView sleepChart;
     private Button connect;
     private Switch sitOn, drinkOn, wristOn, medOn, cycleOn;
-    private TextView sitText, drinkText, medText, cycleText, wristText;
+    private TextView remindersOn, sitText, drinkText, medText, cycleText, wristText;
     private LocalDate shown = LocalDate.now();
     private boolean drawPending, filling;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        if (getActionBar() != null) getActionBar().hide();
+        if (getActionBar() != null) { getActionBar().setTitle("Reminders"); getActionBar().setDisplayHomeAsUpEnabled(true); getActionBar().hide(); }
         boolean dark = Ui.dark(this);
         ink = dark ? 0xFFE8EDEA : 0xFF1C2320; mute = dark ? 0xFF9AA69F : 0xFF5D6862; card = dark ? 0xFF1B211E : Color.WHITE; accent = dark ? 0xFF4CC79C : 0xFF0B6B50; line = dark ? 0xFF2E3733 : 0xFFDBE0DC;
         int back = dark ? 0xFF121614 : 0xFFF4F5F3;
@@ -58,14 +59,15 @@ public class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         GradientDrawable bg = new GradientDrawable(); bg.setColor(card); bg.setCornerRadius(dp(26));
         bar.setBackground(bg); bar.setElevation(dp(6)); bar.setPadding(dp(6), dp(6), dp(6), dp(6));
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 6; i++) {
             page = new LinearLayout(this);
             page.setOrientation(LinearLayout.VERTICAL);
             page.setPadding(dp(12), 0, dp(12), dp(20));
             pages[i] = new ScrollView(this);
             pages[i].addView(page);
             body.addView(pages[i], new FrameLayout.LayoutParams(-1, -1));
-            if (i == 0) home(); else if (i == 1) health(); else if (i == 2) watch(); else if (i == 3) faces(); else settings();
+            if (i == 0) home(); else if (i == 1) health(); else if (i == 2) watch(); else if (i == 3) faces(); else if (i == 4) settings(); else reminders();
+            if (i == REMINDERS) break;
             int n = i;
             LinearLayout t = tabs[i] = new LinearLayout(this);
             t.setOrientation(LinearLayout.VERTICAL); t.setGravity(Gravity.CENTER); t.setOnClickListener(v -> show(n)); t.setContentDescription(TABS[i]);
@@ -86,7 +88,7 @@ public class MainActivity extends Activity {
         if (demo) { WatchService.pretend = getIntent().hasExtra("pretend") ? getApplicationContext() : null; if (getIntent().hasExtra("backuptest")) Demo.backup(this); }
         if (demo && getIntent().hasExtra("camera")) { startActivity(new Intent(this, CameraActivity.class)); WatchService.ui.postDelayed(() -> WatchService.camera(this, 1), 9000); WatchService.ui.postDelayed(() -> WatchService.camera(this, 0), 16000); }
         if (demo && getIntent().hasExtra("update")) { Updater.pretendOld = true; WatchService.ui.postDelayed(() -> Updater.check(this, false), 300); }
-        show(b == null ? getIntent().getIntExtra("tab", 0) % 5 : b.getInt("tab"));
+        show(b == null ? getIntent().getIntExtra("tab", 0) % 6 : b.getInt("tab"));
         if (b == null && !demo) {
             if (!allowed()) askPermissions();
             else if (WatchService.prefs(this).getString("mac", null) != null && WatchService.status.equals("Not connected")) WatchService.start(this, WatchService.CONNECT);
@@ -97,13 +99,18 @@ public class MainActivity extends Activity {
     @Override protected void onPause() { super.onPause(); stopScan(); WatchService.listener = null; }
     private void show(int n) {
         tab = n;
+        if (getActionBar() != null) { if (n == REMINDERS) getActionBar().show(); else getActionBar().hide(); }
+        for (int i = 0; i < 6; i++) pages[i].setVisibility(i == n ? View.VISIBLE : View.GONE);
+        if (n == REMINDERS) n = WATCH;
         for (int i = 0; i < 5; i++) {
-            pages[i].setVisibility(i == n ? View.VISIBLE : View.GONE);
             int col = i == n ? Ui.onAccent(this) : mute;
             tabs[i].setBackground(Ui.round(this, i == n ? accent : card, 20)); tabs[i].setSelected(i == n);
             ((ImageView) tabs[i].getChildAt(0)).setColorFilter(col); ((TextView) tabs[i].getChildAt(1)).setTextColor(col);
         }
     }
+
+    @Override public void onBackPressed() { if (tab == REMINDERS) show(WATCH); else super.onBackPressed(); }
+    @Override public boolean onOptionsItemSelected(MenuItem i) { if (i.getItemId() == android.R.id.home) { show(WATCH); return true; } return super.onOptionsItemSelected(i); }
 
     // ---- pages
     private void home() {
@@ -152,18 +159,11 @@ public class MainActivity extends Activity {
         alarmBox = new LinearLayout(this); alarmBox.setOrientation(LinearLayout.VERTICAL); c.addView(alarmBox);
         button(row(c), "Add alarm", v -> addAlarm());
 
-        c = section("Reminders");
-        sitOn = remind(c, "Sit reminder", true); sitText = link(c, v -> editReminder(true));
-        drinkOn = remind(c, "Drink reminder", false); drinkText = link(c, v -> editReminder(false));
-        medOn = sw(c, "Medicine reminder", on -> {
-            int[] m = medicine();
-            if (on && !anyTime(m)) { draw(); editMedicine(); return; }
-            m[0] = on ? 1 : 0; sendMedicine(m);
-        });
-        medText = link(c, v -> editMedicine());
-        cycleOn = sw(c, "Cycle reminder", on -> { if (on && !WatchService.prefs(this).contains("cycleDay")) { draw(); editCycle(); return; } int[] w = cycle(); w[0] = on ? 1 : 0; sendCycle(w, WatchService.prefs(this).getLong("cycleDay", LocalDate.now().toEpochDay())); });
-        cycleText = link(c, v -> editCycle());
-        text(c, "For important medicine, set an alarm on the phone as well. The cycle dates stay on this phone and the watch.", 13, mute);
+        c = section(null);
+        LinearLayout go = c; go.setBackground(Ui.round(this, card, 18)); go.setOnClickListener(v -> { pages[REMINDERS].scrollTo(0, 0); show(REMINDERS); });
+        TextView title = text(go, "Reminders", 17, ink); title.setTypeface(Typeface.DEFAULT_BOLD);
+        android.graphics.drawable.Drawable next = getDrawable(R.drawable.ic_next); next.setTint(mute); title.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, next, null);
+        remindersOn = text(go, "", 15, mute);
 
         c = section("Watch settings");
         wristOn = sw(c, "Raise wrist to wake the screen", on -> {
@@ -189,6 +189,27 @@ public class MainActivity extends Activity {
             if (h == null) { toast(WatchService.ready ? "The watch has not sent it yet. Try again in a moment." : "Connect the watch first"); if (WatchService.ready) WatchService.command(Proto.read(Proto.PRODUCT), "read hardware code"); return; }
             getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Hardware code", h)); toast("Copied: " + h);
         });
+    }
+    private void reminders() {
+        LinearLayout c = section("Sedentary reminder");
+        sitOn = remind(c, "Remind me to move", true); sitText = link(c, v -> editReminder(true));
+
+        c = section("Drinking water reminder");
+        drinkOn = remind(c, "Remind me to drink", false); drinkText = link(c, v -> editReminder(false));
+
+        c = section("Medication reminder");
+        medOn = sw(c, "Remind me to take medicine", on -> {
+            int[] m = medicine();
+            if (on && !anyTime(m)) { draw(); editMedicine(); return; }
+            m[0] = on ? 1 : 0; sendMedicine(m);
+        });
+        medText = link(c, v -> editMedicine());
+        text(c, "For important medicine, set an alarm on the phone as well.", 13, mute);
+
+        c = section("Female health");
+        cycleOn = sw(c, "Menstrual period", on -> { if (on && !WatchService.prefs(this).contains("cycleDay")) { draw(); editCycle(); return; } int[] w = cycle(); w[0] = on ? 1 : 0; sendCycle(w, WatchService.prefs(this).getLong("cycleDay", LocalDate.now().toEpochDay())); });
+        cycleText = link(c, v -> editCycle());
+        text(c, "The dates stay on this phone and the watch. They are an estimate, not medical advice.", 13, mute);
     }
     private void faces() {
         LinearLayout c = section("Add a face");
@@ -331,6 +352,9 @@ public class MainActivity extends Activity {
         cycleOn.setChecked(cy[0] == 1);
         if (!p.contains("cycleDay")) cycleText.setText("Reminds before the next period. Tap to set");
         else cycleText.setText("Next about " + LocalDate.ofEpochDay(Proto.nextPeriod(p.getLong("cycleDay", 0), cy[3], LocalDate.now().toEpochDay())).format(DateTimeFormatter.ofPattern("d MMMM", Locale.UK)) + ", reminder " + cy[1] + (cy[1] == 1 ? " day" : " days") + " before. Tap to change");
+        List<String> on4 = new ArrayList<>();
+        if (sitOn.isChecked()) on4.add("sedentary"); if (drinkOn.isChecked()) on4.add("water"); if (medOn.isChecked()) on4.add("medication"); if (cycleOn.isChecked()) on4.add("period");
+        remindersOn.setText(on4.isEmpty() ? "Sitting, water, medication and period. All off" : "On: " + String.join(", ", on4));
         goalSet.setText(String.format(Locale.UK, "Step goal: %,d", goal));
         info.setText(WatchService.features.isEmpty() ? "Connect the watch to see its details." : WatchService.list(WatchService.info) + "\n\n" + WatchService.list(WatchService.features));
         String on = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
@@ -462,7 +486,7 @@ public class MainActivity extends Activity {
     private Switch remind(LinearLayout c, String s, boolean isSit) { return sw(c, s, on -> { int[] r = or(isSit ? WatchService.sit : WatchService.drink); r[0] = on ? 1 : 0; sendReminder(isSit, r); }); }
     private void editReminder(boolean isSit) {
         int[] r = or(isSit ? WatchService.sit : WatchService.drink).clone(), every = {30, 60, 90, 120, 180};
-        new AlertDialog.Builder(this).setTitle("Remind me every").setItems(new String[]{"30 minutes", "1 hour", "1½ hours", "2 hours", "3 hours"}, (d, i) -> {
+        new AlertDialog.Builder(this).setTitle(isSit ? "Remind me to move every" : "Remind me to drink every").setItems(new String[]{"30 minutes", "1 hour", "1½ hours", "2 hours", "3 hours"}, (d, i) -> {
             r[1] = every[i]; toast("Choose the start time");
             pick(r[2], r[3], (h, m) -> { r[2] = h; r[3] = m; toast("Choose the end time"); pick(r[4], r[5], (h2, m2) -> { r[4] = h2; r[5] = m2; r[0] = 1; sendReminder(isSit, r); }); });
         }).show();
@@ -545,7 +569,7 @@ public class MainActivity extends Activity {
         at[0] = link(l, v -> new TimePickerDialog(this, (x, h, m) -> { w[4] = h; w[5] = m; at[0].setText(String.format(Locale.UK, "Remind at %02d:%02d", h, m)); }, w[4], w[5], true).show());
         at[0].setText(String.format(Locale.UK, "Remind at %02d:%02d", w[4], w[5]));
         ScrollView s = new ScrollView(this); s.addView(l);
-        new AlertDialog.Builder(this).setTitle("Cycle reminder").setView(s).setPositiveButton("Save", (d, i) -> {
+        new AlertDialog.Builder(this).setTitle("Menstrual period").setView(s).setPositiveButton("Save", (d, i) -> {
             w[0] = 1; w[2] = period.getSelectedItemPosition() + 2; w[3] = length.getSelectedItemPosition() + 20; w[1] = before.getSelectedItemPosition() + 1; sendCycle(w, first[0]);
         }).setNeutralButton("Delete data", (d, i) -> {
             if (offline()) return;       // the watch must be told too

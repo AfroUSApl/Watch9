@@ -25,7 +25,8 @@ The app checks for updates here on GitHub and installs them when you agree.
 ## What it does
 - **Readings:** steps, distance, calories, heart rate, blood oxygen and sleep, with charts for a day or a week
 - **Phone on the watch:** messages from the apps you choose, incoming calls, rejecting a call, weather
-- **Alarms and reminders:** four alarms, sitting, drinking, medicine and cycle reminders
+- **Alarms:** up to four
+- **Reminders**, on their own page under Watch: sedentary, drinking water, medication, and female health with the menstrual period
 - **Tools:** find watch, find phone, take a photo from the watch
 - **Watch settings:** raise to wake, step goal, 12 or 24-hour clock, units, all-day heart rate
 - **Watch faces:** see below
@@ -55,7 +56,7 @@ Upload a `.bin` file to the [`Faces`](Faces) folder. The file name becomes the t
 | Works | Not confirmed yet |
 |---|---|
 | Connection and time | Analog hands |
-| Find watch | Medicine and cycle reminders |
+| Find watch | Medication and menstrual period reminders |
 | Test message | Watch camera, weather on a face |
 | Photo faces, both clock places and clock colours | Raise to wake hours |
 | Moving faces | Seconds, heart rate and calories on a face |
