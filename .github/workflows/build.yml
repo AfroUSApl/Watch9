@@ -25,7 +25,7 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::warning::KEYSTORE_BASE64 secret is missing, so this APK is debug-signed and cannot be updated in place"
+            echo "::error::Secret KEYSTORE_BASE64 is missing"; exit 1
           else
             echo "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > app/release.keystore
           fi
@@ -46,6 +46,11 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk Watch9.apk
           cp Watch9.apk "Watch9-v${VER}-build${{ github.run_number }}.apk"
           $(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1) verify --print-certs Watch9.apk
+          CODE=$(grep versionCode app/build.gradle | sed 's/[^0-9]//g')
+          awk -v c="(code $CODE)" 'index($0,"## ")==1 { if (f) exit; if (index($0,c)) { f=1; next } } f' CHANGELOG.md | sed '/^$/d' > notes.md
+          jq -n --argjson code "$CODE" --arg name "$VER" --arg sha "$(sha256sum Watch9.apk | cut -d' ' -f1)" --rawfile notes notes.md \
+            '{versionCode: $code, versionName: $name, sha256: $sha, notes: $notes}' > update.json
+          cat update.json
 
       - uses: softprops/action-gh-release@v2
         with:
@@ -55,5 +60,5 @@ jobs:
           files: |
             Watch9.apk
             Watch9-*.apk
-          body: |
-            Install Watch9.apk. Test version: please send the log from the app.
+            update.json
+          body_path: notes.md

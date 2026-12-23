@@ -9,7 +9,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.media.*;
 import android.os.*;
-import java.text.SimpleDateFormat;
 import java.util.*;
 
 /** Keeps the Bluetooth connection open and talks to the watch. All work runs on the main thread. */
@@ -23,7 +22,6 @@ public class WatchService extends Service {
     static String status = "Not connected";
     static boolean ready;
     static Runnable listener;
-    private static final ArrayDeque<String> lines = new ArrayDeque<>();
     private static WatchService self;
 
     private BluetoothGatt gatt;
@@ -37,14 +35,20 @@ public class WatchService extends Service {
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("watch9", MODE_PRIVATE); }
     static void start(Context c, String action) {
         try { c.startForegroundService(new Intent(c, WatchService.class).setAction(action)); }
-        catch (Exception e) { log("Could not start: " + e.getMessage()); }
+        catch (Exception e) { log("! Could not start: " + e.getMessage()); }
     }
     static void log(String s) {
-        String l = new SimpleDateFormat("HH:mm:ss", Locale.UK).format(new Date()) + "  " + s;
-        ui.post(() -> { lines.add(l); if (lines.size() > 800) lines.poll(); changed(); });
+        AppLog.add(s);
+        ui.post(WatchService::changed);
     }
-    static String logText() { return String.join("\n", lines); }
-    static void clearLog() { lines.clear(); changed(); }
+    static String list(Map<String, String> m) {
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, String> e : m.entrySet()) b.append(b.length() == 0 ? "" : "\n").append(e.getKey()).append(": ").append(e.getValue());
+        return b.toString();
+    }
+    static String summary(Context c) {
+        return "Watch9 v" + Updater.versionName(c) + " on " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nStatus: " + status + "\n" + list(info) + "\n\n" + list(features);
+    }
     private static void changed() { if (listener != null) listener.run(); }
     static void push(int type, String title, String text, String app) {
         ui.post(() -> {
@@ -76,15 +80,15 @@ public class WatchService extends Service {
     @Override public int onStartCommand(Intent i, int flags, int id) {
         String a = i == null || i.getAction() == null ? CONNECT : i.getAction();
         if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-            log("Bluetooth permission is missing");
+            log("! Bluetooth permission is missing");
             try { startForeground(1, note()); } catch (Exception e) { log(e.toString()); }
             stopSelf(); return START_NOT_STICKY;
         }
         try { startForeground(1, note(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE); }
-        catch (Exception e) { log("Background service refused: " + e.getMessage()); stopSelf(); return START_NOT_STICKY; }
+        catch (Exception e) { log("! Background service refused: " + e.getMessage()); stopSelf(); return START_NOT_STICKY; }
         if (a.equals(STOP_RING)) { stopRing(); return START_STICKY; }
-        if (a.equals(DISCONNECT)) { wanted = false; close(); set("Not connected"); log("Disconnected by you"); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY; }
-        wanted = true; fails = 0; close(); ui.removeCallbacks(retry); connect(false);
+        if (a.equals(DISCONNECT)) { wanted = false; prefs(this).edit().putBoolean("on", false).apply(); close(); set("Not connected"); log("Disconnected by you"); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY; }
+        wanted = true; prefs(this).edit().putBoolean("on", true).apply(); fails = 0; close(); ui.removeCallbacks(retry); connect(false);
         return START_STICKY;
     }
     @Override public void onDestroy() { wanted = false; close(); stopRing(); ui.removeCallbacks(retry); ui.removeCallbacks(poll); unregisterReceiver(system); self = null; }
@@ -99,7 +103,7 @@ public class WatchService extends Service {
     };
     private final Runnable retry = () -> connect(true);
     private final Runnable poll = new Runnable() { @Override public void run() { if (ready) refresh(); ui.postDelayed(this, 30 * 60_000); } };
-    private final Runnable setupTimeout = () -> { if (!ready && gatt != null) { log("Setup took too long, trying again"); lost(); } };
+    private final Runnable setupTimeout = () -> { if (!ready && gatt != null) { log("! Setup took too long, trying again"); lost(); } };
     private final Runnable writeTimeout = () -> { log("! no write confirmation"); busy = false; next(); };
     private final Runnable dropPartial = () -> { if (reader.pending()) { log("! incomplete reply dropped"); reader.reset(); } };
 
@@ -162,7 +166,7 @@ public class WatchService extends Service {
                 BluetoothGattService s = g.getService(SERVICE);
                 BluetoothGattCharacteristic n = s == null ? null : s.getCharacteristic(NOTIFY);
                 tx = s == null ? null : s.getCharacteristic(WRITE);
-                if (n == null || tx == null) { log("The expected watch service was not found"); wanted = false; close(); set("This watch is not supported"); return; }
+                if (n == null || tx == null) { log("! The expected watch service was not found"); wanted = false; close(); set("This watch is not supported"); return; }
                 tx.setWriteType((tx.getProperties() & BluetoothGattCharacteristic.PROPERTY_WRITE) != 0
                         ? BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT : BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
                 g.setCharacteristicNotification(n, true);
@@ -170,11 +174,11 @@ public class WatchService extends Service {
                 if (d == null) { online(); return; }
                 d.setValue((n.getProperties() & BluetoothGattCharacteristic.PROPERTY_NOTIFY) != 0
                         ? BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE : BluetoothGattDescriptor.ENABLE_INDICATION_VALUE);
-                if (!g.writeDescriptor(d)) { log("Could not turn on replies"); lost(); }
+                if (!g.writeDescriptor(d)) { log("! Could not turn on replies"); lost(); }
             });
         }
         @Override public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int st) {
-            on(g, () -> { if (st == BluetoothGatt.GATT_SUCCESS) online(); else { log("Could not turn on replies, status " + st); lost(); } });
+            on(g, () -> { if (st == BluetoothGatt.GATT_SUCCESS) online(); else { log("! Could not turn on replies, status " + st); lost(); } });
         }
         @Override public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, int st) {
             on(g, () -> { ui.removeCallbacks(writeTimeout); if (st != 0) log("! write status " + st); ui.postDelayed(() -> { if (g == gatt) { busy = false; next(); } }, 120); });

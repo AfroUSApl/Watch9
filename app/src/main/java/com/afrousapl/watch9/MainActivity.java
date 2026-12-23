@@ -7,7 +7,6 @@ import android.bluetooth.*;
 import android.bluetooth.le.*;
 import android.content.*;
 import android.content.pm.PackageManager;
-import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -21,14 +20,14 @@ import java.util.*;
 @SuppressLint({"MissingPermission", "SetTextI18n"})
 public class MainActivity extends Activity {
     private int ink, mute, card, accent;
-    private TextView status, readings, features, logView, access;
+    private TextView status, readings, features, access;
     private Button connect;
     private LinearLayout page;
     private boolean drawPending;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        boolean dark = Ui.dark(this);
         ink = dark ? 0xFFE8EDEA : 0xFF1C2320; mute = dark ? 0xFF9AA69F : 0xFF5D6862; card = dark ? 0xFF1B211E : Color.WHITE; accent = dark ? 0xFF4CC79C : 0xFF0B6B50;
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
@@ -73,19 +72,19 @@ public class MainActivity extends Activity {
 
         features = text(section("What the watch supports"), "", 15, ink);
 
-        c = section("Log");
+        c = section("Log and updates");
+        text(c, "Watch9 v" + Updater.versionName(this), 15, ink);
         r = row(c);
-        button(r, "Copy", v -> { getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Watch9 log", report())); toast("Log copied"); });
-        button(r, "Share", v -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report()), "Share log")));
-        button(r, "Clear", v -> WatchService.clearLog());
-        logView = text(c, "", 12, mute); logView.setTypeface(Typeface.MONOSPACE); logView.setTextIsSelectable(true);
+        button(r, "Open log", v -> startActivity(new Intent(this, LogActivity.class)));
+        button(r, "Check for updates", v -> Updater.check(this, false));
+        toggle(c, "Check for updates automatically", "autoupdate");
 
         if (b == null) {
             if (!allowed()) askPermissions();
             else if (WatchService.prefs(this).getString("mac", null) != null && WatchService.status.equals("Not connected")) WatchService.start(this, WatchService.CONNECT);
         }
     }
-    @Override protected void onResume() { super.onResume(); WatchService.listener = this::later; draw(); }
+    @Override protected void onResume() { super.onResume(); WatchService.listener = this::later; draw(); Updater.check(this, true); }
     @Override protected void onPause() { super.onPause(); stopScan(); WatchService.listener = null; }
 
     private void later() { if (!drawPending) { drawPending = true; WatchService.ui.postDelayed(() -> { drawPending = false; draw(); }, 200); } }
@@ -93,25 +92,12 @@ public class MainActivity extends Activity {
         status.setText(WatchService.status);
         status.setTextColor(WatchService.ready ? accent : ink);
         connect.setText(active() ? "Disconnect" : "Connect");
-        readings.setText(WatchService.info.isEmpty() ? "Connect the watch to see its readings." : list(WatchService.info));
-        features.setText(WatchService.features.isEmpty() ? "The watch reports this after connecting." : list(WatchService.features));
+        readings.setText(WatchService.info.isEmpty() ? "Connect the watch to see its readings." : WatchService.list(WatchService.info));
+        features.setText(WatchService.features.isEmpty() ? "The watch reports this after connecting." : WatchService.list(WatchService.features));
         String on = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
         access.setText(on != null && on.contains(getPackageName()) ? "Notification access is on" : "Notification access is off. Turn it on with the button below.");
-        String[] l = WatchService.logText().split("\n");
-        logView.setText(String.join("\n", Arrays.copyOfRange(l, Math.max(0, l.length - 60), l.length)));
     }
     private static boolean active() { return !WatchService.status.equals("Not connected") && !WatchService.status.startsWith("This watch"); }
-    private static String list(Map<String, String> m) {
-        StringBuilder b = new StringBuilder();
-        for (Map.Entry<String, String> e : m.entrySet()) b.append(b.length() == 0 ? "" : "\n").append(e.getKey()).append(": ").append(e.getValue());
-        return b.toString();
-    }
-    private String report() {
-        String v = "?";
-        try { v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) {}
-        return "Watch9 v" + v + " on " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nStatus: " + WatchService.status + "\n" + list(WatchService.info)
-                + "\n\n" + list(WatchService.features) + "\n\n" + WatchService.logText();
-    }
     private void toggle() {
         if (active()) WatchService.start(this, WatchService.DISCONNECT);
         else if (!allowed()) askPermissions();
