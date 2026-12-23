@@ -48,8 +48,8 @@ jobs:
           $(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1) verify --print-certs Watch9.apk
           CODE=$(grep versionCode app/build.gradle | sed 's/[^0-9]//g')
           awk -v c="(code $CODE)" 'index($0,"## ")==1 { if (f) exit; if (index($0,c)) { f=1; next } } f' CHANGELOG.md | sed '/^$/d' > notes.md
-          jq -n --argjson code "$CODE" --arg name "$VER" --arg sha "$(sha256sum Watch9.apk | cut -d' ' -f1)" --rawfile notes notes.md \
-            '{versionCode: $code, versionName: $name, sha256: $sha, notes: $notes}' > update.json
+          jq -n --argjson code "$CODE" --arg name "$VER" --arg sha "$(sha256sum Watch9.apk | cut -d' ' -f1)" --rawfile notes notes.md --argjson size "$(stat -c %s Watch9.apk)" \
+            '{versionCode: $code, versionName: $name, sha256: $sha, size: $size, notes: $notes}' > update.json
           cat update.json
 
       - uses: softprops/action-gh-release@v2
