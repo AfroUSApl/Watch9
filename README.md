@@ -4,7 +4,7 @@ A small Android companion app for the "Watch 9" smartwatch (firmware `NJY-N4Q`).
 
 **Test version:** connect and reconnect, time sync, battery, today's readings, phone notifications, call alerts and reject, weather, daily charts, alarms, reminders, find watch, find phone, log reader, updates inside the app.
 
-Not included on purpose: watch face and firmware writes.
+Watch faces are sent as pictures only. The watch draws its own clock, top right or bottom left. Not included on purpose: firmware writes.
 
 ## Install
 Download `Watch9.apk` from [Releases](../../releases/latest). Needs Android 10 or newer.
