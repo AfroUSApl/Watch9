@@ -18,7 +18,7 @@ class WeekView extends View {
         float d = getResources().getDisplayMetrics().density, w = getWidth() / (float) v.length, t = 20 * d, b = getHeight() - 22 * d;
         double max = 0; for (double x : v) max = Math.max(max, x);
         p.setTextAlign(Paint.Align.CENTER); p.setTextSize(12 * d);
-        if (max == 0) { p.setColor(ink); c.drawText("No readings this week", getWidth() / 2f, getHeight() / 2f, p); return; }
+        if (max == 0) { p.setColor(ink); c.drawText(L.t("No readings this week"), getWidth() / 2f, getHeight() / 2f, p); return; }
         for (int i = 0; i < v.length; i++) {
             float x = w * (i + .5f), h = (float) ((b - t) * Math.max(0, v[i] - base) / (max + (base > 0 ? (max - base) * .15 : 0) - base));
             p.setColor(line); c.drawRoundRect(x - w * .28f, t, x + w * .28f, b, 6 * d, 6 * d, p);

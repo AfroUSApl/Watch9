@@ -13,7 +13,7 @@ import org.json.*;
  * Alarms, reminders and medicine are on the watch itself. */
 final class Backup {
     private static final Map<String, Integer> NUMBERS = new LinkedHashMap<>();     // name and highest value
-    private static final String[] SWITCHES = {"forward", "calls", "reject", "autoupdate"}, LISTS = {"seen", "blocked"}, TEXTS = {"town", "place"}, CYCLE = {"cycleOn", "cycleBefore", "cyclePeriod", "cycleLength", "cycleHour", "cycleMinute"};
+    private static final String[] SWITCHES = {"forward", "calls", "reject", "autoupdate"}, LISTS = {"seen", "blocked"}, TEXTS = {"town", "place", "lang"}, CYCLE = {"cycleOn", "cycleBefore", "cyclePeriod", "cycleLength", "cycleHour", "cycleMinute"};
     private static final int[] CYCLE_LEAST = {0, 1, 2, 20, 0, 0}, CYCLE_MOST = {1, 3, 10, 45, 23, 59};
     static { NUMBERS.put("goal", 100_000); NUMBERS.put("clock", 1); NUMBERS.put("units", 1); NUMBERS.put("temp", 1); NUMBERS.put("theme", 2); NUMBERS.put("tone", Ui.TONES.length - 1); }
 
@@ -35,6 +35,7 @@ final class Backup {
         for (String k : LISTS) { JSONArray a = o.optJSONArray(k); if (a == null) continue; Set<String> s = new TreeSet<>(); for (int i = 0; i < Math.min(500, a.length()); i++) if (a.optString(i).matches("[\\w.]{1,200}")) s.add(a.optString(i)); e.putStringSet(k, s); }
         if (o.optString("place").matches("-?\\d{1,2}\\.\\d{2},-?\\d{1,3}\\.\\d{2}") && !o.optString("town").isEmpty())
             e.putString("place", o.optString("place")).putString("town", Proto.cut(o.optString("town"), 200)).remove("weather").remove("weatherAt");
+        if (o.has("lang") && Arrays.asList(L.CODES).contains(o.optString("lang"))) e.putString("lang", o.optString("lang"));
         long day = o.optLong("cycleDay", -1);
         if (day > 10_000 && day < 60_000) {
             e.putLong("cycleDay", day);
@@ -52,7 +53,7 @@ final class Backup {
             if (f != null) for (File x : f) if (x.getName().matches(FACE)) { if (x.getName().endsWith(".png")) faces++; z.putNextEntry(new ZipEntry("library/" + x.getName())); Files.copy(x.toPath(), z); z.closeEntry(); }
             sent = History.entries(c, z);
         }
-        return "Saved: settings, " + count(faces, "face") + " and " + count(sent, "sent face");
+        return "Saved: settings, " + count(faces, "face") + ", " + count(sent, "sent face");
     }
     private static String count(int n, String s) { return n + " " + s + (n == 1 ? "" : "s"); }
 
@@ -89,7 +90,7 @@ final class Backup {
         int sent; try (InputStream s = from.open()) { sent = History.restore(c, s); }
         if (o == null && faces + sent == 0) return "Nothing new in this file";
         if (o != null && withSettings) apply(c, o);
-        return "Restored: " + (o != null && withSettings ? "settings, " : "") + count(faces, "face") + " and " + count(sent, "sent face");
+        return "Restored: " + (o != null && withSettings ? "settings, " : "") + count(faces, "face") + ", " + count(sent, "sent face");
     }
     private static boolean picture(File f) {
         BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true; BitmapFactory.decodeFile(f.getPath(), o);

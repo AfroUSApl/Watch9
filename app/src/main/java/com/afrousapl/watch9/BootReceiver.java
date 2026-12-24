@@ -9,8 +9,8 @@ public class BootReceiver extends BroadcastReceiver {
         String a = i.getAction();
         if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(a) && WatchService.prefs(c).contains("newCode")) {
             NotificationManager nm = c.getSystemService(NotificationManager.class);
-            nm.createNotificationChannel(new NotificationChannel("update", "App updates", NotificationManager.IMPORTANCE_DEFAULT));
-            nm.notify(3, new Notification.Builder(c, "update").setSmallIcon(R.drawable.ic_watch).setContentTitle("Watch9 updated to v" + Updater.versionName(c)).setContentText("Tap to see what's new").setAutoCancel(true)
+            nm.createNotificationChannel(new NotificationChannel("update", L.t("App updates"), NotificationManager.IMPORTANCE_DEFAULT));
+            nm.notify(3, new Notification.Builder(c, "update").setSmallIcon(R.drawable.ic_watch).setContentTitle(L.t("Watch9 updated to v" + Updater.versionName(c))).setContentText(L.t("Tap to see what's new")).setAutoCancel(true)
                     .setContentIntent(PendingIntent.getActivity(c, 3, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
         }
         if ((Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a))

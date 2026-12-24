@@ -31,7 +31,7 @@ final class Updater {
         SharedPreferences p = WatchService.prefs(a);
         long now = System.currentTimeMillis();
         if (quiet && (checking || installing || !p.getBoolean("autoupdate", true) || Math.abs(now - p.getLong("checked", 0)) < 6 * 3600_000L)) return;
-        if (installing) { android.widget.Toast.makeText(a, "An update is already being installed", android.widget.Toast.LENGTH_SHORT).show(); return; }
+        if (installing) { android.widget.Toast.makeText(a, L.t("An update is already being installed"), android.widget.Toast.LENGTH_SHORT).show(); return; }
         checking = true;   // a tap always gets its own window, even while a quiet check is running
         Popup w = quiet ? null : new Popup(a, "App update", "Checking for updates…", "");
         if (w != null) popup = w;
@@ -62,23 +62,23 @@ final class Updater {
         if (e instanceof java.net.UnknownHostException || e instanceof java.net.ConnectException || e instanceof java.net.SocketTimeoutException) return "No answer from GitHub. Check the internet connection and try again.";
         return e.getMessage() == null ? e.toString() : e.getMessage();
     }
-    private static String size(long b) { return b >= 1_000_000 ? String.format(java.util.Locale.UK, "%.1f MB", b / 1e6) : Math.max(1, b / 1000) + " KB"; }
+    private static String size(long b) { return b >= 1_000_000 ? String.format(L.numbers(), "%.1f MB", b / 1e6) : Math.max(1, b / 1000) + " KB"; }
     private static String bullets(String notes) { return notes.trim().replaceAll("(?m)^- ", "•  "); }
 
     private static AlertDialog offer;
     private static void offer(Activity a, JSONObject o) {
         if (gone(a) || offer != null && offer.isShowing()) return;
         long n = o.optLong("size", 0);
-        offer = new AlertDialog.Builder(a).setTitle("Watch9 v" + o.optString("versionName") + " is available")
-                .setMessage("Installed: v" + versionName(a) + (n > 0 ? "  ·  Download: " + size(n) : "") + "\n\nWhat's new\n" + bullets(o.optString("notes")))
-                .setPositiveButton("Download and install", (d, i) -> install(a, o)).setNegativeButton("Later", null).show();
+        offer = new AlertDialog.Builder(a).setTitle(L.t("Watch9 v" + o.optString("versionName") + " is available"))
+                .setMessage(L.t("Installed: v" + versionName(a) + (n > 0 ? "  ·  Download: " + size(n) : "") + "\n\nWhat's new") + "\n" + bullets(o.optString("notes")))
+                .setPositiveButton(L.t("Download and install"), (d, i) -> install(a, o)).setNegativeButton(L.t("Later"), null).show();
     }
     private static void install(Activity a, JSONObject o) {
         if (installing || gone(a)) return;
         if (!a.getPackageManager().canRequestPackageInstalls()) {
-            new AlertDialog.Builder(a).setTitle("One permission first").setMessage("Android needs your permission before Watch9 can install its own updates. Turn on \"Allow from this source\", come back and tap Check for updates again.")
-                    .setPositiveButton("Open settings", (d, i) -> a.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + a.getPackageName()))))
-                    .setNegativeButton("Cancel", null).show();
+            new AlertDialog.Builder(a).setTitle(L.t("One permission first")).setMessage(L.t("Android needs your permission before Watch9 can install its own updates. Turn on \"Allow from this source\", come back and tap Check for updates again."))
+                    .setPositiveButton(L.t("Open settings"), (d, i) -> a.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + a.getPackageName()))))
+                    .setNegativeButton(L.t("Cancel"), null).show();
             return;
         }
         installing = true; cancelled = false;
@@ -107,7 +107,7 @@ final class Updater {
                 handOver(c, apk, w);
             } catch (Stopped e) {
                 WatchService.log("Update cancelled");
-                WatchService.ui.post(() -> { w.close(); android.widget.Toast.makeText(c, "Update cancelled", android.widget.Toast.LENGTH_SHORT).show(); });
+                WatchService.ui.post(() -> { w.close(); android.widget.Toast.makeText(c, L.t("Update cancelled"), android.widget.Toast.LENGTH_SHORT).show(); });
             } catch (Exception e) {
                 WatchService.log("! Update failed: " + e);
                 WatchService.ui.post(() -> w.end("Update failed", reason(e), w.retry));
@@ -167,7 +167,7 @@ final class Updater {
         String n = p.getString("newNotes", "");
         p.edit().remove("newCode").remove("newNotes").apply();
         a.getSystemService(NotificationManager.class).cancel(3);
-        new AlertDialog.Builder(a).setTitle("Updated to v" + versionName(a)).setMessage("What's new\n" + n).setPositiveButton("OK", null).show();
+        new AlertDialog.Builder(a).setTitle(L.t("Updated to v" + versionName(a))).setMessage(L.t("What's new") + "\n" + n).setPositiveButton(L.t("OK"), null).show();
     }
     private static final class Stopped extends Exception {}
     private interface Progress { void at(long done, long total); }
@@ -183,33 +183,33 @@ final class Updater {
             this.a = a;
             android.widget.LinearLayout l = new android.widget.LinearLayout(a);
             l.setOrientation(android.widget.LinearLayout.VERTICAL); l.setPadding(Ui.dp(a, 24), Ui.dp(a, 14), Ui.dp(a, 24), Ui.dp(a, 8));
-            label = new android.widget.TextView(a); label.setTextSize(16); label.setLineSpacing(0, 1.25f); label.setText(what); label.setTextColor(Ui.dark(a) ? 0xFFE8EDEA : 0xFF1C2320); l.addView(label);
+            label = new android.widget.TextView(a); label.setTextSize(16); label.setLineSpacing(0, 1.25f); label.setText(L.t(what)); label.setTextColor(Ui.dark(a) ? 0xFFE8EDEA : 0xFF1C2320); l.addView(label);
             bar = new android.widget.ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(100); bar.setIndeterminate(true);
             bar.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.accent(a))); bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Ui.accent(a)));
             android.widget.LinearLayout.LayoutParams p = new android.widget.LinearLayout.LayoutParams(-1, Ui.dp(a, 20)); p.topMargin = Ui.dp(a, 12); l.addView(bar, p);
-            detail = new android.widget.TextView(a); detail.setTextSize(14); detail.setText(more); l.addView(detail);
-            d = new AlertDialog.Builder(a).setTitle(title).setView(l).setCancelable(false).setNegativeButton("Cancel", null).setPositiveButton("Try again", null).create();
+            detail = new android.widget.TextView(a); detail.setTextSize(14); detail.setText(L.t(more)); l.addView(detail);
+            d = new AlertDialog.Builder(a).setTitle(L.t(title)).setView(l).setCancelable(false).setNegativeButton(L.t("Cancel"), null).setPositiveButton(L.t("Try again"), null).create();
             d.show();
             d.getButton(-1).setVisibility(android.view.View.GONE);
         }
-        void onCancel(Runnable r) { d.getButton(-2).setOnClickListener(v -> { r.run(); label.setText("Cancelling…"); v.setEnabled(false); }); }
+        void onCancel(Runnable r) { d.getButton(-2).setOnClickListener(v -> { r.run(); label.setText(L.t("Cancelling…")); v.setEnabled(false); }); }
         void noCancel() { d.getButton(-2).setEnabled(false); }
         void progress(int percent, String s) { bar.setIndeterminate(percent < 0); if (percent >= 0) bar.setProgress(Math.min(100, percent)); detail.setText(s); }
         /** Offers a way out when Android takes too long. */
         void stuck(Runnable stop) {
             if (gone(a) || !d.isShowing()) return;
-            detail.setText("Android is taking longer than usual. Look for a question from Android or Play Protect, wait a little more, or tap Try again.");
+            detail.setText(L.t("Android is taking longer than usual. Look for a question from Android or Play Protect, wait a little more, or tap Try again."));
             android.widget.Button t = d.getButton(-1), x = d.getButton(-2);
             t.setVisibility(android.view.View.VISIBLE); t.setOnClickListener(v -> { stop.run(); close(); if (retry != null) retry.run(); });
             x.setEnabled(true); x.setOnClickListener(v -> { stop.run(); close(); });
         }
-        void step(String what, String more) { bar.setIndeterminate(true); label.setText(what); detail.setText(more); }
+        void step(String what, String more) { bar.setIndeterminate(true); label.setText(L.t(what)); detail.setText(L.t(more)); }
         /** Leaves the window open with the outcome. */
         void end(String title, String text, Runnable again) {
             if (gone(a) || !d.isShowing()) return;
-            d.setTitle(title); label.setText(text); bar.setVisibility(android.view.View.GONE); detail.setText("");
+            d.setTitle(L.t(title)); label.setText(L.t(text)); bar.setVisibility(android.view.View.GONE); detail.setText("");
             android.widget.Button ok = d.getButton(-2), t = d.getButton(-1);
-            ok.setEnabled(true); ok.setText("Close"); ok.setOnClickListener(v -> close());
+            ok.setEnabled(true); ok.setText(L.t("Close")); ok.setOnClickListener(v -> close());
             if (again != null) { t.setVisibility(android.view.View.VISIBLE); t.setOnClickListener(v -> { close(); again.run(); }); }
         }
         void close() { if (!gone(a) && d.isShowing()) d.dismiss(); if (popup == this) popup = null; }
@@ -249,7 +249,7 @@ final class Updater {
                 boolean stopped = st == PackageInstaller.STATUS_FAILURE_ABORTED;
                 String t = stopped ? "The install was cancelled. Your current version is still in place." : "Android could not install the update: " + m;
                 Popup w = popup;
-                if (w != null) w.end("Not updated", t, w.retry); else android.widget.Toast.makeText(c, t, android.widget.Toast.LENGTH_LONG).show();
+                if (w != null) w.end("Not updated", t, w.retry); else android.widget.Toast.makeText(c, L.t(t), android.widget.Toast.LENGTH_LONG).show();
             }
         }
     }

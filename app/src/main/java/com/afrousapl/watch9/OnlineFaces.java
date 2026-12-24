@@ -26,7 +26,7 @@ public class OnlineFaces extends Base {
     private static final class Source {
         final String title, folder; final boolean other;
         Source(String title, String folder) { this.title = title; this.folder = folder; other = folder != null; }
-        @Override public String toString() { return title; }
+        @Override public String toString() { return L.t(title); }
     }
     /** Best fitting first. HW22+ is left out: it holds the same files as HW22. */
     private static final Source[] SOURCES = {new Source("My Faces folder", null), new Source("X8 Ultra (best fit)", "X8Ultra"), new Source("D18 Max", "D18Max"), new Source("HW22", "HW22"), new Source("HW19", "HW19"), new Source("Others", "others"),
@@ -60,13 +60,13 @@ public class OnlineFaces extends Base {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setTitle("Faces from GitHub");
+        setTitle(L.t("Faces from GitHub"));
         boolean dark = Ui.dark(this);
         ink = dark ? 0xFFE8EDEA : 0xFF1C2320; mute = dark ? 0xFF9AA69F : 0xFF5D6862; card = Ui.card(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL); root.setPadding(dp(12), dp(8), dp(12), 0); root.setBackgroundColor(Ui.back(this));
         Spinner sp = new Spinner(this);
-        sp.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, SOURCES)); sp.setContentDescription("Collection");
+        sp.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, SOURCES)); sp.setContentDescription(L.t("Collection"));
         sp.setSelection(Math.max(0, Math.min(SOURCES.length - 1, start)), false);
         source = SOURCES[sp.getSelectedItemPosition()];
         sp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -77,7 +77,7 @@ public class OnlineFaces extends Base {
         LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
         note = new TextView(this); note.setTextSize(15); note.setTextColor(mute); top.addView(note, new LinearLayout.LayoutParams(0, -2, 1));
         again = Ui.button(this, "Refresh", false, v -> list());
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2); p.leftMargin = dp(10); again.setPadding(dp(16), dp(6), dp(16), dp(6)); top.addView(again, p);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2); p.setMarginStart(dp(10)); again.setPadding(dp(16), dp(6), dp(16), dp(6)); top.addView(again, p);
         root.addView(top, new LinearLayout.LayoutParams(-1, -2));
         grid = new GridView(this);
         grid.setNumColumns(2); grid.setHorizontalSpacing(dp(12)); grid.setVerticalSpacing(dp(12)); grid.setPadding(0, dp(12), 0, dp(20)); grid.setClipToPadding(false); grid.setSelector(new android.graphics.drawable.ColorDrawable(0)); grid.setAdapter(adapter);
@@ -96,7 +96,7 @@ public class OnlineFaces extends Base {
     private void list() {
         int n = ++turn;
         Source s = source;
-        again.setVisibility(s.other ? View.GONE : View.VISIBLE); again.setEnabled(false); note.setText("Looking on GitHub…"); items.clear(); adapter.notifyDataSetChanged(); grid.setSelection(0);
+        again.setVisibility(s.other ? View.GONE : View.VISIBLE); again.setEnabled(false); note.setText(L.t("Looking on GitHub…")); items.clear(); adapter.notifyDataSetChanged(); grid.setSelection(0);
         work.execute(() -> {
             String problem = null;
             List<Item> l = new ArrayList<>();
@@ -120,8 +120,8 @@ public class OnlineFaces extends Base {
                 if (n != turn) return;      // another collection was chosen meanwhile
                 again.setEnabled(true);
                 items.clear(); items.addAll(found); have = Faces.downloaded(this); adapter.notifyDataSetChanged();
-                note.setText(bad != null ? bad : found.isEmpty() ? "No faces yet. Upload .bin files to the Faces folder on GitHub and they will show up here."
-                        : (found.size() == 1 ? "1 face" : found.size() + " faces") + (s.other ? " from fbiego's collection. You get the picture or animation, and add the live clock and numbers yourself." : ""));
+                note.setText(L.first(L.t(bad != null ? bad : found.isEmpty() ? "No faces yet. Upload .bin files to the Faces folder on GitHub and they will show up here."
+                        : (found.size() == 1 ? "1 face" : found.size() + " faces") + (s.other ? " from fbiego's collection. You get the picture or animation, and add the live clock and numbers yourself." : ""))));
             });
         });
     }
@@ -231,7 +231,7 @@ public class OnlineFaces extends Base {
             String e;
             try { e = Faces.add(this, t.name + ".bin", bytes(t.url, t.sha), t.sha); if (e != null) t.state = BAD; } catch (Exception x) { WatchService.log("! Face from GitHub, " + t.name + ": " + x); e = t.name + ": could not be downloaded. Check the internet connection and try again."; }
             String bad = e; Map<String, File> now = Faces.downloaded(this);
-            ui(() -> { t.adding = false; have = now; adapter.notifyDataSetChanged(); Toast.makeText(this, bad == null ? t.name + " added to your faces" : bad, Toast.LENGTH_LONG).show(); });
+            ui(() -> { t.adding = false; have = now; adapter.notifyDataSetChanged(); Toast.makeText(this, bad == null ? L.t("$ added to your faces", t.name) : L.t(bad), Toast.LENGTH_LONG).show(); });
         });
     }
 
@@ -258,11 +258,11 @@ public class OnlineFaces extends Base {
             if (t.state == WAITING || t.state == READY && m == null) load(t);
             File mine = have.get(t.sha);
             picture.setImageBitmap(t.state == BAD ? null : m); picture.setContentDescription(t.name);
-            wait.setText(m != null && t.state != BAD ? "" : t.state == BAD ? "This file is not a face the app can read" : t.state == FAILED ? "Could not be fetched" : "Loading…");
+            wait.setText(L.t(m != null && t.state != BAD ? "" : t.state == BAD ? "This file is not a face the app can read" : t.state == FAILED ? "Could not be fetched" : "Loading…"));
             name.setText(t.title);
-            more.setText(t.newer ? "May show noise on this watch" : t.size >= 1_000_000 ? String.format(Locale.UK, "%.1f MB", t.size / 1e6) : Math.max(1, t.size / 1000) + " KB");
+            more.setText(L.t(t.newer ? "May show noise on this watch" : t.size >= 1_000_000 ? String.format(L.numbers(), "%.1f MB", t.size / 1e6) : Math.max(1, t.size / 1000) + " KB"));
             button.setEnabled(t.state != BAD && !t.adding && (m != null || t.state == FAILED)); button.setAlpha(button.isEnabled() ? 1 : .45f);
-            button.setText(t.adding ? "Adding…" : mine != null ? "Use" : t.state == FAILED ? "Try again" : "Download");
+            button.setText(L.t(t.adding ? "Adding…" : mine != null ? "Use" : t.state == FAILED ? "Try again" : "Download"));
             button.setOnClickListener(v -> {
                 if (mine != null) startActivity(new Intent(OnlineFaces.this, FaceActivity.class).putExtra("face", mine.getPath()));
                 else if (t.state == FAILED) { load(t); adapter.notifyDataSetChanged(); }

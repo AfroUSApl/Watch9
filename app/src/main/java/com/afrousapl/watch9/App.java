@@ -6,7 +6,7 @@ import android.util.Log;
 public class App extends Application {
     @Override public void onCreate() {
         super.onCreate();
-        AppLog.init(this);
+        AppLog.init(this); L.load(this);
         Thread.UncaughtExceptionHandler old = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             AppLog.crash(Log.getStackTraceString(e));

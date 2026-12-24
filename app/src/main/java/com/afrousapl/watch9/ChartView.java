@@ -18,7 +18,7 @@ class ChartView extends View {
         int lo = Integer.MAX_VALUE, hi = 0;
         for (int x : v) if (x > 0) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
         p.setTextSize(11 * getResources().getDisplayMetrics().scaledDensity);
-        if (hi == 0) { p.setColor(ink); p.setTextAlign(Paint.Align.CENTER); c.drawText("No readings", getWidth() / 2f, getHeight() / 2f, p); return; }
+        if (hi == 0) { p.setColor(ink); p.setTextAlign(Paint.Align.CENTER); c.drawText(L.t("No readings"), getWidth() / 2f, getHeight() / 2f, p); return; }
         int min = bars ? 0 : Math.max(0, lo / 10 * 10 - (lo % 10 < 3 ? 10 : 0)), step = 10;
         for (int s = 1; (hi - min) > step * 3; ) { step = s % 3 == 1 ? step * 2 : s % 3 == 2 ? step * 5 / 2 : step * 2; s++; }
         int max = min + step * Math.max(1, (hi - min + step - 1) / step);

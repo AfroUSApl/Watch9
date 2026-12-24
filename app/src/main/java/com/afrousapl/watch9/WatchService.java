@@ -81,6 +81,13 @@ public class WatchService extends Service {
     private static void arrived(Context c, History.Draft d) {
         if (d != null) new Thread(() -> { try { History.keep(c, d); log("Kept in Sent faces: " + d.info.optString("name")); } catch (Exception e) { log("! Could not keep the sent face: " + e); } }).start();
     }
+    private void channels() {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel("link", L.t("Watch connection"), NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel("find", L.t("Find my phone"), NotificationManager.IMPORTANCE_HIGH));
+    }
+    /** The language was changed: write the notification again. */
+    static void renamed() { ui.post(() -> { if (self != null) { self.channels(); self.set(status); } }); }
     static void sendFace(byte[] f, History.Draft d) { ui.post(() -> { if (pretend != null) { arrived(pretend, d); tell(100, "Done! The new face is on the watch."); } else if (self != null && ready) self.faceBegin(f, d); else tell(-1, "The watch is not connected"); }); }
     private static void tell(int percent, String s) { if (percent < 0 || percent == 100) log((percent < 0 ? "! " : "") + "Watch face: " + s); if (faceListener != null) faceListener.at(percent, s); }
     static void refresh() {
@@ -100,9 +107,7 @@ public class WatchService extends Service {
     @Override public void onCreate() {
         self = this;
         Health.prune(this);
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("link", "Watch connection", NotificationManager.IMPORTANCE_LOW));
-        nm.createNotificationChannel(new NotificationChannel("find", "Find my phone", NotificationManager.IMPORTANCE_HIGH));
+        channels();
         IntentFilter f = new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);
         f.addAction(Intent.ACTION_TIMEZONE_CHANGED); f.addAction(Intent.ACTION_TIME_CHANGED);
         registerReceiver(system, f);
@@ -171,7 +176,7 @@ public class WatchService extends Service {
     private Notification note() {
         String bat = info.get("Battery");
         return new Notification.Builder(this, "link").setSmallIcon(R.drawable.ic_watch).setContentTitle("Watch9").setOngoing(true).setOnlyAlertOnce(true)
-                .setContentText(status + (ready && bat != null ? " · " + bat : ""))
+                .setContentText(L.t(status) + (ready && bat != null ? " · " + bat : ""))
                 .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build();
     }
 
@@ -387,8 +392,8 @@ public class WatchService extends Service {
             if (listener != null) { c.startActivity(new Intent(c, CameraActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; }
             // Android does not let an app in the background open a screen by itself.
             NotificationManager nm = c.getSystemService(NotificationManager.class);
-            nm.createNotificationChannel(new NotificationChannel("camera", "Camera from the watch", NotificationManager.IMPORTANCE_HIGH));
-            nm.notify(4, new Notification.Builder(c, "camera").setSmallIcon(R.drawable.ic_watch).setContentTitle("Camera opened on your watch").setContentText("Tap to open the camera here").setAutoCancel(true).setTimeoutAfter(120_000)
+            nm.createNotificationChannel(new NotificationChannel("camera", L.t("Camera from the watch"), NotificationManager.IMPORTANCE_HIGH));
+            nm.notify(4, new Notification.Builder(c, "camera").setSmallIcon(R.drawable.ic_watch).setContentTitle(L.t("Camera opened on your watch")).setContentText(L.t("Tap to open the camera here")).setAutoCancel(true).setTimeoutAfter(120_000)
                     .setContentIntent(PendingIntent.getActivity(c, 4, new Intent(c, CameraActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
         }
     }
@@ -417,7 +422,7 @@ public class WatchService extends Service {
         if (ring != null) { ring.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()); ring.play(); }
         PendingIntent stop = PendingIntent.getForegroundService(this, 2, new Intent(this, WatchService.class).setAction(STOP_RING), PendingIntent.FLAG_IMMUTABLE);
         getSystemService(NotificationManager.class).notify(2, new Notification.Builder(this, "find").setSmallIcon(R.drawable.ic_watch)
-                .setContentTitle("Your watch is looking for this phone").setContentText("Tap to stop the sound").setContentIntent(stop).setDeleteIntent(stop).setAutoCancel(true).build());
+                .setContentTitle(L.t("Your watch is looking for this phone")).setContentText(L.t("Tap to stop the sound")).setContentIntent(stop).setDeleteIntent(stop).setAutoCancel(true).build());
         ui.postDelayed(ringEnd, 20_000);
     }
     private void stopRing() {

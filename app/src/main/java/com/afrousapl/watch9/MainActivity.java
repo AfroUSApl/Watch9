@@ -23,8 +23,8 @@ import java.util.*;
 @SuppressLint({"MissingPermission", "SetTextI18n"})
 public class MainActivity extends Base {
     private static final String[] TABS = {"Home", "Health", "Watch", "Faces", "Settings"}, DAYS = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-    private static final int WATCH = 2, REMINDERS = 5, WATCH_SETTINGS = 6, SETTINGS = 4, NOTICES = 7, CALLS = 8, WEATHER = 9, CONNECTION = 10, THEME = 11, BACKUP = 12, ABOUT = 13;
-    private static final String[] SUB = {"Reminders", "Watch settings", "Notifications", "Calls", "Weather", "Connection", "Theme", "Backup", "About the app"};   // from number 5: two opened from Watch, the others from Settings
+    private static final int WATCH = 2, REMINDERS = 5, WATCH_SETTINGS = 6, SETTINGS = 4, NOTICES = 7, CALLS = 8, WEATHER = 9, CONNECTION = 10, THEME = 11, BACKUP = 12, ABOUT = 13, LANGUAGE = 14;
+    private static final String[] SUB = {"Reminders", "Watch settings", "Notifications", "Calls", "Weather", "Connection", "Theme", "Backup", "About the app", "Language"};   // from number 5: two opened from Watch, the others from Settings
     private static int parent(int n) { return n < 5 ? n : n <= WATCH_SETTINGS ? WATCH : SETTINGS; }
     private int ink, mute, card, accent, line, tab;
     private final ScrollView[] pages = new ScrollView[5 + SUB.length];
@@ -71,19 +71,21 @@ public class MainActivity extends Base {
             pages[i].addView(page);
             body.addView(pages[i], new FrameLayout.LayoutParams(-1, -1));
             if (i == 0) home(); else if (i == 1) health(); else if (i == 2) watch(); else if (i == 3) faces(); else if (i == 4) settings(); else if (i == REMINDERS) reminders(); else if (i == WATCH_SETTINGS) watchSettings();
-            else if (i == NOTICES) notices(); else if (i == CALLS) calls(); else if (i == WEATHER) weatherPage(); else if (i == CONNECTION) connection(); else if (i == THEME) theme(); else if (i == BACKUP) backup(); else aboutApp();
+            else if (i == NOTICES) notices(); else if (i == CALLS) calls(); else if (i == WEATHER) weatherPage(); else if (i == CONNECTION) connection(); else if (i == THEME) theme(); else if (i == BACKUP) backup(); else if (i == ABOUT) aboutApp(); else language();
             if (i > 4) continue;
             int n = i;
             LinearLayout t = tabs[i] = new LinearLayout(this);
-            t.setOrientation(LinearLayout.VERTICAL); t.setGravity(Gravity.CENTER); t.setOnClickListener(v -> show(n)); t.setContentDescription(TABS[i]);
+            t.setOrientation(LinearLayout.VERTICAL); t.setGravity(Gravity.CENTER); t.setOnClickListener(v -> show(n)); t.setContentDescription(L.t(TABS[i]));
             ImageView im = new ImageView(this); im.setImageResource(ICONS[i]); t.addView(im, new LinearLayout.LayoutParams(dp(24), dp(24)));
-            TextView tx = new TextView(this); tx.setText(TABS[i]); tx.setTextSize(12); tx.setSingleLine(true); tx.setPadding(0, dp(2), 0, 0); t.addView(tx, new LinearLayout.LayoutParams(-2, -2));
+            TextView tx = new TextView(this); tx.setText(L.t(TABS[i])); tx.setTextSize(12); tx.setMaxLines(1); tx.setGravity(Gravity.CENTER); tx.setAutoSizeTextTypeUniformWithConfiguration(8, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP); tx.setPadding(dp(3), dp(2), dp(3), 0); t.addView(tx, new LinearLayout.LayoutParams(-1, -2));
             LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, dp(58), 1); tp.setMargins(dp(2), 0, dp(2), 0); bar.addView(t, tp);
         }
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2); bp.setMargins(dp(12), dp(6), dp(12), dp(10));
         root.addView(bar, bp);
         setContentView(root);
         boolean demo = (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 && getIntent().hasExtra("demo");
+        if (demo) L.missing = new java.util.TreeSet<>();
+        if (demo && getIntent().hasExtra("lang") && !L.chosen(this).equals(getIntent().getStringExtra("lang"))) { WatchService.prefs(this).edit().putString("lang", getIntent().getStringExtra("lang")).commit(); L.load(this); tab = getIntent().getIntExtra("tab", 0); recreate(); return; }
         if (demo && getIntent().hasExtra("clip")) startActivity(new Intent(this, FaceActivity.class).putExtra("clip", getIntent().getStringExtra("clip")));
         if (demo) { Demo.fill(this); week = getIntent().getBooleanExtra("week", false); }
         if (demo && getIntent().hasExtra("bin")) try { WatchService.log("Test: " + Faces.add(this, "Own face", java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(getIntent().getStringExtra("bin"))))); } catch (java.io.IOException e) { WatchService.log("! " + e); }
@@ -104,7 +106,7 @@ public class MainActivity extends Base {
     @Override protected void onPause() { super.onPause(); stopScan(); WatchService.listener = null; }
     private void show(int n) {
         tab = n;
-        if (getActionBar() != null) { if (n > 4) { getActionBar().setTitle(SUB[n - 5]); getActionBar().show(); } else getActionBar().hide(); }
+        if (getActionBar() != null) { if (n > 4) { getActionBar().setTitle(L.t(SUB[n - 5])); getActionBar().show(); } else getActionBar().hide(); }
         for (int i = 0; i < pages.length; i++) pages[i].setVisibility(i == n ? View.VISIBLE : View.GONE);
         n = parent(n);
         for (int i = 0; i < 5; i++) {
@@ -138,10 +140,10 @@ public class MainActivity extends Base {
     }
     private void health() {
         LinearLayout r = row(page);
-        Button a = button(r, "‹", v -> { shown = shown.minusDays(1); draw(); }); a.setContentDescription("Previous day"); a.setTextSize(24);
+        Button a = button(r, "‹", v -> { shown = shown.minusDays(1); draw(); }); a.setContentDescription(L.t("Previous day")); a.setTextSize(24);
         day = new TextView(this); day.setGravity(Gravity.CENTER); day.setTextSize(17); day.setTextColor(ink); day.setTypeface(Typeface.DEFAULT_BOLD);
         r.addView(day, new LinearLayout.LayoutParams(0, -1, 3));
-        a = button(r, "›", v -> { if (shown.isBefore(LocalDate.now())) { shown = shown.plusDays(1); draw(); } }); a.setContentDescription("Next day"); a.setTextSize(24);
+        a = button(r, "›", v -> { if (shown.isBefore(LocalDate.now())) { shown = shown.plusDays(1); draw(); } }); a.setContentDescription(L.t("Next day")); a.setTextSize(24);
         r = row(page);
         dayMode = button(r, "One day", v -> { week = false; draw(); }); weekMode = button(r, "7 days", v -> { week = true; draw(); });
         LinearLayout c = section("Steps");
@@ -177,14 +179,14 @@ public class MainActivity extends Base {
     }
     private void sub(int n) { pages[n].scrollTo(0, 0); show(n); }
     private void about() {
-        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("About the watch").setPositiveButton("Close", null);
-        if (WatchService.features.isEmpty()) { b.setMessage("Connect the watch to see its details.").show(); return; }
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle(L.t("About the watch")).setPositiveButton(L.t("Close"), null);
+        if (WatchService.features.isEmpty()) { b.setMessage(L.t("Connect the watch to see its details.")).show(); return; }
         LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(24), dp(8), dp(24), dp(8));
         details(l, WatchService.info);
         TextView t = text(l, "What it supports", 15, ink); t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, dp(14), 0, dp(4));
         details(l, WatchService.features);
         ScrollView s = new ScrollView(this); s.addView(l);
-        b.setView(s).setNeutralButton("Copy hardware code", (d, i) -> {
+        b.setView(s).setNeutralButton(L.t("Copy hardware code"), (d, i) -> {
             String h = WatchService.info.get("Hardware code");
             if (h == null) { toast(WatchService.ready ? "The watch has not sent it yet. Try again in a moment." : "Connect the watch first"); if (WatchService.ready) WatchService.command(Proto.read(Proto.PRODUCT), "read hardware code"); return; }
             getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Hardware code", h)); toast("Copied: " + h);
@@ -209,10 +211,10 @@ public class MainActivity extends Base {
 
         c = section("Activity");
         goalSet = link(c, v -> editGoal());
-        button(row(c), "Heart rate all day: on or off", v -> new AlertDialog.Builder(this).setTitle("Measure heart rate all day")
-                .setMessage("Gives you a full chart, but uses more of the watch battery.")
-                .setPositiveButton("Turn on", (d, i) -> WatchService.command(Proto.write(Proto.ALL_DAY, 1, 1), "all-day heart rate on"))
-                .setNegativeButton("Turn off", (d, i) -> WatchService.command(Proto.write(Proto.ALL_DAY, 1, 0), "all-day heart rate off")).show());
+        button(row(c), "Heart rate all day: on or off", v -> new AlertDialog.Builder(this).setTitle(L.t("Measure heart rate all day"))
+                .setMessage(L.t("Gives you a full chart, but uses more of the watch battery."))
+                .setPositiveButton(L.t("Turn on"), (d, i) -> WatchService.command(Proto.write(Proto.ALL_DAY, 1, 1), "all-day heart rate on"))
+                .setNegativeButton(L.t("Turn off"), (d, i) -> WatchService.command(Proto.write(Proto.ALL_DAY, 1, 0), "all-day heart rate off")).show());
 
         c = section("Clock and units");
         choice(c, "Clock", "clock", new String[]{"24-hour", "12-hour"}, Proto.CLOCK);
@@ -274,19 +276,19 @@ public class MainActivity extends Base {
         for (int i = 0; i < l.size(); i += 2) {
             LinearLayout r = row(faceBox);
             for (int k = i; k < i + 2; k++) {
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(k == i ? 0 : dp(6), dp(6), k == i ? dp(6) : 0, 0);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.topMargin = dp(6); p.setMarginStart(k == i ? 0 : dp(6)); p.setMarginEnd(k == i ? dp(6) : 0);
                 if (k >= l.size()) { r.addView(new View(this), p); continue; }
                 java.io.File f = l.get(k), t = Faces.thumb(f);
                 LinearLayout b = new LinearLayout(this); b.setOrientation(LinearLayout.VERTICAL); b.setPadding(dp(12), dp(12), dp(12), dp(10)); b.setBackground(Ui.round(this, card, 18));
                 ImageView im = new ImageView(this); im.setImageBitmap(android.graphics.BitmapFactory.decodeFile((t.exists() ? t : f).getPath())); im.setScaleType(ImageView.ScaleType.CENTER_CROP); im.setContentDescription(Faces.name(f));
                 GradientDrawable g = new GradientDrawable(); g.setColor(Color.BLACK); g.setCornerRadius(dp(26)); im.setBackground(g); im.setClipToOutline(true);
                 b.addView(im, new LinearLayout.LayoutParams(-1, dp(180)));
-                TextView n = text(b, Faces.name(f), 14, ink); n.setSingleLine(true); n.setEllipsize(android.text.TextUtils.TruncateAt.END); n.setPadding(0, dp(6), 0, dp(4));
+                TextView n = text(b, "", 14, ink); n.setText(Faces.name(f)); n.setSingleLine(true); n.setEllipsize(android.text.TextUtils.TruncateAt.END); n.setPadding(0, dp(6), 0, dp(4));
                 View.OnClickListener open = v -> startActivity(new Intent(this, FaceActivity.class).putExtra("face", f.getPath()));
                 b.setOnClickListener(open);
                 LinearLayout x = row(b);
-                button(x, "Use", open);
-                button(x, "Delete", v -> new AlertDialog.Builder(this).setMessage("Delete " + Faces.name(f) + " from the app?").setPositiveButton("Delete", (d, w) -> { Faces.delete(f); draw(); }).setNegativeButton("Cancel", null).show());
+                Ui.narrow(button(x, "Use", open));
+                Ui.narrow(button(x, "Delete", v -> new AlertDialog.Builder(this).setMessage(L.t("Delete $ from the app?", Faces.name(f))).setPositiveButton(L.t("Delete"), (d, w) -> { Faces.delete(f); draw(); }).setNegativeButton(L.t("Cancel"), null).show()));
                 r.addView(b, p);
             }
         }
@@ -294,8 +296,8 @@ public class MainActivity extends Base {
     @Override protected void onActivityResult(int q, int res, Intent i) {
         if (res != RESULT_OK || i == null) return;
         if (q == 6 && i.getData() != null) copy(i.getData(), true, false);
-        if (q == 7 && i.getData() != null) new AlertDialog.Builder(this).setTitle("Restore").setMessage("Faces are added to the ones you have. Restoring the settings replaces the ones on this phone.")
-                .setPositiveButton("Settings and faces", (d, w) -> copy(i.getData(), false, true)).setNeutralButton("Faces only", (d, w) -> copy(i.getData(), false, false)).setNegativeButton("Cancel", null).show();
+        if (q == 7 && i.getData() != null) new AlertDialog.Builder(this).setTitle(L.t("Restore")).setMessage(L.t("Faces are added to the ones you have. Restoring the settings replaces the ones on this phone."))
+                .setPositiveButton(L.t("Settings and faces"), (d, w) -> copy(i.getData(), false, true)).setNeutralButton(L.t("Faces only"), (d, w) -> copy(i.getData(), false, false)).setNegativeButton(L.t("Cancel"), null).show();
         if (q != 5) return;
         List<Uri> l = new ArrayList<>();
         if (i.getClipData() != null) for (int k = 0; k < i.getClipData().getItemCount(); k++) l.add(i.getClipData().getItemAt(k).getUri()); else if (i.getData() != null) l.add(i.getData());
@@ -303,7 +305,7 @@ public class MainActivity extends Base {
         new Thread(() -> {
             StringBuilder bad = new StringBuilder();
             for (Uri u : l) { String e = Faces.add(this, u); if (e != null) bad.append(bad.length() == 0 ? "" : "\n\n").append(e); }
-            runOnUiThread(() -> { if (isFinishing() || isDestroyed()) return; draw(); if (bad.length() > 0) new AlertDialog.Builder(this).setTitle("Not added").setMessage(bad).setPositiveButton("OK", null).show(); });
+            runOnUiThread(() -> { if (isFinishing() || isDestroyed()) return; draw(); if (bad.length() > 0) new AlertDialog.Builder(this).setTitle(L.t("Not added")).setMessage(L.t(bad)).setPositiveButton(L.t("OK"), null).show(); });
         }).start();
     }
     private void settings() {
@@ -312,8 +314,10 @@ public class MainActivity extends Base {
         callsOn = opener("Calls", v -> sub(CALLS));
         weatherOn = opener("Weather", v -> sub(WEATHER));
         linkOn = opener("Connection", v -> sub(CONNECTION));
-        opener("Theme", v -> sub(THEME)).setText(Ui.THEMES[Ui.theme(this)] + ", " + Ui.TONES[Ui.tone(this)].toLowerCase(Locale.UK));
-        opener("Backup", v -> sub(BACKUP)).setText("Settings and faces in one file");
+        opener("Theme", v -> sub(THEME)).setText(L.t(Ui.THEMES[Ui.theme(this)]) + L.comma() + L.t(Ui.TONES[Ui.tone(this)]).toLowerCase(L.locale()));
+        TextView lang = opener("Language", v -> sub(LANGUAGE)); int at = Math.max(0, Arrays.asList(L.CODES).indexOf(L.chosen(this)));
+        lang.setText(L.t(L.NAMES[at]) + (L.t("Language").equals("Language") ? "" : "  ·  Language"));      // so that it can be found again after a wrong tap
+        opener("Backup", v -> sub(BACKUP)).setText(L.t("Settings and faces in one file"));
         appOn = opener("About the app", v -> sub(ABOUT));
     }
     private void notices() {
@@ -359,12 +363,23 @@ public class MainActivity extends Base {
             if (i % 3 == 0) r = row(c);
             int n = i; boolean on = Ui.tone(this) == i;
             LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setGravity(Gravity.CENTER); l.setPadding(0, dp(10), 0, dp(10));
-            l.setBackground(Ui.round(this, on ? Ui.soft(this) : card, 14)); l.setSelected(on); l.setContentDescription(Ui.TONES[i] + (on ? ", chosen" : "")); l.setOnClickListener(v -> look("tone", n));
+            l.setBackground(Ui.round(this, on ? Ui.soft(this) : card, 14)); l.setSelected(on); l.setContentDescription(L.t(Ui.TONES[i] + (on ? ", chosen" : ""))); l.setOnClickListener(v -> look("tone", n));
             View dot = new View(this); GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL); g.setColor(Ui.accent(this, i)); dot.setBackground(g);
             l.addView(dot, new LinearLayout.LayoutParams(dp(36), dp(36)));
-            TextView t = new TextView(this); t.setText(Ui.TONES[i]); t.setTextSize(14); t.setTextColor(on ? accent : ink); if (on) t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, dp(6), 0, 0); l.addView(t, new LinearLayout.LayoutParams(-2, -2));
+            TextView t = new TextView(this); t.setText(L.t(Ui.TONES[i])); t.setTextSize(14); t.setTextColor(on ? accent : ink); if (on) t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, dp(6), 0, 0); l.addView(t, new LinearLayout.LayoutParams(-2, -2));
             r.addView(l, new LinearLayout.LayoutParams(0, -2, 1));
         }
+    }
+    private void language() {
+        LinearLayout c = section("Language"), r = row(c);
+        for (int i = 0; i < L.CODES.length; i++) { String l = L.CODES[i]; if (i % 2 == 1) r = row(c); mode(button(r, L.NAMES[i], v -> speak(l)), L.chosen(this).equals(l)); }
+        text(c, "Something translated wrong? Please report it on GitHub.", 13, mute).setPadding(0, dp(10), 0, 0);
+        button(row(c), "Report a mistake", v -> web("/issues"));
+    }
+    private void speak(String l) {
+        if (L.chosen(this).equals(l)) return;
+        WatchService.prefs(this).edit().putString("lang", l).apply();
+        L.load(this); WatchService.renamed(); recreate();
     }
     private void look(String key, int n) {
         if (WatchService.prefs(this).getInt(key, 0) == n) return;
@@ -433,26 +448,26 @@ public class MainActivity extends Base {
     private void draw() {
         SharedPreferences p = WatchService.prefs(this);
         filling = true;
-        status.setText(WatchService.status); status.setTextColor(WatchService.ready ? accent : ink);
+        status.setText(L.t(WatchService.status)); status.setTextColor(WatchService.ready ? accent : ink);
         String bat = WatchService.info.get("Battery");
-        battery.setText(bat == null ? "" : "Watch battery " + bat);
-        connect.setText(active() ? "Disconnect" : "Connect");
+        battery.setText(L.t(bat == null ? "" : "Watch battery " + bat));
+        connect.setText(L.t(active() ? "Disconnect" : "Connect"));
         int goal = p.getInt("goal", 8000);
         boolean miles = p.getInt("units", 0) == 1;
-        ring.set(WatchService.steps / (float) goal, String.format(Locale.UK, "%,d", WatchService.steps), String.format(Locale.UK, "%d%% of %,d", WatchService.steps * 100 / goal, goal));
+        ring.set(WatchService.steps / (float) goal, String.format(L.numbers(), "%,d", WatchService.steps), L.t(String.format(L.numbers(), "%d%% of %,d", WatchService.steps * 100 / goal, goal)));
         int[] now = Health.get(this, Health.STEPS, LocalDate.now());
-        todayChart.set(now, "Steps by hour"); todayChart.setVisibility(now.length == 0 ? View.GONE : View.VISIBLE);
-        distance.setText(String.format(Locale.UK, miles ? "%.2f mi" : "%.2f km", WatchService.metres / (miles ? 1609.34 : 1000)));
-        kcal.setText(WatchService.kcal + " kcal");
-        heart.setText(WatchService.heart == 0 ? "–" : WatchService.heart + " bpm");
-        oxygen.setText(WatchService.oxygen == 0 ? "–" : WatchService.oxygen + "%");
+        todayChart.set(now, L.t("Steps by hour")); todayChart.setVisibility(now.length == 0 ? View.GONE : View.VISIBLE);
+        distance.setText(L.t(String.format(L.numbers(), miles ? "%.2f mi" : "%.2f km", WatchService.metres / (miles ? 1609.34 : 1000))));
+        kcal.setText(L.t(WatchService.kcal + " kcal"));
+        heart.setText(L.t(WatchService.heart == 0 ? "–" : WatchService.heart + " bpm"));
+        oxygen.setText(L.t(WatchService.oxygen == 0 ? "–" : WatchService.oxygen + "%"));
         int[] last = Health.get(this, Health.SLEEP, LocalDate.now());
-        sleep.setText(last.length < 4 ? "–" : hm(asleep(last)));
+        sleep.setText(L.t(last.length < 4 ? "–" : hm(asleep(last))));
         String w = Weather.text(this), name = p.getString("town", null);
-        weather.setText(name == null ? "Choose a town in Settings to see the weather here and on the watch." : name + "\n" + (w.isEmpty() ? "No recent forecast" : w));
-        town.setText(name == null ? "No town chosen" : name);
+        weather.setText(L.t(name == null ? L.t("Choose a town in Settings to see the weather here and on the watch.") : name + "\n" + L.t(w.isEmpty() ? "No recent forecast" : w)));
+        town.setText(L.t(name == null ? L.t("No town chosen") : name));
 
-        day.setText(shown.equals(LocalDate.now()) ? "Today" : shown.equals(LocalDate.now().minusDays(1)) ? "Yesterday" : shown.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)));
+        day.setText(L.t(shown.equals(LocalDate.now()) ? L.t("Today") : shown.equals(LocalDate.now().minusDays(1)) ? L.t("Yesterday") : shown.format(L.date("EEEdMMM"))));
         mode(dayMode, !week); mode(weekMode, week);
         for (View x : new View[]{stepChart, heartChart, oxChart, sleepChart}) x.setVisibility(week ? View.GONE : View.VISIBLE);
         for (View x : new View[]{stepWeek, heartWeek, oxWeek, sleepWeek}) x.setVisibility(week ? View.VISIBLE : View.GONE);
@@ -462,31 +477,31 @@ public class MainActivity extends Base {
         reminder(sitOn, sitText, WatchService.sit); reminder(drinkOn, drinkText, WatchService.drink);
         wristOn.setChecked(WatchService.wrist != null && WatchService.wrist[0] == 1);
         int[] wr = WatchService.wrist, m = medicine(), cy = cycle();
-        wristText.setText((wr == null || allDay(wr) ? "All day" : String.format(Locale.UK, "From %02d:%02d to %02d:%02d", wr[2], wr[3], wr[4], wr[5])) + ". Tap to change");
+        wristText.setText(L.t((wr == null || allDay(wr) ? "All day" : String.format(L.numbers(), "From %02d:%02d to %02d:%02d", wr[2], wr[3], wr[4], wr[5])) + ". Tap to change"));
         medOn.setChecked(m[0] == 1);
         StringBuilder mt = new StringBuilder();
-        for (int i = 2; i < 8; i += 2) if (m[i] + m[i + 1] > 0 && (i == 2 || m[i] != m[2] || m[i + 1] != m[3])) mt.append(mt.length() == 0 ? "" : ", ").append(String.format(Locale.UK, "%02d:%02d", m[i], m[i + 1]));
-        medText.setText(mt.length() == 0 ? "Up to 3 times a day. Tap to set" : mt + ", " + days(new int[]{0, 3, m[1]}) + ". Tap to change");
+        for (int i = 2; i < 8; i += 2) if (m[i] + m[i + 1] > 0 && (i == 2 || m[i] != m[2] || m[i + 1] != m[3])) mt.append(mt.length() == 0 ? "" : ", ").append(String.format(L.numbers(), "%02d:%02d", m[i], m[i + 1]));
+        medText.setText(L.t(mt.length() == 0 ? "Up to 3 times a day. Tap to set" : mt + ", " + days(new int[]{0, 3, m[1]}) + ". Tap to change"));
         cycleOn.setChecked(cy[0] == 1);
-        if (!p.contains("cycleDay")) cycleText.setText("Reminds before the next period. Tap to set");
-        else cycleText.setText("Next about " + LocalDate.ofEpochDay(Proto.nextPeriod(p.getLong("cycleDay", 0), cy[3], LocalDate.now().toEpochDay())).format(DateTimeFormatter.ofPattern("d MMMM", Locale.UK)) + ", reminder " + cy[1] + (cy[1] == 1 ? " day" : " days") + " before. Tap to change");
+        if (!p.contains("cycleDay")) cycleText.setText(L.t("Reminds before the next period. Tap to set"));
+        else cycleText.setText(L.t("Next about $", LocalDate.ofEpochDay(Proto.nextPeriod(p.getLong("cycleDay", 0), cy[3], LocalDate.now().toEpochDay())).format(L.date("dMMMM"))) + L.comma() + L.t("reminder " + cy[1] + (cy[1] == 1 ? " day" : " days") + " before. Tap to change"));
         List<String> on4 = new ArrayList<>();
         if (sitOn.isChecked()) on4.add("sedentary"); if (drinkOn.isChecked()) on4.add("water"); if (medOn.isChecked()) on4.add("medication"); if (cycleOn.isChecked()) on4.add("period");
-        remindersOn.setText(on4.isEmpty() ? "Sitting, water, medication and period. All off" : "On: " + String.join(", ", on4));
-        goalSet.setText(String.format(Locale.UK, "Step goal: %,d", goal));
+        remindersOn.setText(L.t(on4.isEmpty() ? "Sitting, water, medication and period. All off" : "On: " + String.join(", ", on4)));
+        goalSet.setText(L.t(String.format(L.numbers(), "Step goal: %,d", goal)));
         int[] u = {p.getInt("clock", -1), p.getInt("units", -1)};
-        settingsOn.setText("Raise to wake " + (wristOn.isChecked() ? "on" : "off") + String.format(Locale.UK, ", goal %,d", goal) + (u[0] < 0 ? "" : u[0] == 0 ? ", 24-hour" : ", 12-hour") + (u[1] < 0 ? "" : u[1] == 0 ? ", km" : ", miles"));
+        settingsOn.setText(L.t("Raise to wake " + (wristOn.isChecked() ? "on" : "off") + String.format(L.numbers(), ", goal %,d", goal) + (u[0] < 0 ? "" : u[0] == 0 ? ", 24-hour" : ", 12-hour") + (u[1] < 0 ? "" : u[1] == 0 ? ", km" : ", miles")));
         String fw = WatchService.info.get("Firmware");
-        aboutOn.setText(WatchService.features.isEmpty() ? "Connect the watch to see its details" : fw == null ? "Details and what it supports" : "Firmware " + fw);
+        aboutOn.setText(L.t(WatchService.features.isEmpty() ? "Connect the watch to see its details" : fw == null ? "Details and what it supports" : L.t("Firmware $", fw)));
         String on = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
         boolean can = on != null && on.contains(getPackageName()), send = p.getBoolean("forward", true), show = p.getBoolean("calls", true);
-        access.setText(can ? "Notification access is on" : "Notification access is off. Turn it on with the button below.");
+        access.setText(L.t(can ? "Notification access is on" : "Notification access is off. Turn it on with the button below."));
         Set<String> seen = new HashSet<>(p.getStringSet("seen", Collections.emptySet())); seen.removeAll(p.getStringSet("blocked", Collections.emptySet()));
-        noticesOn.setText(!send ? "Off" : !can ? "Access is off" : seen.isEmpty() ? "On" : "On, " + seen.size() + (seen.size() == 1 ? " app" : " apps"));
-        callsOn.setText(!show || !send ? "Not shown on the watch" : !can ? "Access is off" : "Shown on the watch" + (p.getBoolean("reject", false) ? ", can be rejected" : ""));
-        weatherOn.setText(name == null ? "No town chosen" : name.split(",")[0] + (w.isEmpty() ? "" : ", " + w.split("\n")[0]));
-        linkOn.setText(WatchService.status); linkText.setText(WatchService.status);
-        appOn.setText(Updater.state(this)); appText.setText(Updater.state(this));
+        noticesOn.setText(L.t(!send ? "Off" : !can ? "Access is off" : seen.isEmpty() ? "On" : "On, " + seen.size() + (seen.size() == 1 ? " app" : " apps")));
+        callsOn.setText(L.t(!show || !send ? "Not shown on the watch" : !can ? "Access is off" : "Shown on the watch" + (p.getBoolean("reject", false) ? ", can be rejected" : "")));
+        weatherOn.setText(L.t(name == null ? L.t("No town chosen") : name.split(",")[0] + (w.isEmpty() ? "" : ", " + L.t(w.split("\n")[0]))));
+        linkOn.setText(L.t(WatchService.status)); linkText.setText(L.t(WatchService.status));
+        appOn.setText(L.t(Updater.state(this))); appText.setText(L.t(Updater.state(this)));
         drawFixes(can);
         rejectSwitch.setChecked(p.getBoolean("reject", false) && checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED);
         filling = false;
@@ -498,28 +513,28 @@ public class MainActivity extends Base {
         String[] names = new String[7];
         for (int i = 0; i < 7; i++) {
             LocalDate d = shown.minusDays(6 - i);
-            names[i] = DAYS[d.getDayOfWeek().getValue() % 7];
+            names[i] = L.t(DAYS[d.getDayOfWeek().getValue() % 7]);
             for (int x : Health.get(this, Health.STEPS, d)) v[0][i] += x;
             v[1][i] = mean(Health.get(this, Health.HR, d)); v[2][i] = mean(Health.get(this, Health.OX, d)); v[3][i] = asleep(Health.get(this, Health.SLEEP, d)) / 60.0;
-            t[0][i] = v[0][i] >= 1000 ? String.format(Locale.UK, "%.1fk", v[0][i] / 1000) : String.valueOf((int) v[0][i]);
-            t[1][i] = String.valueOf(Math.round(v[1][i])); t[2][i] = Math.round(v[2][i]) + "%"; t[3][i] = String.format(Locale.UK, "%.1fh", v[3][i]);
+            t[0][i] = v[0][i] >= 1000 ? String.format(L.numbers(), "%.1fk", v[0][i] / 1000) : String.valueOf((int) v[0][i]);
+            t[1][i] = String.valueOf(Math.round(v[1][i])); t[2][i] = Math.round(v[2][i]) + "%"; t[3][i] = String.format(L.numbers(), "%.1fh", v[3][i]);
         }
-        stepWeek.set(v[0], t[0], names); heartWeek.set(v[1], t[1], names); oxWeek.set(v[2], t[2], names); sleepWeek.set(v[3], t[3], names);
+        stepWeek.set(v[0], L.all(t[0]), names); heartWeek.set(v[1], t[1], names); oxWeek.set(v[2], t[2], names); sleepWeek.set(v[3], L.all(t[3]), names);
         double[] m = new double[4];
         for (int k = 0; k < 4; k++) { int n = 0; for (double x : v[k]) if (x > 0) { m[k] += x; n++; } if (n > 0) m[k] /= n; }
-        stepSum.setText(m[0] == 0 ? "" : String.format(Locale.UK, "Average %,d a day", Math.round(m[0]))); heartSum.setText(m[1] == 0 ? "" : "Average " + Math.round(m[1]) + " bpm");
-        oxSum.setText(m[2] == 0 ? "" : "Average " + Math.round(m[2]) + "%"); sleepSum.setText(m[3] == 0 ? "" : "Average " + hm((int) Math.round(m[3] * 60)) + " a night");
+        stepSum.setText(L.t(m[0] == 0 ? "" : String.format(L.numbers(), "Average %,d a day", Math.round(m[0])))); heartSum.setText(L.t(m[1] == 0 ? "" : "Average " + Math.round(m[1]) + " bpm"));
+        oxSum.setText(L.t(m[2] == 0 ? "" : "Average " + Math.round(m[2]) + "%")); sleepSum.setText(L.t(m[3] == 0 ? "" : "Average " + hm((int) Math.round(m[3] * 60)) + " a night"));
     }
     private static double mean(int[] v) { int s = 0, n = 0; for (int x : v) if (x > 0) { s += x; n++; } return n == 0 ? 0 : s / (double) n; }
     private void drawDay() {
         int[] v = Health.get(this, Health.STEPS, shown);
         int sum = 0; for (int x : v) sum += x;
-        stepSum.setText(String.format(Locale.UK, "%,d steps", sum)); stepChart.set(v, stepSum.getText().toString());
-        heartSum.setText(range(v = Health.get(this, Health.HR, shown), " bpm")); heartChart.set(v, heartSum.getText().toString());
-        oxSum.setText(range(v = Health.get(this, Health.OX, shown), "%")); oxChart.set(v, oxSum.getText().toString());
+        stepSum.setText(L.t(String.format(L.numbers(), "%,d steps", sum))); stepChart.set(v, stepSum.getText().toString());
+        heartSum.setText(L.t(range(v = Health.get(this, Health.HR, shown), " bpm"))); heartChart.set(v, heartSum.getText().toString());
+        oxSum.setText(L.t(range(v = Health.get(this, Health.OX, shown), "%"))); oxChart.set(v, oxSum.getText().toString());
         v = Health.get(this, Health.SLEEP, shown);
         int[] m = new int[3]; for (int i = 2; i + 1 < v.length; i += 2) m[SleepView.row(v[i])] += v[i + 1];
-        sleepSum.setText(v.length < 4 ? "" : hm(m[1] + m[2]) + " asleep: " + hm(m[2]) + " deep, " + hm(m[1]) + " light" + (m[0] > 0 ? ", " + hm(m[0]) + " awake" : ""));
+        sleepSum.setText(L.t(v.length < 4 ? "" : hm(m[1] + m[2]) + " asleep: " + hm(m[2]) + " deep, " + hm(m[1]) + " light" + (m[0] > 0 ? ", " + hm(m[0]) + " awake" : "")));
         sleepChart.set(v); sleepChart.setContentDescription(sleepSum.getText());
     }
     private static int asleep(int[] v) { int s = 0; for (int i = 2; i + 1 < v.length; i += 2) if (v[i] != 0) s += v[i + 1]; return s; }
@@ -552,7 +567,7 @@ public class MainActivity extends Base {
             any = true;
             int n = i;
             Switch s = new Switch(this);
-            s.setText(String.format(Locale.UK, "%02d:%02d   %s", a[i][3], a[i][4], days(a[i]))); s.setTextSize(17); s.setTextColor(ink); s.setMinHeight(dp(52));
+            s.setText(L.t(String.format(L.numbers(), "%02d:%02d   %s", a[i][3], a[i][4], days(a[i])))); s.setTextSize(17); s.setTextColor(ink); s.setMinHeight(dp(52));
             s.setChecked(a[i][0] == 1);
             s.setOnCheckedChangeListener((v, on) -> { if (offline()) return; WatchService.alarms[n][0] = on ? 1 : 0; saveAlarms(); });
             alarmBox.addView(s, new LinearLayout.LayoutParams(-1, -2));
@@ -564,10 +579,10 @@ public class MainActivity extends Base {
         if (!any) text(alarmBox, a == null ? "Connect the watch to see its alarms." : "No alarms", 15, mute);
     }
     private static String days(int[] a) {
-        if (a[1] != 3 || a[2] == 0) return "once";
-        if ((a[2] & 127) == 127) return "every day";
+        if (a[1] != 3 || a[2] == 0) return L.t("once");
+        if ((a[2] & 127) == 127) return L.t("every day");
         StringBuilder b = new StringBuilder();
-        for (int k = 1; k <= 7; k++) if ((a[2] >> k % 7 & 1) == 1) b.append(b.length() == 0 ? "" : " ").append(DAYS[k % 7]);
+        for (int k = 1; k <= 7; k++) if ((a[2] >> k % 7 & 1) == 1) b.append(b.length() == 0 ? "" : " ").append(L.t(DAYS[k % 7]));
         return b.toString();
     }
     private void addAlarm() {
@@ -582,13 +597,13 @@ public class MainActivity extends Base {
     private void editDays(int n) {
         int[] a = WatchService.alarms[n];
         boolean[] on = new boolean[7];
-        String[] names = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
+        String[] names = L.all("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday");
         for (int i = 0; i < 7; i++) on[i] = a[1] == 3 && (a[2] >> (i + 1) % 7 & 1) == 1;
-        new AlertDialog.Builder(this).setTitle("Repeat on (none = once)").setMultiChoiceItems(names, on, (d, i, v) -> on[i] = v).setPositiveButton("Save", (d, w) -> {
+        new AlertDialog.Builder(this).setTitle(L.t("Repeat on (none = once)")).setMultiChoiceItems(names, on, (d, i, v) -> on[i] = v).setPositiveButton(L.t("Save"), (d, w) -> {
             if (offline()) return;
             int bits = 0; for (int i = 0; i < 7; i++) if (on[i]) bits |= 1 << (i + 1) % 7;
             a[1] = bits == 0 ? 1 : 3; a[2] = bits; saveAlarms();
-        }).setNegativeButton("Cancel", null).show();
+        }).setNegativeButton(L.t("Cancel"), null).show();
     }
     private void saveAlarms() {
         if (offline()) return;
@@ -604,7 +619,7 @@ public class MainActivity extends Base {
     private void reminder(Switch s, TextView t, int[] v) {
         s.setChecked(v != null && v[0] == 1);
         int[] r = or(v);
-        t.setText(String.format(Locale.UK, "Every %d min, %02d:%02d to %02d:%02d. Tap to change", r[1], r[2], r[3], r[4], r[5]));
+        t.setText(L.t(String.format(L.numbers(), "Every %d min, %02d:%02d to %02d:%02d. Tap to change", r[1], r[2], r[3], r[4], r[5])));
     }
     private void sendReminder(boolean isSit, int[] r) {
         if (offline()) return;
@@ -615,7 +630,7 @@ public class MainActivity extends Base {
     private Switch remind(LinearLayout c, String s, boolean isSit) { return sw(c, s, on -> { int[] r = or(isSit ? WatchService.sit : WatchService.drink); r[0] = on ? 1 : 0; sendReminder(isSit, r); }); }
     private void editReminder(boolean isSit) {
         int[] r = or(isSit ? WatchService.sit : WatchService.drink).clone(), every = {30, 60, 90, 120, 180};
-        new AlertDialog.Builder(this).setTitle(isSit ? "Remind me to move every" : "Remind me to drink every").setItems(new String[]{"30 minutes", "1 hour", "1½ hours", "2 hours", "3 hours"}, (d, i) -> {
+        new AlertDialog.Builder(this).setTitle(L.t(isSit ? "Remind me to move every" : "Remind me to drink every")).setItems(L.all("30 minutes", "1 hour", "1½ hours", "2 hours", "3 hours"), (d, i) -> {
             r[1] = every[i]; toast("Choose the start time");
             pick(r[2], r[3], (h, m) -> { r[2] = h; r[3] = m; toast("Choose the end time"); pick(r[4], r[5], (h2, m2) -> { r[4] = h2; r[5] = m2; r[0] = 1; sendReminder(isSit, r); }); });
         }).show();
@@ -626,7 +641,7 @@ public class MainActivity extends Base {
         WatchService.wrist = w; WatchService.command(Proto.write(Proto.WRIST, w[0], w[2], w[3], w[4], w[5]), "raise to wake"); draw();
     }
     private void editWrist() {
-        new AlertDialog.Builder(this).setTitle("Raise to wake").setItems(new String[]{"All day", "Only between certain hours"}, (d, i) -> {
+        new AlertDialog.Builder(this).setTitle(L.t("Raise to wake")).setItems(L.all("All day", "Only between certain hours"), (d, i) -> {
             if (i == 0) { sendWrist(new int[]{1, 0, 0, 0, 23, 59}); return; }
             int[] w = WatchService.wrist == null || allDay(WatchService.wrist) ? new int[]{1, 0, 8, 0, 22, 0} : WatchService.wrist.clone();
             toast("Choose the start time");
@@ -647,7 +662,7 @@ public class MainActivity extends Base {
     }
     private void editMedicine() {
         if (offline()) return;
-        new AlertDialog.Builder(this).setTitle("How many times a day?").setItems(new String[]{"Once", "Twice", "Three times"}, (d, i) -> {
+        new AlertDialog.Builder(this).setTitle(L.t("How many times a day?")).setItems(L.all("Once", "Twice", "Three times"), (d, i) -> {
             int[] old = medicine(), m = {1, (old[1] & 127) == 0 ? 127 : old[1] & 127, 0, 0, 0, 0, 0, 0};
             medicineTime(m, old, 0, i + 1);
         }).show();
@@ -665,11 +680,11 @@ public class MainActivity extends Base {
     private void medicineDays(int[] m) {
         boolean[] on = new boolean[7];
         for (int i = 0; i < 7; i++) on[i] = (m[1] >> (i + 1) % 7 & 1) == 1;
-        new AlertDialog.Builder(this).setTitle("On which days?").setMultiChoiceItems(new String[]{"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"}, on, (d, i, v) -> on[i] = v).setPositiveButton("Save", (d, w) -> {
+        new AlertDialog.Builder(this).setTitle(L.t("On which days?")).setMultiChoiceItems(L.all("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"), on, (d, i, v) -> on[i] = v).setPositiveButton(L.t("Save"), (d, w) -> {
             int bits = 0; for (int i = 0; i < 7; i++) if (on[i]) bits |= 1 << (i + 1) % 7;
             if (bits == 0) { toast("Choose at least one day"); medicineDays(m); return; }
             m[1] = bits; sendMedicine(m);
-        }).setNegativeButton("Cancel", null).show();
+        }).setNegativeButton(L.t("Cancel"), null).show();
     }
 
     /** {on, days before, days of period, days of cycle, hour, minute}. The watch does not report these, so the app keeps them. */
@@ -687,72 +702,72 @@ public class MainActivity extends Base {
         long[] first = {WatchService.prefs(this).getLong("cycleDay", LocalDate.now().toEpochDay())};
         LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(24), dp(10), dp(24), 0);
         TextView[] day = new TextView[1], at = new TextView[1];
-        DateTimeFormatter f = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK);
+        DateTimeFormatter f = L.date("dMMMMyyyy");
         day[0] = link(l, v -> {
             LocalDate a = LocalDate.ofEpochDay(first[0]);
-            DatePickerDialog d = new DatePickerDialog(this, (x, y, m, n) -> { first[0] = LocalDate.of(y, m + 1, n).toEpochDay(); day[0].setText("First day of last period: " + LocalDate.ofEpochDay(first[0]).format(f)); }, a.getYear(), a.getMonthValue() - 1, a.getDayOfMonth());
+            DatePickerDialog d = new DatePickerDialog(this, (x, y, m, n) -> { first[0] = LocalDate.of(y, m + 1, n).toEpochDay(); day[0].setText(L.t("First day of last period: $", LocalDate.ofEpochDay(first[0]).format(f))); }, a.getYear(), a.getMonthValue() - 1, a.getDayOfMonth());
             d.getDatePicker().setMaxDate(System.currentTimeMillis()); d.show();
         });
-        day[0].setText("First day of last period: " + LocalDate.ofEpochDay(first[0]).format(f));
+        day[0].setText(L.t("First day of last period: $", LocalDate.ofEpochDay(first[0]).format(f)));
         Spinner period = numbers(l, "Period lasts (days)", 2, 10, w[2]), length = numbers(l, "Cycle, first day to first day (days)", 20, 45, w[3]), before = numbers(l, "Remind this many days before", 1, 3, w[1]);
-        at[0] = link(l, v -> new TimePickerDialog(this, (x, h, m) -> { w[4] = h; w[5] = m; at[0].setText(String.format(Locale.UK, "Remind at %02d:%02d", h, m)); }, w[4], w[5], true).show());
-        at[0].setText(String.format(Locale.UK, "Remind at %02d:%02d", w[4], w[5]));
+        at[0] = link(l, v -> new TimePickerDialog(this, (x, h, m) -> { w[4] = h; w[5] = m; at[0].setText(L.t(String.format(L.numbers(), "Remind at %02d:%02d", h, m))); }, w[4], w[5], true).show());
+        at[0].setText(L.t(String.format(L.numbers(), "Remind at %02d:%02d", w[4], w[5])));
         ScrollView s = new ScrollView(this); s.addView(l);
-        new AlertDialog.Builder(this).setTitle("Menstrual period").setView(s).setPositiveButton("Save", (d, i) -> {
+        new AlertDialog.Builder(this).setTitle(L.t("Menstrual period")).setView(s).setPositiveButton(L.t("Save"), (d, i) -> {
             w[0] = 1; w[2] = period.getSelectedItemPosition() + 2; w[3] = length.getSelectedItemPosition() + 20; w[1] = before.getSelectedItemPosition() + 1; sendCycle(w, first[0]);
-        }).setNeutralButton("Delete data", (d, i) -> {
+        }).setNeutralButton(L.t("Delete data"), (d, i) -> {
             if (offline()) return;       // the watch must be told too
             w[0] = 0; WatchService.secret(Proto.women(w, LocalDate.now().toEpochDay()), "cycle reminder off");
             SharedPreferences.Editor e = WatchService.prefs(this).edit();
             for (String k : new String[]{"cycleOn", "cycleBefore", "cyclePeriod", "cycleLength", "cycleHour", "cycleMinute", "cycleDay"}) e.remove(k);
             e.apply(); draw();
-        }).setNegativeButton("Cancel", null).show();
+        }).setNegativeButton(L.t("Cancel"), null).show();
     }
     private Spinner numbers(LinearLayout to, String title, int from, int last, int now) {
         LinearLayout r = row(to); r.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = new TextView(this); t.setText(title); t.setTextSize(16); t.setTextColor(ink); r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView t = new TextView(this); t.setText(L.t(title)); t.setTextSize(16); t.setTextColor(ink); r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         Integer[] n = new Integer[last - from + 1]; for (int i = 0; i < n.length; i++) n[i] = from + i;
-        Spinner s = new Spinner(this); s.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, n)); s.setSelection(Math.max(0, Math.min(n.length - 1, now - from))); s.setContentDescription(title);
+        Spinner s = new Spinner(this); s.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, n)); s.setSelection(Math.max(0, Math.min(n.length - 1, now - from))); s.setContentDescription(L.t(title));
         r.addView(s, new LinearLayout.LayoutParams(dp(92), dp(48)));
         return s;
     }
     private void editGoal() {
         EditText e = new EditText(this);
         e.setInputType(InputType.TYPE_CLASS_NUMBER); e.setText(String.valueOf(WatchService.prefs(this).getInt("goal", 8000)));
-        new AlertDialog.Builder(this).setTitle("Steps a day").setView(e).setPositiveButton("Save", (d, i) -> {
+        new AlertDialog.Builder(this).setTitle(L.t("Steps a day")).setView(e).setPositiveButton(L.t("Save"), (d, i) -> {
             int g; try { g = Integer.parseInt(e.getText().toString()); } catch (NumberFormatException x) { g = 0; }
             if (g < 500 || g > 100000) { toast("Enter a number from 500 to 100,000"); return; }
             if (offline()) return;
             WatchService.prefs(this).edit().putInt("goal", g).apply();
             WatchService.command(Proto.goal(g), "step goal"); draw();
-        }).setNegativeButton("Cancel", null).show();
+        }).setNegativeButton(L.t("Cancel"), null).show();
     }
     private void choice(LinearLayout c, String title, String key, String[] names, int cmd) {
         TextView[] t = new TextView[1];
-        t[0] = link(c, v -> new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(names, WatchService.prefs(this).getInt(key, -1), (d, i) -> {
+        t[0] = link(c, v -> new AlertDialog.Builder(this).setTitle(L.t(title)).setSingleChoiceItems(L.all(names), WatchService.prefs(this).getInt(key, -1), (d, i) -> {
             d.dismiss();
             if (offline()) return;
             WatchService.prefs(this).edit().putInt(key, i).apply();
             WatchService.command(Proto.write(cmd, i), title.toLowerCase(Locale.UK));
-            t[0].setText(title + ": " + names[i]); draw();
+            t[0].setText(L.t(title + ": " + names[i])); draw();
         }).show());
         int now = WatchService.prefs(this).getInt(key, -1);
-        t[0].setText(title + ": " + (now < 0 ? "as set on the watch" : names[now]));
+        t[0].setText(L.t(title + ": " + (now < 0 ? "as set on the watch" : names[now])));
     }
     private void chooseTown() {
-        EditText e = new EditText(this); e.setHint("Town or city"); e.setSingleLine(true);
-        new AlertDialog.Builder(this).setTitle("Weather for").setView(e).setPositiveButton("Search", (d, i) -> {
+        EditText e = new EditText(this); e.setHint(L.t("Town or city")); e.setSingleLine(true);
+        new AlertDialog.Builder(this).setTitle(L.t("Weather for")).setView(e).setPositiveButton(L.t("Search"), (d, i) -> {
             String q = e.getText().toString().trim();
             if (q.length() < 2) return;
             Weather.search(q, (names, places) -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (names.isEmpty()) { toast("No town found. Check the spelling and the internet connection."); return; }
-                new AlertDialog.Builder(this).setTitle("Which one?").setItems(names.toArray(new String[0]), (d2, n) -> {
+                new AlertDialog.Builder(this).setTitle(L.t("Which one?")).setItems(names.toArray(new String[0]), (d2, n) -> {
                     WatchService.prefs(this).edit().putString("town", names.get(n)).putString("place", places.get(n)).remove("weather").remove("weatherAt").apply();
                     Weather.update(this, true); draw();
                 }).show();
             });
-        }).setNegativeButton("Cancel", null).show();
+        }).setNegativeButton(L.t("Cancel"), null).show();
     }
 
     // ---- permissions
@@ -785,12 +800,12 @@ public class MainActivity extends Base {
         stopScan();
         List<String> macs = new ArrayList<>();
         ArrayAdapter<String> names = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
-        scanDialog = new AlertDialog.Builder(this).setTitle("Looking for watches…").setAdapter(names, (d, i) -> {
+        scanDialog = new AlertDialog.Builder(this).setTitle(L.t("Looking for watches…")).setAdapter(names, (d, i) -> {
             WatchService.prefs(this).edit().putString("mac", macs.get(i)).apply();
             WatchService.log("Chosen: " + names.getItem(i).replace('\n', ' '));
             WatchService.info.clear(); WatchService.features.clear(); WatchService.alarms = null; WatchService.medicine = null; WatchService.sit = WatchService.drink = WatchService.wrist = null;
             stopScan(); WatchService.start(this, WatchService.CONNECT);
-        }).setNegativeButton("Cancel", null).setOnDismissListener(d -> stopScan()).create();
+        }).setNegativeButton(L.t("Cancel"), null).setOnDismissListener(d -> stopScan()).create();
         scanDialog.show();
         scanning = new ScanCallback() {
             @Override public void onScanResult(int t, ScanResult r) {
@@ -805,7 +820,7 @@ public class MainActivity extends Base {
         };
         ad.getBluetoothLeScanner().startScan(null, new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanning);
         AlertDialog mine = scanDialog;
-        WatchService.ui.postDelayed(() -> { if (mine == scanDialog && scanning != null) { stopScan(); mine.setTitle(macs.isEmpty() ? "No devices found" : "Choose your watch"); } }, 20_000);
+        WatchService.ui.postDelayed(() -> { if (mine == scanDialog && scanning != null) { stopScan(); mine.setTitle(L.t(macs.isEmpty() ? "No devices found" : "Choose your watch")); } }, 20_000);
     }
     private void stopScan() {
         if (scanning == null) return;
@@ -819,13 +834,13 @@ public class MainActivity extends Base {
         Set<String> blocked = new HashSet<>(p.getStringSet("blocked", Collections.emptySet()));
         boolean[] on = new boolean[pk.length];
         for (int i = 0; i < pk.length; i++) on[i] = !blocked.contains(pk[i]);
-        new AlertDialog.Builder(this).setTitle("Send notifications from").setMultiChoiceItems(pk, on, (d, i, v) -> { if (v) blocked.remove(pk[i]); else blocked.add(pk[i]); })
-                .setPositiveButton("Save", (d, i) -> p.edit().putStringSet("blocked", blocked).apply()).setNegativeButton("Cancel", null).show();
+        new AlertDialog.Builder(this).setTitle(L.t("Send notifications from")).setMultiChoiceItems(pk, on, (d, i, v) -> { if (v) blocked.remove(pk[i]); else blocked.add(pk[i]); })
+                .setPositiveButton(L.t("Save"), (d, i) -> p.edit().putStringSet("blocked", blocked).apply()).setNegativeButton(L.t("Cancel"), null).show();
     }
 
     // ---- small view helpers
     private int dp(int v) { return Ui.dp(this, v); }
-    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+    private void toast(String s) { Toast.makeText(this, L.t(s), Toast.LENGTH_LONG).show(); }
     private LinearLayout section(String title) {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
@@ -837,7 +852,7 @@ public class MainActivity extends Base {
         return l;
     }
     private TextView text(LinearLayout to, String s, int size, int color) {
-        TextView t = new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color); t.setLineSpacing(0, 1.15f);
+        TextView t = new TextView(this); t.setText(L.t(s)); t.setTextSize(size); t.setTextColor(color); t.setLineSpacing(0, 1.15f);
         to.addView(t, new LinearLayout.LayoutParams(-1, -2));
         return t;
     }
@@ -863,7 +878,7 @@ public class MainActivity extends Base {
     private interface OnOff { void set(boolean on); }
     /** The action runs only when the user moves the switch, not when draw() fills it in. */
     private Switch sw(LinearLayout to, String s, OnOff a) {
-        Switch w = new Switch(this); w.setText(s); w.setTextSize(16); w.setTextColor(ink); w.setMinHeight(dp(48));
+        Switch w = new Switch(this); w.setText(L.t(s)); w.setTextSize(16); w.setTextColor(ink); w.setMinHeight(dp(48));
         w.setOnCheckedChangeListener((v, on) -> { if (!filling) a.set(on); });
         to.addView(w, new LinearLayout.LayoutParams(-1, -2));
         return w;

@@ -1,3 +1,8 @@
+## 0.30 (code 30)
+- New: Language, in Settings. English, Russian, Polish, German, French and Arabic (right to left), or the same as the phone
+- Faces with your own layout use the chosen language for the days and small words, such as STEPS
+- The translations are plain text files in app/src/main/assets/lang. Corrections are welcome
+
 ## 0.29 (code 29)
 - Watch face editor: the colour of the date, steps and other text is now right below the colours of the hands. It was at the very bottom and easy to miss
 

@@ -19,8 +19,8 @@ class SleepView extends View {
         p.setTextSize(11 * getResources().getDisplayMetrics().scaledDensity);
         int total = 0;
         for (int i = 3; i < v.length; i += 2) total += v[i];
-        if (total == 0) { p.setColor(ink); p.setTextAlign(Paint.Align.CENTER); c.drawText("No sleep recorded", getWidth() / 2f, getHeight() / 2f, p); return; }
-        String[] names = {"Awake", "Light", "Deep"};
+        if (total == 0) { p.setColor(ink); p.setTextAlign(Paint.Align.CENTER); c.drawText(L.t("No sleep recorded"), getWidth() / 2f, getHeight() / 2f, p); return; }
+        String[] names = L.all("Awake|sleep", "Light|sleep", "Deep|sleep");
         p.setColor(ink); p.setTextAlign(Paint.Align.LEFT);
         for (int r = 0; r < 3; r++) c.drawText(names[r], 0, h * r + h / 2 + 4 * d, p);
         c.drawText(clock(v[0]), left, getHeight() - 4 * d, p);

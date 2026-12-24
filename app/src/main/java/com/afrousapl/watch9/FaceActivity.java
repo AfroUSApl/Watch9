@@ -33,7 +33,7 @@ public class FaceActivity extends Base {
     /** One movable part, measured in the pixels of the watch. */
     private static final class Part {
         final String name, label, sample; final int code; float x, y; int w, h; boolean on;
-        Part(String name, int code, String label, String sample, boolean on) { this.name = name; this.code = code; this.label = label; this.sample = sample; this.on = on; }
+        Part(String name, int code, String label, String sample, boolean on) { this.name = name; this.code = code; this.label = label.isEmpty() ? "" : L.t(label + "|face"); this.sample = sample; this.on = on; }
     }
     private final Part time = new Part("Time (digital)", NativeMaker.TIME, "", "10:09", true), date = new Part("Date", NativeMaker.DAY, "", "23", true),
             sky = new Part("Weather", 0, "", "", false), distance = new Part("Distance", NativeMaker.DISTANCE, "KM", "4.36", false);
@@ -123,10 +123,10 @@ public class FaceActivity extends Base {
     }
     /** A row of colours to choose from. */
     private void colours(LinearLayout to, String title, int ink, java.util.function.IntSupplier get, java.util.function.IntConsumer set) {
-        TextView t = new TextView(this); t.setText(title); t.setTextColor(ink); t.setPadding(0, dp(8), 0, 0); to.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        TextView t = new TextView(this); t.setText(L.t(title)); t.setTextColor(ink); t.setPadding(0, dp(8), 0, 0); to.addView(t, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout row = new LinearLayout(this); to.addView(row, new LinearLayout.LayoutParams(-1, dp(52)));
         for (int c : COLORS) {
-            View s = new View(this); s.setTag(c); s.setContentDescription(title + String.format(" #%06X", c & 0xFFFFFF));
+            View s = new View(this); s.setTag(c); s.setContentDescription(L.t(title) + String.format(" #%06X", c & 0xFFFFFF));
             s.setOnClickListener(x -> { set.accept(c); paint(row, c); preview.invalidate(); });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMargins(dp(3), dp(6), dp(3), dp(6)); row.addView(s, p);
         }
@@ -138,7 +138,7 @@ public class FaceActivity extends Base {
     private static int tall(int size) { return Math.round(size * .82f); }
     private static int wide(char c, int size) { int d = digit(size); return c == ':' || c == '.' || c == '°' ? d / 2 : c == '-' ? d * 2 / 3 : d; }
     private int size(Part p) { return p == time ? SIZES[bigness] : SMALL; }
-    private int daysWide() { Paint p = letters(SMALL); float m = 0; for (String d : DAYS) m = Math.max(m, p.measureText(d)); return (int) Math.ceil(m) + 2; }
+    private int daysWide() { Paint p = letters(SMALL); float m = 0; for (String d : DAYS) m = Math.max(m, p.measureText(L.t(d + "|face"))); return (int) Math.ceil(m) + 2; }
     private void arrange() {
         int s = digit(SMALL);
         for (Part p : parts) {
@@ -183,7 +183,7 @@ public class FaceActivity extends Base {
             for (char k : p.sample.toCharArray()) all += wide(k, z);
             if (p.code == NativeMaker.BATTERY || p.code == NativeMaker.TEMPERATURE) x += 3 * digit(z) - all; else if (!p.label.isEmpty()) x += (p.w - all) / 2f;
             for (char k : p.sample.toCharArray()) { int cw = wide(k, z); c.drawText("" + k, x + cw / 2f, base, q); x += cw; }
-            if (p == date) c.drawText("WED", x + 6 + daysWide() / 2f, base, q);
+            if (p == date) c.drawText(L.t("WED|face"), x + 6 + daysWide() / 2f, base, q);
         }
         if (numbers && hands()) for (int kind : allHands()) {      // ten past ten
             c.save(); c.translate(w / 2f, h / 2f); c.rotate(kind == NativeMaker.HOUR_HAND ? 304.5f : kind == NativeMaker.MINUTE_HAND ? 54 : 210); drawHand(c, kind); c.restore();
@@ -210,8 +210,8 @@ public class FaceActivity extends Base {
             boolean warm = p.code == NativeMaker.TEMPERATURE, battery = warm || p.code == NativeMaker.BATTERY;     // both end at a fixed sign
             m.number(p.code, x, y, p == date ? 2 * s : battery ? 3 * s : p.w, battery ? NativeMaker.RIGHT : p.label.isEmpty() ? NativeMaker.LEFT : NativeMaker.CENTRE, digits(z), warm ? glyph("-", wide('-', z), z) : null,
                     p == distance ? glyph(".", wide('.', z), z) : null, p == time ? glyph(":", wide(':', z), z) : null);
-            if (p == date) { NativeMaker.Glyph[] g = new NativeMaker.Glyph[7]; for (int i = 0; i < 7; i++) g[i] = glyph(DAYS[i], daysWide(), SMALL); m.weekday(x + 2 * s + 6, y, g); }
-            if (p == distance) { NativeMaker.Glyph km = glyph("KM", p.w, LABEL), mi = glyph("MI", p.w, LABEL); m.choice(NativeMaker.DISTANCE_UNIT, x, (int) p.y + LABEL - 2 - tall(LABEL), km, km, mi, mi); }
+            if (p == date) { NativeMaker.Glyph[] g = new NativeMaker.Glyph[7]; for (int i = 0; i < 7; i++) g[i] = glyph(L.t(DAYS[i] + "|face"), daysWide(), SMALL); m.weekday(x + 2 * s + 6, y, g); }
+            if (p == distance) { NativeMaker.Glyph km = glyph(L.t("KM|face"), p.w, LABEL), mi = glyph(L.t("MI|face"), p.w, LABEL); m.choice(NativeMaker.DISTANCE_UNIT, x, (int) p.y + LABEL - 2 - tall(LABEL), km, km, mi, mi); }
         }
         if (hands()) for (int kind : allHands()) {
             // The middle of the dial is at (w - 1) / 2 and h / 2: that is where the watch's own mirroring puts it.
@@ -233,12 +233,12 @@ public class FaceActivity extends Base {
         for (int n = pictures.length; n >= 1; n = n > 8 ? n - 2 : n - 1) { f = ownFace(fewer(pictures, n)); if (f.length <= NativeMaker.MAX_BYTES) { WatchService.log("Own face built: " + f.length + " bytes, pictures: " + n + " of " + pictures.length); return f; } }
         return f;
     }
-    private void speedText() { speedButton.setText("Moving speed: " + SPEED_NAMES[speed] + ". Tap to change"); }
+    private void speedText() { speedButton.setText(L.t("Moving speed: " + SPEED_NAMES[speed] + ". Tap to change")); }
     private boolean own() { return free != null && free.isChecked(); }
     private void layoutMode() {
         boolean on = own();
         partList.setVisibility(on ? View.VISIBLE : View.GONE); places.setVisibility(on ? View.GONE : View.VISIBLE);
-        placesHint.setText(on ? "Drag each part to where you want it. To move the picture, drag an empty spot or pinch." : "The watch draws the clock itself and only knows these places. If it covers something, move or flip the picture.");
+        placesHint.setText(L.t(on ? "Drag each part to where you want it. To move the picture, drag an empty spot or pinch." : "The watch draws the clock itself and only knows these places. If it covers something, move or flip the picture."));
         preview.invalidate();
         if (on && preview.photo != null && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) try {   // test builds only: keep the file to check it
             int[][] many = new int[Math.max(1, moving.length)][];
@@ -301,7 +301,7 @@ public class FaceActivity extends Base {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setTitle("Watch face");
+        setTitle(L.t("Watch face"));
         boolean dark = Ui.dark(this);
         int ink = dark ? 0xFFE8EDEA : 0xFF1C2320;
         if (WatchService.screen != null) { int[] s = WatchService.screen; w = s[0]; h = s[1]; sw = s[2]; sh = s[3]; }
@@ -315,7 +315,7 @@ public class FaceActivity extends Base {
         preview = new Preview(this);
         root.addView(preview, new LinearLayout.LayoutParams(dp(240), dp(240) * h / w));
         state = new TextView(this); state.setTextColor(ink); state.setTextSize(15); state.setGravity(Gravity.CENTER); state.setPadding(0, dp(10), 0, dp(6));
-        state.setText("Choose a photo, GIF or video, then drag and pinch to fit it. The clock shows about where the watch will draw its own.");
+        state.setText(L.t("Choose a photo, GIF or video, then drag and pinch to fit it. The clock shows about where the watch will draw its own."));
         root.addView(state, new LinearLayout.LayoutParams(-1, -2));
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(100); bar.setVisibility(View.INVISIBLE);
         root.addView(bar, new LinearLayout.LayoutParams(-1, dp(16)));
@@ -327,14 +327,14 @@ public class FaceActivity extends Base {
         Button frame = Ui.button(this, "", false, null);
         LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, dp(52)); fp.topMargin = dp(8); root.addView(frame, fp); frame.setVisibility(View.GONE);
         nextFrame = frame;
-        move = new CheckBox(this); move.setText("Moving on the watch"); move.setTextColor(ink); move.setTextSize(16); move.setVisibility(View.GONE);
+        move = new CheckBox(this); move.setText(L.t("Moving on the watch")); move.setTextColor(ink); move.setTextSize(16); move.setVisibility(View.GONE);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, dp(48)); cp.topMargin = dp(4); root.addView(move, cp);
         move.setOnCheckedChangeListener((v, on) -> { nextFrame.setVisibility(on ? View.GONE : View.VISIBLE); preview.removeCallbacks(play); if (on) preview.post(play); });
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, dp(52)); mp.topMargin = dp(8);
         root.addView(Ui.button(this, "Flip picture left to right", false, v -> { if (preview.photo == null) toast("Choose a photo first"); else preview.flip(); }), mp);
         part = new LinearLayout(this); part.setOrientation(LinearLayout.VERTICAL); part.setVisibility(View.GONE); part.setPadding(0, dp(10), 0, 0);
         partText = new TextView(this); partText.setTextColor(ink); partText.setTextSize(15); part.addView(partText);
-        from = new SeekBar(this); from.setContentDescription("Where to start"); part.addView(from, new LinearLayout.LayoutParams(-1, dp(44)));
+        from = new SeekBar(this); from.setContentDescription(L.t("Where to start")); part.addView(from, new LinearLayout.LayoutParams(-1, dp(44)));
         from.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar b, int v, boolean user) { partText(); }
             @Override public void onStartTrackingTouch(SeekBar b) {}
@@ -348,21 +348,21 @@ public class FaceActivity extends Base {
         });
         part.addView(longer, new LinearLayout.LayoutParams(-1, dp(52)));
         root.addView(part, new LinearLayout.LayoutParams(-1, -2));
-        TextView t = new TextView(this); t.setText("Clock"); t.setTextColor(ink); t.setPadding(0, dp(12), 0, 0); root.addView(t, new LinearLayout.LayoutParams(-1, -2));
-        free = new CheckBox(this); free.setText("My own layout, with live steps and more"); free.setTextColor(ink); free.setTextSize(16); root.addView(free, new LinearLayout.LayoutParams(-1, dp(48)));
+        TextView t = new TextView(this); t.setText(L.t("Clock")); t.setTextColor(ink); t.setPadding(0, dp(12), 0, 0); root.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        free = new CheckBox(this); free.setText(L.t("My own layout, with live steps and more")); free.setTextColor(ink); free.setTextSize(16); root.addView(free, new LinearLayout.LayoutParams(-1, dp(48)));
         partList = new LinearLayout(this); partList.setOrientation(LinearLayout.VERTICAL); partList.setVisibility(View.GONE); root.addView(partList, new LinearLayout.LayoutParams(-1, -2));
         for (int i = 0; i < parts.length; i += 2) {
             LinearLayout line = new LinearLayout(this); partList.addView(line, new LinearLayout.LayoutParams(-1, dp(44)));
-            for (int k = i; k < i + 2; k++) { Part q = parts[k]; CheckBox b1 = new CheckBox(this); b1.setText(q.name); b1.setTextColor(ink); b1.setChecked(q.on); boxes[k] = b1; if (q == time) timeBox = b1; b1.setOnCheckedChangeListener((v, on) -> { q.on = on; preview.invalidate(); }); line.addView(b1, new LinearLayout.LayoutParams(0, -1, 1)); }
+            for (int k = i; k < i + 2; k++) { Part q = parts[k]; CheckBox b1 = new CheckBox(this); b1.setText(L.t(q.name)); b1.setTextColor(ink); b1.setChecked(q.on); boxes[k] = b1; if (q == time) timeBox = b1; b1.setOnCheckedChangeListener((v, on) -> { q.on = on; preview.invalidate(); }); line.addView(b1, new LinearLayout.LayoutParams(0, -1, 1)); }
         }
-        analog = new CheckBox(this); analog.setText("Analog clock hands"); analog.setTextColor(ink); analog.setTextSize(16); root.addView(analog, root.indexOfChild(partList), new LinearLayout.LayoutParams(-1, dp(48)));
+        analog = new CheckBox(this); analog.setText(L.t("Analog clock hands")); analog.setTextColor(ink); analog.setTextSize(16); root.addView(analog, root.indexOfChild(partList), new LinearLayout.LayoutParams(-1, dp(48)));
         handBox = new LinearLayout(this); handBox.setOrientation(LinearLayout.VERTICAL); handBox.setVisibility(View.GONE); root.addView(handBox, root.indexOfChild(partList), new LinearLayout.LayoutParams(-1, -2));
-        secondBox = new CheckBox(this); secondBox.setText("Second hand"); secondBox.setTextColor(ink); secondBox.setChecked(true); secondBox.setOnCheckedChangeListener((v, on) -> preview.invalidate()); handBox.addView(secondBox, new LinearLayout.LayoutParams(-1, dp(44)));
+        secondBox = new CheckBox(this); secondBox.setText(L.t("Second hand")); secondBox.setTextColor(ink); secondBox.setChecked(true); secondBox.setOnCheckedChangeListener((v, on) -> preview.invalidate()); handBox.addView(secondBox, new LinearLayout.LayoutParams(-1, dp(44)));
         LinearLayout two = new LinearLayout(this); handBox.addView(two, new LinearLayout.LayoutParams(-1, dp(52)));
         Button[] hb = new Button[2];
-        hb[0] = Ui.button(this, "Hands: " + HANDS[handStyle], false, v -> { handStyle = (handStyle + 1) % 3; hb[0].setText("Hands: " + HANDS[handStyle]); preview.invalidate(); });
-        hb[1] = Ui.button(this, "Dial marks: " + MARKS[marks], false, v -> { marks = (marks + 1) % 3; hb[1].setText("Dial marks: " + MARKS[marks]); preview.invalidate(); });
-        for (int i = 0; i < 2; i++) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMargins(i == 0 ? 0 : dp(4), 0, i == 0 ? dp(4) : 0, 0); two.addView(hb[i], p); }
+        hb[0] = Ui.button(this, "Hands: " + HANDS[handStyle], false, v -> { handStyle = (handStyle + 1) % 3; hb[0].setText(L.t("Hands: " + HANDS[handStyle])); preview.invalidate(); });
+        hb[1] = Ui.button(this, "Dial marks: " + MARKS[marks], false, v -> { marks = (marks + 1) % 3; hb[1].setText(L.t("Dial marks: " + MARKS[marks])); preview.invalidate(); });
+        for (int i = 0; i < 2; i++) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMarginStart(i == 0 ? 0 : dp(4)); p.setMarginEnd(i == 0 ? dp(4) : 0); two.addView(hb[i], p); }
         // Right under the colours of the hands, and above the list of parts, so that it is not missed.
         LinearLayout textBox = new LinearLayout(this); textBox.setOrientation(LinearLayout.VERTICAL); root.addView(textBox, root.indexOfChild(partList), new LinearLayout.LayoutParams(-1, -2));
         colours(textBox, "Colour of text and numbers", ink, () -> color, c -> color = c);
@@ -379,24 +379,24 @@ public class FaceActivity extends Base {
             if (on && !free.isChecked()) free.setChecked(true); else layoutMode();
         });
         String[] names = {"small", "medium", "large"};
-        timeSize = Ui.button(this, "Time size: " + names[bigness] + ". Tap to change", false, v -> { bigness = (bigness + 1) % 3; arrange(); timeSize.setText("Time size: " + names[bigness] + ". Tap to change"); preview.invalidate(); });
+        timeSize = Ui.button(this, "Time size: " + names[bigness] + ". Tap to change", false, v -> { bigness = (bigness + 1) % 3; arrange(); timeSize.setText(L.t("Time size: " + names[bigness] + ". Tap to change")); preview.invalidate(); });
         partList.addView(timeSize, new LinearLayout.LayoutParams(-1, dp(52)));
         speedButton = Ui.button(this, "", false, v -> { speed = (speed + 1) % SPEEDS.length; speedText(); });
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, dp(52)); sp.topMargin = dp(8); partList.addView(speedButton, sp); speedText();
         startLayout();
         RadioGroup g = new RadioGroup(this); g.setOrientation(LinearLayout.HORIZONTAL);
-        for (int i = 0; i < 3; i++) { RadioButton r = new RadioButton(this); r.setText(PLACES[i]); r.setId(100 + i); r.setTextColor(ink); g.addView(r, new RadioGroup.LayoutParams(0, dp(48), 1)); }
+        for (int i = 0; i < 3; i++) { RadioButton r = new RadioButton(this); r.setText(L.t(PLACES[i])); r.setId(100 + i); r.setTextColor(ink); g.addView(r, new RadioGroup.LayoutParams(0, dp(48), 1)); }
         g.check(100 + place); g.setOnCheckedChangeListener((x, id) -> { place = id - 100; preview.invalidate(); });
         root.addView(g, new LinearLayout.LayoutParams(-1, -2));
         places = g;
         g.getChildAt(2).setVisibility("Yes".equals(WatchService.features.get("Face without clock")) ? View.VISIBLE : View.GONE);
-        t = new TextView(this); t.setText("The watch draws the clock itself and only knows these places. If it covers something, move or flip the picture."); t.setTextColor(dark ? 0xFFA9B5AF : 0xFF5C6661); t.setTextSize(13); t.setPadding(0, 0, 0, dp(10)); root.addView(t, new LinearLayout.LayoutParams(-1, -2)); placesHint = t;
+        t = new TextView(this); t.setText(L.t("The watch draws the clock itself and only knows these places. If it covers something, move or flip the picture.")); t.setTextColor(dark ? 0xFFA9B5AF : 0xFF5C6661); t.setTextSize(13); t.setPadding(0, 0, 0, dp(10)); root.addView(t, new LinearLayout.LayoutParams(-1, -2)); placesHint = t;
         free.setOnCheckedChangeListener((v, on) -> { if (!on && analog.isChecked()) analog.setChecked(false); else layoutMode(); });
         send = Ui.button(this, "Send to watch", true, v -> ask());
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(56)); p.topMargin = dp(12); root.addView(send, p);
         setContentView(sv);
         WatchService.faceListener = mine = (percent, text) -> {
-            state.setText(text); bar.setProgress(Math.max(0, percent)); bar.setVisibility(percent < 0 ? View.INVISIBLE : View.VISIBLE); send.setEnabled(percent < 0 || percent == 100);
+            state.setText(L.t(text)); bar.setProgress(Math.max(0, percent)); bar.setVisibility(percent < 0 ? View.INVISIBLE : View.VISIBLE); send.setEnabled(percent < 0 || percent == 100);
         };
         send.setEnabled(!WatchService.sendingFace());
         String face = getIntent().getStringExtra("face"), test = getIntent().getStringExtra("clip");
@@ -408,7 +408,7 @@ public class FaceActivity extends Base {
             if (all.length > 1) {
                 moving = all; move.setVisibility(View.VISIBLE); nextFrame.setText(frameText()); nextFrame.setOnClickListener(v -> show(frameNo + 1));
             }
-            preview.post(() -> { preview.load(all[0]); late(was); if (all.length > 1) move.setChecked(true); state.setText("Opened with the settings it was sent with. Change what you like and send it."); });
+            preview.post(() -> { preview.load(all[0]); late(was); if (all.length > 1) move.setChecked(true); state.setText(L.t("Opened with the settings it was sent with. Change what you like and send it.")); });
             return;
         }
         if (face != null) {
@@ -421,7 +421,7 @@ public class FaceActivity extends Base {
                 for (int i = 0; i < root.getChildCount(); i++) { View v = root.getChildAt(i); if (v != preview && v != state && v != bar && v != send) v.setVisibility(View.GONE); }
                 moving = new Bitmap[count];
                 for (int k = 0; k < count; k++) { moving[k] = BitmapFactory.decodeFile(Faces.frame(file, k).getPath()); if (moving[k] == null) moving[k] = m; }
-                state.setText("A complete face made for this watch. The time here is only an example.");
+                state.setText(L.t("A complete face made for this watch. The time here is only an example."));
                 preview.post(() -> { preview.load(m); preview.post(play); });
                 return;
             }
@@ -437,21 +437,21 @@ public class FaceActivity extends Base {
                     if ("Yes".equals(WatchService.features.get("Video watch face"))) { move.setVisibility(View.VISIBLE); preview.post(() -> move.setChecked(true)); }
                 }
             }
-            if (m != null) { saved = true; preview.post(() -> { preview.load(m); state.setText("Drag to move, pinch to zoom. The watch draws its own clock on this picture."); }); }
+            if (m != null) { saved = true; preview.post(() -> { preview.load(m); state.setText(L.t("Drag to move, pinch to zoom. The watch draws its own clock on this picture.")); }); }
         }
     }
     private void span() { from.setMax(Math.max(0, clip.duration - clipLength)); from.setEnabled(clip.duration > clipLength); partText(); }
     private void partText() {
         if (clip == null) return;
-        partText.setText(String.format(Locale.UK, "Part used: %.1f to %.1f of %.1f seconds", from.getProgress() / 1000f, (from.getProgress() + clipLength) / 1000f, clip.duration / 1000f));
-        longer.setText(String.format(Locale.UK, "Length: %.1f s. Tap to change", clipLength / 1000f));
+        partText.setText(L.t(String.format(L.numbers(), "Part used: %.1f to %.1f of %.1f seconds", from.getProgress() / 1000f, (from.getProgress() + clipLength) / 1000f, clip.duration / 1000f)));
+        longer.setText(L.t(String.format(L.numbers(), "Length: %.1f s. Tap to change", clipLength / 1000f)));
     }
     /** Takes five pictures from the chosen part. */
     private void grab(boolean fresh) {
         Clip c = clip;
         if (c == null) return;
         int turn = ++grabbing, at = from.getProgress(), len = clipLength;
-        state.setText("Taking " + MOST + " pictures…"); send.setEnabled(false);
+        state.setText(L.t("Taking " + MOST + " pictures…")); send.setEnabled(false);
         new Thread(() -> {
             Bitmap[] got = null;
             try { synchronized (c) { got = c.pictures(at, len, MOST); } } catch (Exception | OutOfMemoryError e) { WatchService.log("! Clip: " + e); }
@@ -459,13 +459,13 @@ public class FaceActivity extends Base {
             runOnUiThread(() -> {
                 if (turn != grabbing || isFinishing() || isDestroyed()) return;
                 send.setEnabled(!WatchService.sendingFace());
-                if (all == null) { state.setText("Could not read this clip. Try another part or another file."); return; }
+                if (all == null) { state.setText(L.t("Could not read this clip. Try another part or another file.")); return; }
                 moving = all; saved = false; frameNo = 0;
                 if (fresh) preview.load(all[0]); else show(0);
                 boolean can = "Yes".equals(WatchService.features.get("Video watch face"));
                 nextFrame.setText(frameText()); nextFrame.setOnClickListener(v -> show(frameNo + 1));
                 if (fresh) { move.setVisibility(can ? View.VISIBLE : View.GONE); nextFrame.setVisibility(View.VISIBLE); if (can) move.setChecked(true); }
-                state.setText(can ? "The watch gets " + Proto.MAX_MOVING + " pictures of this part, or up to " + all.length + " with My own layout. Drag to move, pinch to zoom." : "Connect the watch to send a moving face. Now one picture is used.");
+                state.setText(L.t(can ? "The watch gets " + Proto.MAX_MOVING + " pictures of this part, or up to " + all.length + " with My own layout. Drag to move, pinch to zoom." : "Connect the watch to send a moving face. Now one picture is used."));
             });
         }).start();
     }
@@ -488,21 +488,21 @@ public class FaceActivity extends Base {
         if (preview.photo == null) { toast("Choose a picture first"); return; }
         if (!WatchService.ready) { toast("Connect the watch first"); return; }
         if (whole != null) {
-            if (preview.photo.getWidth() != w || preview.photo.getHeight() != h) { new AlertDialog.Builder(this).setMessage("This face is " + preview.photo.getWidth() + " x " + preview.photo.getHeight() + ", but this watch needs " + w + " x " + h + ". It was not sent.").setPositiveButton("OK", null).show(); return; }
+            if (preview.photo.getWidth() != w || preview.photo.getHeight() != h) { new AlertDialog.Builder(this).setMessage(L.t("This face is " + preview.photo.getWidth() + " x " + preview.photo.getHeight() + ", but this watch needs " + w + " x " + h + ". It was not sent.")).setPositiveButton(L.t("OK"), null).show(); return; }
             boolean newer = false;
             try { NativeFace n = NativeFace.read(java.nio.file.Files.readAllBytes(whole.toPath())); newer = n != null && n.newer; } catch (java.io.IOException ignored) {}
-            new AlertDialog.Builder(this).setTitle("Send this face?").setMessage((newer ? "This face is of a newer kind, which this watch may show as coloured noise. " : "") + "This is a complete face made for this watch (" + whole.length() / 1024 + " KB). Keep the watch next to the phone and leave both alone until it is done.")
-                    .setPositiveButton("Send", (d, i) -> {
+            new AlertDialog.Builder(this).setTitle(L.t("Send this face?")).setMessage(L.t((newer ? "This face is of a newer kind, which this watch may show as coloured noise. " : "") + "This is a complete face made for this watch (" + whole.length() / 1024 + " KB). Keep the watch next to the phone and leave both alone until it is done."))
+                    .setPositiveButton(L.t("Send"), (d, i) -> {
                         try { byte[] f = java.nio.file.Files.readAllBytes(whole.toPath()); if (NativeFace.read(f) == null) toast("The file is damaged"); else WatchService.sendFace(f, draft(f, moving.length > 0 ? moving[0] : preview.photo)); }
                         catch (java.io.IOException e) { WatchService.log("! Could not read the face: " + e); toast("Could not read the file"); }
-                    }).setNegativeButton("Cancel", null).show();
+                    }).setNegativeButton(L.t("Cancel"), null).show();
             return;
         }
         boolean all = move.isChecked() && moving.length > 1;
         String care = own() ? "If the face looks wrong, hold the watch screen and pick another face. " : "";
-        new AlertDialog.Builder(this).setTitle(all ? "Send this moving face?" : "Send this face?").setMessage(care + (all ? own() ? "Moving faces take several minutes to send. " : "It is " + Math.min(moving.length, Proto.MAX_MOVING) + " pictures, so it takes about " + Math.min(moving.length, Proto.MAX_MOVING) + " times as long as a normal face. "
-                : "It takes about a minute. ") + "Keep the watch next to the phone and leave both alone until it is done. It replaces the watch's current photo face.")
-                .setPositiveButton("Send", (d, i) -> {
+        new AlertDialog.Builder(this).setTitle(L.t(all ? "Send this moving face?" : "Send this face?")).setMessage(L.t(care + (all ? own() ? "Moving faces take several minutes to send. " : "It is " + Math.min(moving.length, Proto.MAX_MOVING) + " pictures, so it takes about " + Math.min(moving.length, Proto.MAX_MOVING) + " times as long as a normal face. "
+                : "It takes about a minute. ") + "Keep the watch next to the phone and leave both alone until it is done. It replaces the watch's current photo face."))
+                .setPositiveButton(L.t("Send"), (d, i) -> {
                     preview.removeCallbacks(play);
                     int[][] many = new int[all ? own() ? moving.length : Math.min(moving.length, Proto.MAX_MOVING) : 1][];
                     for (int k = 0; k < many.length; k++) { if (all) show(k * moving.length / many.length); many[k] = pixels(w, h, false); }
@@ -532,7 +532,7 @@ public class FaceActivity extends Base {
                     byte[] f = Proto.photoFace(place, color, w, h, sw, sh, many, small);
                     WatchService.sendFace(f, pack.apply(f));
                     if (all) preview.post(play);
-                }).setNegativeButton("Cancel", null).show();
+                }).setNegativeButton(L.t("Cancel"), null).show();
     }
     private int[] pixels(int pw, int ph, boolean clock) {
         Bitmap b = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888);
@@ -555,11 +555,11 @@ public class FaceActivity extends Base {
                 d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int m = Math.min(inf.getSize().getWidth(), inf.getSize().getHeight()) / 900; if (m > 1) d.setTargetSampleSize(m);
             }));
-            saved = false; state.setText("Drag to move, pinch to zoom.");
+            saved = false; state.setText(L.t("Drag to move, pinch to zoom."));
         } catch (Exception e) { WatchService.log("! Could not open the file: " + e); toast("Could not open this file"); }
     }
     private int dp(int v) { return Ui.dp(this, v); }
-    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+    private void toast(String s) { Toast.makeText(this, L.t(s), Toast.LENGTH_LONG).show(); }
 
     private class Preview extends View {
         Bitmap photo;
@@ -575,7 +575,7 @@ public class FaceActivity extends Base {
                     x = g.getFocusX() - (g.getFocusX() - x) * k; y = g.getFocusY() - (g.getFocusY() - y) * k; scale = n; fit(); return true;
                 }
             });
-            setContentDescription("Watch face preview");
+            setContentDescription(L.t("Watch face preview"));
         }
         void load(Bitmap b) {
             photo = b; scale = min = Math.max(getWidth() / (float) b.getWidth(), getHeight() / (float) b.getHeight());

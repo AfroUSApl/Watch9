@@ -15,8 +15,14 @@ else:
 adb shell cmd uimode night no
 adb shell settings put global sysui_demo_allowed 1; D="adb shell am broadcast -a com.android.systemui.demo -e command"; $D enter; $D clock -e hhmm 1009; $D battery -e level 100 -e plugged false; $D network -e wifi show -e level 4 -e fully true; $D network -e mobile hide; $D notifications -e visible false
 down() { adb shell input swipe 500 1800 500 600 300; sleep 1; }; up() { for q in 1 2 3; do adb shell input swipe 500 1000 500 1900 150; done; sleep 1; }
-open --ei tab 3 --ez pretend true; tap "Sunrise"; sleep 3; snap r0; adb shell input swipe 500 1700 500 1100 300; sleep 1; tap "Analog clock hands"; sleep 5; snap r1
-adb shell input swipe 500 1500 500 1000 300; sleep 1; tap "Colour of text and numbers #D9F23C"; sleep 1; tap "Colour of hands and marks #FF5FA2"; sleep 1; snap r2; up; snap r3; down; down; down; snap r4; tap "Send to watch"; sleep 2; tap "Send"; sleep 10; adb shell input keyevent 4; sleep 2; tap "Sent faces: send one again"; sleep 3; snap r5; tap "Edit"; sleep 5; snap r6; adb shell input swipe 500 1700 500 700 300; sleep 1; snap r7
+open --ei tab 14; snap r0
+open --es lang ru --ei tab 3 --ez pretend true; tap "Sunrise"; sleep 3; down; down; tap "Отправить на часы"; sleep 2; tap "Отправить"; sleep 5
+open --es lang ru --ei tab 3; tap "Отправленные циферблаты: отправить снова"; sleep 2; snap f1
+open --es lang fr --ei tab 3; tap "Télécharger des cadrans de GitHub"; sleep 15; snap f2
+open --es lang ar --ei tab 3; tap "تنزيل واجهات من GitHub"; sleep 15; snap f3
+open --es lang de --ei tab 0 --ez update true; sleep 8; snap f4
+open --es lang en --ei tab 0; snap e0; open --es lang en --ei tab 2; snap e1; open --es lang en --ei tab 5; down; snap e2; open --es lang en --ei tab 4; snap e3
+adb exec-out run-as $P cat files/log.txt </dev/null | grep Untranslated | cut -c17- | sort | uniq -c > shots/untranslated.txt
 timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -90 > shots/applog.txt
 adb logcat -d -b crash > shots/crash.txt
 adb logcat -d | grep -iE "PackageInstaller|watch9" | tail -60 > shots/log.txt

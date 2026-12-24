@@ -42,11 +42,13 @@ final class Ui {
     }
     static Button button(Context c, String s, boolean primary, View.OnClickListener a) {
         Button b = new Button(c);
-        b.setText(s); b.setAllCaps(false); b.setTextSize(15); b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        b.setText(L.t(s)); b.setAllCaps(false); b.setTextSize(15); b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         b.setTextColor(primary ? onAccent(c) : accent(c)); b.setBackground(round(c, primary ? accent(c) : soft(c), 14));
         b.setStateListAnimator(null); b.setMinHeight(dp(c, 48)); b.setMinimumHeight(dp(c, 48)); b.setPadding(dp(c, 8), dp(c, 6), dp(c, 8), dp(c, 6)); b.setOnClickListener(a);
         return b;
     }
+    /** For buttons in a small card: one line, with smaller letters where the word is long. */
+    static Button narrow(Button b) { b.setPadding(dp(b.getContext(), 4), dp(b.getContext(), 6), dp(b.getContext(), 4), dp(b.getContext(), 6)); b.setMaxLines(1); b.setAutoSizeTextTypeUniformWithConfiguration(9, 15, 1, android.util.TypedValue.COMPLEX_UNIT_SP); return b; }
     static void bars(android.app.Activity a) {
         a.getWindow().setNavigationBarColor(back(a)); a.getWindow().setStatusBarColor(back(a));
         if (dark(a)) return;

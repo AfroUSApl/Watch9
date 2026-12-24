@@ -23,21 +23,21 @@ public class LogActivity extends Base {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setTitle("Log");
+        setTitle(L.t("Log"));
         dark = Ui.dark(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), 0);
         root.setBackgroundColor(Ui.back(this));
         Spinner sp = new Spinner(this);
-        sp.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, FILTERS));
+        sp.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, L.all(FILTERS)));
         sp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> a, View v, int i, long id) { filter = i; draw(true); }
             @Override public void onNothingSelected(AdapterView<?> a) {}
         });
         root.addView(sp, new LinearLayout.LayoutParams(-1, Ui.dp(this, 48)));
         EditText e = new EditText(this);
-        e.setHint("Search the log"); e.setSingleLine(true);
+        e.setHint(L.t("Search the log")); e.setSingleLine(true);
         e.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int c, int d) {}
             @Override public void onTextChanged(CharSequence s, int a, int c, int d) { find = s.toString().toLowerCase(Locale.ROOT); draw(true); }
@@ -46,17 +46,17 @@ public class LogActivity extends Base {
         root.addView(e, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout r = new LinearLayout(this);
         add(r, "Copy", v -> { getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Watch9 log", report())); toast("Log copied"); });
-        add(r, "Share", v -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report()), "Share log")));
+        add(r, "Share", v -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report()), L.t("Share log"))));
         add(r, "Save", v -> {
             try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(Intent.EXTRA_TITLE, "watch9_log.txt"), 1); }
             catch (ActivityNotFoundException x) { toast("No file picker on this phone. Use Copy or Share."); }
         });
-        add(r, "Clear", v -> new AlertDialog.Builder(this).setMessage("Delete the whole log?").setPositiveButton("Delete", (d, i) -> { AppLog.clear(); draw(true); }).setNegativeButton("Cancel", null).show());
+        add(r, "Clear|log", v -> new AlertDialog.Builder(this).setMessage(L.t("Delete the whole log?")).setPositiveButton(L.t("Delete"), (d, i) -> { AppLog.clear(); draw(true); }).setNegativeButton(L.t("Cancel"), null).show());
         root.addView(r, new LinearLayout.LayoutParams(-1, -2));
         count = new TextView(this); count.setTextColor(dark ? 0xFF9AA69F : 0xFF5D6862);
         root.addView(count, new LinearLayout.LayoutParams(-1, -2));
         view = new TextView(this);
-        view.setTypeface(Typeface.MONOSPACE); view.setTextSize(12); view.setTextIsSelectable(true); view.setTextColor(dark ? 0xFFE8EDEA : 0xFF1C2320);
+        view.setTypeface(Typeface.MONOSPACE); view.setTextDirection(View.TEXT_DIRECTION_LTR); view.setTextSize(12); view.setTextIsSelectable(true); view.setTextColor(dark ? 0xFFE8EDEA : 0xFF1C2320);
         scroll = new ScrollView(this); scroll.addView(view);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
@@ -79,7 +79,7 @@ public class LogActivity extends Base {
     private void draw(boolean toEnd) {
         boolean atEnd = toEnd || !scroll.canScrollVertically(1);
         List<String> l = chosen();
-        count.setText(l.size() + " lines" + (l.size() > 500 ? ", showing the last 500" : ""));
+        count.setText(L.t(l.size() + " lines" + (l.size() > 500 ? ", showing the last 500" : "")));
         SpannableStringBuilder s = new SpannableStringBuilder();
         for (String x : l.subList(Math.max(0, l.size() - 500), l.size())) {
             int a = s.length();
@@ -107,5 +107,5 @@ public class LogActivity extends Base {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(6, 6, 6, 6);
         r.addView(Ui.button(this, s, false, a), p);
     }
-    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+    private void toast(String s) { Toast.makeText(this, L.t(s), Toast.LENGTH_LONG).show(); }
 }

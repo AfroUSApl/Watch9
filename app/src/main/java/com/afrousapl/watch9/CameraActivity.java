@@ -49,13 +49,13 @@ public class CameraActivity extends Base {
         root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Color.BLACK);
         FrameLayout box = new FrameLayout(this);
         int wide = getResources().getDisplayMetrics().widthPixels;
-        view = new TextureView(this); view.setContentDescription("Camera picture");
+        view = new TextureView(this); view.setContentDescription(L.t("Camera picture"));
         box.addView(view, new FrameLayout.LayoutParams(wide, wide * 4 / 3, Gravity.CENTER));
         root.addView(box, new LinearLayout.LayoutParams(-1, 0, 1));
         note = new TextView(this); note.setTextColor(Color.WHITE); note.setTextSize(15); note.setGravity(Gravity.CENTER); note.setPadding(dp(16), dp(10), dp(16), dp(10));
         root.addView(note, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER); bar.setPadding(dp(12), 0, dp(12), dp(20));
-        last = new ImageView(this); last.setScaleType(ImageView.ScaleType.CENTER_CROP); last.setContentDescription("Open the last photo");
+        last = new ImageView(this); last.setScaleType(ImageView.ScaleType.CENTER_CROP); last.setContentDescription(L.t("Open the last photo"));
         last.setOnClickListener(v -> { if (lastPhoto != null) try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(lastPhoto, "image/jpeg").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); } catch (ActivityNotFoundException e) { say("The photo is in your gallery, album Watch9"); } });
         bar.addView(last, new LinearLayout.LayoutParams(dp(56), dp(56)));
         Button shoot = Ui.button(this, "Take photo", true, v -> shoot());
@@ -90,7 +90,7 @@ public class CameraActivity extends Base {
     }
     @Override protected void onDestroy() { super.onDestroy(); click.release(); }
     private int dp(int v) { return Ui.dp(this, v); }
-    private void say(String s) { note.setText(s); }
+    private void say(String s) { note.setText(L.t(s)); }
     private void failed(String s, Exception e) { WatchService.log("! Camera: " + s + (e == null ? "" : " " + e)); runOnUiThread(() -> say(s)); }
 
     // ---- camera
