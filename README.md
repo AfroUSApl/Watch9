@@ -30,7 +30,7 @@ The app checks for updates here on GitHub and installs them when you agree.
 - **Tools:** find watch, find phone, take a photo from the watch
 - **Watch settings:** raise to wake, step goal, 12 or 24-hour clock, units, all-day heart rate
 - **Watch faces:** see below
-- **Languages:** English, Русский, Polski, Deutsch, Français, العربية. The texts are plain files in [app/src/main/assets/lang](app/src/main/assets/lang), and corrections are welcome
+- **Languages:** English, Español, Português (Brasil), Français, Deutsch, Italiano, Polski, Русский, Українська, Türkçe, العربية. The texts are plain files in [app/src/main/assets/lang](app/src/main/assets/lang), and corrections are welcome
 - **Theme:** light, dark or the same as the phone, in six colours
 - **Backup:** settings and faces in one file, to move to another phone
 - **Log:** see what the app and the watch say to each other, then copy, share or save it

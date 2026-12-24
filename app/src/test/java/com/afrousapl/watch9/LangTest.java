@@ -44,7 +44,7 @@ public class LangTest {
         for (String l : L.CODES) {
             if (l.isEmpty() || l.equals("en")) continue;
             Map<String, String> w = words(l); L.missing = new TreeSet<>();
-            for (String s : BUILT) { String r = L.translate(w, s); if (l.equals("ru") || l.equals("ar")) assertTrue(l + ": " + s + " > " + r, r.equals(s) ? !s.matches("(?s).*[a-z]{3}.*") : !r.isEmpty()); }
+            for (String s : BUILT) { String r = L.translate(w, s); if (l.equals("ru") || l.equals("ar") || l.equals("uk")) assertTrue(l + ": " + s + " > " + r, r.equals(s) ? !s.matches("(?s).*[a-z]{3}.*") : !r.isEmpty()); }
             assertEquals(l, "[]", L.missing.toString()); L.missing = null;
         }
     }
@@ -54,6 +54,7 @@ public class LangTest {
         assertEquals("Вкл.: движение, вода", L.translate(ru, "On: sedentary, water"));
         assertEquals("Watch9 v0.30 ist verfügbar", L.translate(de, "Watch9 v0.30 is available"));
         assertEquals("Sunrise: konnte nicht gelesen werden.", L.translate(de, "Sunrise: could not be read."));
+        assertEquals("Bugün -4° ile 9° arası", L.translate(words("tr"), "Today -4° to 9°")); assertEquals("%78 / 8.000", L.translate(words("tr"), "78% of 8.000"));
         assertEquals("Leicht", L.translate(de, "Light|sleep")); assertEquals("Hell", L.translate(de, "Light"));
     }
 }

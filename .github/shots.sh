@@ -15,14 +15,15 @@ else:
 adb shell cmd uimode night no
 adb shell settings put global sysui_demo_allowed 1; D="adb shell am broadcast -a com.android.systemui.demo -e command"; $D enter; $D clock -e hhmm 1009; $D battery -e level 100 -e plugged false; $D network -e wifi show -e level 4 -e fully true; $D network -e mobile hide; $D notifications -e visible false
 down() { adb shell input swipe 500 1800 500 600 300; sleep 1; }; up() { for q in 1 2 3; do adb shell input swipe 500 1000 500 1900 150; done; sleep 1; }
-open --ei tab 14; snap r0
-open --es lang ru --ei tab 3 --ez pretend true; tap "Sunrise"; sleep 3; down; down; tap "Отправить на часы"; sleep 2; tap "Отправить"; sleep 5
-open --es lang ru --ei tab 3; tap "Отправленные циферблаты: отправить снова"; sleep 2; snap f1
-open --es lang fr --ei tab 3; tap "Télécharger des cadrans de GitHub"; sleep 15; snap f2
-open --es lang ar --ei tab 3; tap "تنزيل واجهات من GitHub"; sleep 15; snap f3
-open --es lang de --ei tab 0 --ez update true; sleep 8; snap f4
-open --es lang en --ei tab 0; snap e0; open --es lang en --ei tab 2; snap e1; open --es lang en --ei tab 5; down; snap e2; open --es lang en --ei tab 4; snap e3
-adb exec-out run-as $P cat files/log.txt </dev/null | grep Untranslated | cut -c17- | sort | uniq -c > shots/untranslated.txt
-timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -90 > shots/applog.txt
-adb logcat -d -b crash > shots/crash.txt
-adb logcat -d | grep -iE "PackageInstaller|watch9" | tail -60 > shots/log.txt
+L=${1:-en}
+# a text of this language, by its English key
+w() { sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt | head -1; }
+for t in 0 1 2 3 4 5 6 7 8 9 11 12 13 14; do open --es lang $L --ei tab $t; snap ${L}_$t; case $t in 0|1|4|5) down; snap ${L}_${t}b;; esac; done
+open --es lang $L --ei tab 1 --ez week true; snap ${L}_w
+open --es lang $L --ei tab 3 --ez pretend true; tap "Sunrise"; sleep 3; tap "$(w 'My own layout, with live steps and more')"; sleep 4; snap ${L}_f0; tap "$(w 'Analog clock hands')"; sleep 3; down; down; snap ${L}_f1; tap "$(w 'Send to watch')"; sleep 2; snap ${L}_f2; tap "$(w 'Send')"; sleep 5
+open --es lang $L --ei tab 3; tap "$(w 'Sent faces: send one again')"; sleep 2; snap ${L}_f3
+open --es lang $L --ei tab 3; tap "$(w 'Download faces from GitHub')"; sleep 12; snap ${L}_f4
+adb exec-out run-as $P cat files/log.txt </dev/null | grep Untranslated | cut -c17- | sort | uniq -c > shots/${L}_untranslated.txt
+timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -90 > shots/${L}_applog.txt
+adb logcat -d -b crash > shots/${L}_crash.txt
+adb logcat -d | grep -iE "PackageInstaller|watch9" | tail -60 > shots/${L}_log.txt

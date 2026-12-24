@@ -1,3 +1,6 @@
+## 0.31 (code 31)
+- New languages: Spanish, Portuguese (Brazil), Italian, Ukrainian and Turkish. That makes eleven
+
 ## 0.30 (code 30)
 - New: Language, in Settings. English, Russian, Polish, German, French and Arabic (right to left), or the same as the phone
 - Faces with your own layout use the chosen language for the days and small words, such as STEPS

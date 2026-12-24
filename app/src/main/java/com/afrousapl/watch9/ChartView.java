@@ -29,7 +29,7 @@ class ChartView extends View {
         }
         for (int h = 0; h <= 24; h += 6) {
             p.setTextAlign(h == 0 ? Paint.Align.LEFT : h == 24 ? Paint.Align.RIGHT : Paint.Align.CENTER);
-            c.drawText(String.format("%02d:00", h % 24), left + (right - left) * h / 24, getHeight() - 4 * d, p);
+            c.drawText(String.format(L.numbers(), "%02d:00", h % 24), left + (right - left) * h / 24, getHeight() - 4 * d, p);
         }
         p.setColor(color);
         float w = (right - left) / v.length, px = 0, py = 0;

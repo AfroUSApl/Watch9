@@ -10,7 +10,7 @@ import java.util.regex.*;
  * The files write # for a number and $ for a name. A text made of several known parts ("On: water, period") is translated part by part. */
 final class L {
     /** "" follows the phone. */
-    static final String[] CODES = {"", "en", "ru", "pl", "de", "fr", "ar"}, NAMES = {"Same as phone", "English", "Русский", "Polski", "Deutsch", "Français", "العربية"};
+    static final String[] CODES = {"", "en", "es", "pt", "fr", "de", "it", "pl", "ru", "uk", "tr", "ar"}, NAMES = {"Same as phone", "English", "Español", "Português (BR)", "Français", "Deutsch", "Italiano", "Polski", "Русский", "Українська", "Türkçe", "العربية"};
     private static volatile Map<String, String> words = Collections.emptyMap();
     private static volatile String code = "en";
     private static volatile Locale locale = Locale.UK;

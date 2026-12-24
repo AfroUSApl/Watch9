@@ -31,5 +31,5 @@ class SleepView extends View {
             p.setColor(COLOR[r]); c.drawRect(x, h * r + 4 * d, Math.max(e, x + d), h * (r + 1) - 4 * d, p); x = e;
         }
     }
-    static String clock(int local) { long s = local & 0xFFFFFFFFL; return String.format("%02d:%02d", s / 3600 % 24, s / 60 % 60); }
+    static String clock(int local) { long s = local & 0xFFFFFFFFL; return String.format(L.numbers(), "%02d:%02d", s / 3600 % 24, s / 60 % 60); }
 }
