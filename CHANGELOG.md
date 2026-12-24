@@ -1,3 +1,6 @@
+## 0.33 (code 33)
+- Storage: every line now explains what it is and whether it is safe to delete
+
 ## 0.32 (code 32)
 - New: Storage, in Settings. Shows how much space the downloaded faces, your other faces, the sent faces and temporary files take on the phone
 - Buttons to delete all downloaded faces, all faces in the app, the sent faces or the temporary files. Faces on the watch stay there
