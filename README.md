@@ -30,6 +30,7 @@ The app checks for updates here on GitHub and installs them when you agree.
 - **Tools:** find watch, find phone, take a photo from the watch
 - **Watch settings:** raise to wake, step goal, 12 or 24-hour clock, units, all-day heart rate
 - **Watch faces:** see below
+- **Storage:** see how much space the faces take on the phone, and delete all downloaded faces with one button
 - **Languages:** English, Español, Português (Brasil), Français, Deutsch, Italiano, Polski, Русский, Українська, Türkçe, العربية. The texts are plain files in [app/src/main/assets/lang](app/src/main/assets/lang), and corrections are welcome
 - **Theme:** light, dark or the same as the phone, in six colours
 - **Backup:** settings and faces in one file, to move to another phone

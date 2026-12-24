@@ -18,11 +18,14 @@ down() { adb shell input swipe 500 1800 500 600 300; sleep 1; }; up() { for q in
 L=${1:-en}
 # a text of this language, by its English key
 w() { sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt | head -1; }
-for t in 0 1 2 3 4 5 6 7 8 9 11 12 13 14; do open --es lang $L --ei tab $t; snap ${L}_$t; case $t in 0|1|4|5) down; snap ${L}_${t}b;; esac; done
-open --es lang $L --ei tab 1 --ez week true; snap ${L}_w
-open --es lang $L --ei tab 3 --ez pretend true; tap "Sunrise"; sleep 3; tap "$(w 'My own layout, with live steps and more')"; sleep 4; snap ${L}_f0; tap "$(w 'Analog clock hands')"; sleep 3; down; down; snap ${L}_f1; tap "$(w 'Send to watch')"; sleep 2; snap ${L}_f2; tap "$(w 'Send')"; sleep 5
-open --es lang $L --ei tab 3; tap "$(w 'Sent faces: send one again')"; sleep 2; snap ${L}_f3
-open --es lang $L --ei tab 3; tap "$(w 'Download faces from GitHub')"; sleep 12; snap ${L}_f4
+k() { v=$(w "$1"); echo "${v:-$1}"; }
+open --es lang $L --ei tab 3 --ez pretend true; tap "Sunrise"; sleep 3; down; down; tap "$(k 'Send to watch')"; sleep 2; tap "$(k 'Send')"; sleep 5
+open --es lang $L --ei tab 3; tap "$(k 'Download faces from GitHub')"; sleep 14; snap ${L}_0; tap "$(k 'Download')"; sleep 4
+open --es lang $L --ei tab 4; down; snap ${L}_1; tap "$(k 'Storage')"; sleep 2; snap ${L}_2
+tap "$(k 'Delete downloaded faces')"; sleep 1; snap ${L}_3; tap "$(k 'Delete')"; sleep 1; snap ${L}_4
+tap "$(k 'Delete sent faces')"; sleep 1; snap ${L}_5; tap "$(k 'Cancel')"; sleep 1; tap "$(k 'Clear temporary files')"; sleep 1
+tap "$(k 'Delete all faces in the app')"; sleep 1; snap ${L}_6; tap "$(k 'Delete')"; sleep 4; snap ${L}_7
+adb exec-out run-as $P ls -R files/faces files/sent cache </dev/null > shots/${L}_ls.txt; tap "$(k 'Faces')"; sleep 1; snap ${L}_8
 adb exec-out run-as $P cat files/log.txt </dev/null | grep Untranslated | cut -c17- | sort | uniq -c > shots/${L}_untranslated.txt
 timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -90 > shots/${L}_applog.txt
 adb logcat -d -b crash > shots/${L}_crash.txt

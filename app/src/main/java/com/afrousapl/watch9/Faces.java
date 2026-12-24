@@ -25,12 +25,16 @@ final class Faces {
     static File original(File f) { return new File(f.getParentFile(), name(f) + ".bcs"); }
     /** Which file on GitHub this face came from. */
     private static File source(File f) { return new File(f.getParentFile(), name(f) + ".src"); }
-    /** Faces that came from GitHub, by the fingerprint of their file. */
-    static Map<String, File> downloaded(Context c) {
+    /** Which file on GitHub each face came from, by its fingerprint. */
+    static Map<String, File> sources(Context c) {
         Map<String, File> m = new HashMap<>();
-        for (File f : all(c)) if (source(f).exists()) try { m.put(new String(java.nio.file.Files.readAllBytes(source(f).toPath())), f); } catch (IOException ignored) {}
+        for (File f : downloaded(c)) try { m.put(new String(java.nio.file.Files.readAllBytes(source(f).toPath())), f); } catch (IOException ignored) {}
         return m;
     }
+    /** Every face that came from GitHub, also one that was downloaded twice. */
+    static List<File> downloaded(Context c) { List<File> l = all(c); l.removeIf(f -> !source(f).exists()); return l; }
+    /** All files of one face together. */
+    static long size(File f) { long n = f.length() + thumb(f).length() + original(f).length() + source(f).length(); for (int i = frames(f) - 1; i > 0; i--) n += frame(f, i).length(); return n; }
     private static void mark(File f, String from) throws IOException { if (from != null) try (OutputStream o = new FileOutputStream(source(f))) { o.write(from.getBytes()); } }
     static int frames(File f) { int n = 1; while (frame(f, n).exists()) n++; return n; }
     static void delete(File f) { for (int i = frames(f) - 1; i > 0; i--) frame(f, i).delete(); thumb(f).delete(); original(f).delete(); source(f).delete(); f.delete(); }

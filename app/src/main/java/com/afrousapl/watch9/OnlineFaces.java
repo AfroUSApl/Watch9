@@ -86,7 +86,7 @@ public class OnlineFaces extends Base {
         work.execute(this::tidy);
         list();
     }
-    @Override protected void onResume() { super.onResume(); have = Faces.downloaded(this); adapter.notifyDataSetChanged(); }
+    @Override protected void onResume() { super.onResume(); have = Faces.sources(this); adapter.notifyDataSetChanged(); }
     @Override protected void onDestroy() { super.onDestroy(); work.shutdownNow(); }
     private int dp(int v) { return Ui.dp(this, v); }
     private void ui(Runnable r) { runOnUiThread(() -> { if (!isFinishing() && !isDestroyed()) r.run(); }); }
@@ -119,7 +119,7 @@ public class OnlineFaces extends Base {
             ui(() -> {
                 if (n != turn) return;      // another collection was chosen meanwhile
                 again.setEnabled(true);
-                items.clear(); items.addAll(found); have = Faces.downloaded(this); adapter.notifyDataSetChanged();
+                items.clear(); items.addAll(found); have = Faces.sources(this); adapter.notifyDataSetChanged();
                 note.setText(L.first(L.t(bad != null ? bad : found.isEmpty() ? "No faces yet. Upload .bin files to the Faces folder on GitHub and they will show up here."
                         : (found.size() == 1 ? "1 face" : found.size() + " faces") + (s.other ? " from fbiego's collection. You get the picture or animation, and add the live clock and numbers yourself." : ""))));
             });
@@ -230,7 +230,7 @@ public class OnlineFaces extends Base {
         work.execute(() -> {
             String e;
             try { e = Faces.add(this, t.name + ".bin", bytes(t.url, t.sha), t.sha); if (e != null) t.state = BAD; } catch (Exception x) { WatchService.log("! Face from GitHub, " + t.name + ": " + x); e = t.name + ": could not be downloaded. Check the internet connection and try again."; }
-            String bad = e; Map<String, File> now = Faces.downloaded(this);
+            String bad = e; Map<String, File> now = Faces.sources(this);
             ui(() -> { t.adding = false; have = now; adapter.notifyDataSetChanged(); Toast.makeText(this, bad == null ? L.t("$ added to your faces", t.name) : L.t(bad), Toast.LENGTH_LONG).show(); });
         });
     }

@@ -23,13 +23,17 @@ import java.util.*;
 @SuppressLint({"MissingPermission", "SetTextI18n"})
 public class MainActivity extends Base {
     private static final String[] TABS = {"Home", "Health", "Watch", "Faces", "Settings"}, DAYS = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-    private static final int WATCH = 2, REMINDERS = 5, WATCH_SETTINGS = 6, SETTINGS = 4, NOTICES = 7, CALLS = 8, WEATHER = 9, CONNECTION = 10, THEME = 11, BACKUP = 12, ABOUT = 13, LANGUAGE = 14;
-    private static final String[] SUB = {"Reminders", "Watch settings", "Notifications", "Calls", "Weather", "Connection", "Theme", "Backup", "About the app", "Language"};   // from number 5: two opened from Watch, the others from Settings
+    private static final int WATCH = 2, REMINDERS = 5, WATCH_SETTINGS = 6, SETTINGS = 4, NOTICES = 7, CALLS = 8, WEATHER = 9, CONNECTION = 10, THEME = 11, BACKUP = 12, ABOUT = 13, LANGUAGE = 14, STORAGE = 15;
+    private static final String[] SUB = {"Reminders", "Watch settings", "Notifications", "Calls", "Weather", "Connection", "Theme", "Backup", "About the app", "Language", "Storage"};   // from number 5: two opened from Watch, the others from Settings
     private static int parent(int n) { return n < 5 ? n : n <= WATCH_SETTINGS ? WATCH : SETTINGS; }
     private int ink, mute, card, accent, line, tab;
     private final ScrollView[] pages = new ScrollView[5 + SUB.length];
     private final LinearLayout[] tabs = new LinearLayout[5];
     private static final int[] ICONS = {R.drawable.ic_home, R.drawable.ic_heart, R.drawable.ic_watch, R.drawable.ic_faces, R.drawable.ic_tune};
+    private static final String[] STORED = {"Downloaded faces", "Other faces in the app", "Sent faces", "Temporary files", "Settings, health readings and log", "All together", "Free on this phone"};
+    private final TextView[] storageText = new TextView[STORED.length];
+    private TextView storageOn;
+    private Storage stored;
     private RingView ring;
     private ChartView todayChart;
     private WeekView stepWeek, heartWeek, oxWeek, sleepWeek;
@@ -71,7 +75,7 @@ public class MainActivity extends Base {
             pages[i].addView(page);
             body.addView(pages[i], new FrameLayout.LayoutParams(-1, -1));
             if (i == 0) home(); else if (i == 1) health(); else if (i == 2) watch(); else if (i == 3) faces(); else if (i == 4) settings(); else if (i == REMINDERS) reminders(); else if (i == WATCH_SETTINGS) watchSettings();
-            else if (i == NOTICES) notices(); else if (i == CALLS) calls(); else if (i == WEATHER) weatherPage(); else if (i == CONNECTION) connection(); else if (i == THEME) theme(); else if (i == BACKUP) backup(); else if (i == ABOUT) aboutApp(); else language();
+            else if (i == NOTICES) notices(); else if (i == CALLS) calls(); else if (i == WEATHER) weatherPage(); else if (i == CONNECTION) connection(); else if (i == THEME) theme(); else if (i == BACKUP) backup(); else if (i == ABOUT) aboutApp(); else if (i == LANGUAGE) language(); else storage();
             if (i > 4) continue;
             int n = i;
             LinearLayout t = tabs[i] = new LinearLayout(this);
@@ -108,6 +112,7 @@ public class MainActivity extends Base {
         tab = n;
         if (getActionBar() != null) { if (n > 4) { getActionBar().setTitle(L.t(SUB[n - 5])); getActionBar().show(); } else getActionBar().hide(); }
         for (int i = 0; i < pages.length; i++) pages[i].setVisibility(i == n ? View.VISIBLE : View.GONE);
+        if (n == SETTINGS || n == STORAGE) measure();
         n = parent(n);
         for (int i = 0; i < 5; i++) {
             int col = i == n ? Ui.onAccent(this) : mute;
@@ -318,6 +323,7 @@ public class MainActivity extends Base {
         TextView lang = opener("Language", v -> sub(LANGUAGE)); int at = Math.max(0, Arrays.asList(L.CODES).indexOf(L.chosen(this)));
         lang.setText(L.t(L.NAMES[at]) + (L.t("Language").equals("Language") ? "" : "  ·  Language"));      // so that it can be found again after a wrong tap
         opener("Backup", v -> sub(BACKUP)).setText(L.t("Settings and faces in one file"));
+        storageOn = opener("Storage", v -> sub(STORAGE));
         appOn = opener("About the app", v -> sub(ABOUT));
     }
     private void notices() {
@@ -385,6 +391,40 @@ public class MainActivity extends Base {
         if (WatchService.prefs(this).getInt(key, 0) == n) return;
         WatchService.prefs(this).edit().putInt(key, n).apply(); recreate();
     }
+    private void storage() {
+        LinearLayout c = section("Used by Watch9");
+        for (int i = 0; i < storageText.length; i++) {
+            LinearLayout r = row(c); TextView n = text(r, STORED[i], 15, i == 5 ? ink : mute); n.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1)); n.setPadding(0, 0, dp(12), 0);
+            storageText[i] = text(r, "…", 15, ink); storageText[i].setLayoutParams(new LinearLayout.LayoutParams(-2, -2)); if (i == 5) { n.setTypeface(Typeface.DEFAULT_BOLD); storageText[i].setTypeface(Typeface.DEFAULT_BOLD); }
+        }
+        text(c, "Faces are kept in the app's own folder on this phone, where other apps cannot see them. Uninstalling Watch9 removes them, so make a backup first.", 13, mute).setPadding(0, dp(10), 0, 0);
+        c = section("Free up space");
+        button(row(c), "Delete downloaded faces", v -> clean("Delete downloaded faces", stored == null ? 0 : stored.downloads, stored == null ? 0 : stored.downloadBytes, "You can download them again from GitHub.", () -> Storage.deleteDownloads(this)));
+        button(row(c), "Delete all faces in the app", v -> clean("Delete all faces in the app", stored == null ? 0 : stored.downloads + stored.others, stored == null ? 0 : stored.downloadBytes + stored.otherBytes, "This includes the ones you added yourself. Without a backup or the original files they are gone.", () -> Storage.deleteFaces(this)));
+        button(row(c), "Delete sent faces", v -> clean("Delete sent faces", stored == null ? 0 : stored.sent, stored == null ? 0 : stored.sentBytes, "The watch cannot give them back. Without a backup they are gone.", () -> Storage.deleteSent(this)));
+        button(row(c), "Clear temporary files", v -> { if (stored != null && stored.temporaryBytes > 0) work(() -> Storage.deleteTemporary(this)); else toast("Nothing to delete"); });
+        text(c, "This only cleans the phone. Faces on the watch stay there.", 13, mute).setPadding(0, dp(10), 0, 0);
+    }
+    /** Asks first, with the number and the size. */
+    private void clean(String title, int count, long bytes, String warning, Runnable delete) {
+        if (count == 0) { toast("Nothing to delete"); return; }
+        new AlertDialog.Builder(this).setTitle(L.t(title)).setMessage(L.first(L.t(count + (count == 1 ? " face" : " faces"))) + L.comma() + L.t(Storage.text(bytes)) + ".\n\n" + L.t(warning) + " " + L.t("Faces on the watch stay there."))
+                .setPositiveButton(L.t("Delete"), (d, w) -> { WatchService.log(title + ": " + count); work(delete); }).setNegativeButton(L.t("Cancel"), null).show();
+    }
+    private void work(Runnable r) { new Thread(() -> { r.run(); runOnUiThread(() -> { if (isFinishing() || isDestroyed()) return; toast("Deleted"); draw(); measure(); }); }).start(); }
+    /** Adds up the files in the background and shows the result. */
+    private void measure() {
+        new Thread(() -> {
+            Storage s = Storage.read(this);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                stored = s; storageOn.setText(L.t(Storage.text(s.all())));
+                String[] t = {part(s.downloads, s.downloadBytes), part(s.others, s.otherBytes), part(s.sent, s.sentBytes), Storage.text(s.temporaryBytes), Storage.text(s.restBytes), Storage.text(s.all()), Storage.text(s.free)};
+                for (int i = 0; i < t.length; i++) storageText[i].setText(L.t(t[i]));
+            });
+        }).start();
+    }
+    private static String part(int count, long bytes) { return count == 0 ? "–" : count + "  ·  " + Storage.text(bytes); }
     private void backup() {
         LinearLayout c = section("Move to another phone");
         text(c, "Saves your settings, the faces in the app and the sent faces in one file. Alarms and reminders are kept by the watch itself. Health readings and the log are not in the file.", 15, mute);
