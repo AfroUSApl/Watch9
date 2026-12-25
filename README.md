@@ -11,7 +11,15 @@ An Android companion app for the "Watch 9" smartwatch. No account, no ads, no cl
 *Screenshots show sample data.*
 
 ## Which watch
-Made for the "Watch 9" with firmware `NJY-N4Q-1.1.7` and a 240 × 294 screen. Many different watches are sold under similar names, so check the firmware in the watch's About screen first. Other `NJY` watches may work, but have not been tried.
+Made for the "Watch 9" with firmware `NJY-N4Q-1.1.7` and a 240 × 294 screen. Many different watches are sold under similar names, so check the firmware in the watch's About screen first. Other watches of the same family may work too.
+
+**Other watches, reported by users**
+
+| Watch | Firmware | Phone | Confirmed working |
+|---|---|---|---|
+| "Watch Ultra" (Microwear Ultra 5 family) | `NJ-K4J-1.1.3`, UI `U3Y_1.0` | Android 15 | Pairing, time, notifications, weather, own-layout faces |
+
+Does it work on yours? Tell us in an [issue](../../issues), with the watch's name and firmware. Please don't post its hardware code or Bluetooth address.
 
 ## Install
 1. Download `Watch9.apk` from [Releases](../../releases/latest) and open it. Allow your browser or file app to install apps if Android asks. Needs Android 10 or newer.
