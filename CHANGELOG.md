@@ -1,3 +1,6 @@
+## 0.34 (code 34)
+- New: Send a report, in Settings, About the app. It sends the log to the developer without an account. Health readings, messages, names, your town and the watch's address are taken out, and you can read the report before it goes
+
 ## 0.33 (code 33)
 - Storage: every line now explains what it is and whether it is safe to delete
 

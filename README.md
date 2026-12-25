@@ -85,6 +85,7 @@ Everything has also been run on a virtual phone with Android 13.
 Readings, reminders and faces stay on your phone and watch. The internet is used only for:
 - app updates and faces, from GitHub
 - weather, from [open-meteo.com](https://open-meteo.com), if you choose a town
+- a report to the developer through Google Forms, only when you press **Send**. Health readings, messages, app and face names, your town and the watch's address are taken out first, and you can read the report before it goes
 
 The text of your messages and your cycle dates are kept out of the log. Look through a log before you share it: it does hold readings and the watch's Bluetooth messages.
 
@@ -93,7 +94,7 @@ The text of your messages and your cycle dates are kept out of the log. Look thr
 - **A face looks wrong:** hold the watch screen and pick another face.
 - **A face will not send:** charge the watch to at least 30% and leave both devices alone until it is done.
 - **An update hangs:** wait for **Try again** to appear.
-- **Anything else:** open an [issue](../../issues) with the log from **Settings → About the app → Open log**.
+- **Anything else:** use **Settings → About the app → Send a report**, or open an [issue](../../issues).
 
 ## For developers
 Plain Java with no libraries, built by GitHub Actions. `./gradlew testDebugUnitTest assembleDebug` builds and tests it. Useful places to start:

@@ -459,7 +459,9 @@ public class MainActivity extends Base {
         r = row(c);
         button(r, "What's new", v -> web("/blob/main/CHANGELOG.md"));
         button(r, "GitHub page", v -> web(""));
-        button(row(c), "Open log", v -> startActivity(new Intent(this, LogActivity.class)));
+        r = row(c);
+        button(r, "Open log", v -> startActivity(new Intent(this, LogActivity.class)));
+        if (ReportDialog.available()) { button(r, "Send a report", v -> ReportDialog.show(this)); text(c, "Something does not work? Send a report to the developer. You can read it before it goes.", 13, mute).setPadding(0, dp(8), 0, 0); }
         text(c, "Made by AfroUSApl. Not connected with the maker of the watch.", 13, mute).setPadding(0, dp(8), 0, 0);
     }
     private void web(String page) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/AfroUSApl/Watch9" + page))); } catch (ActivityNotFoundException e) { toast("No browser on this phone"); } }
