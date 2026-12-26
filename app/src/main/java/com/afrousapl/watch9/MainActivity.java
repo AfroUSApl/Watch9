@@ -130,6 +130,12 @@ public class MainActivity extends Base {
 
     // ---- pages
     private void home() {
+        countBox = section("Help count Watch9 users?");
+        text(countBox, STATS, 15, ink);
+        text(countBox, "You can change this later in About the app.", 13, mute).setPadding(0, dp(6), 0, 0);
+        LinearLayout cr = row(countBox);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1); cp.setMargins(dp(3), 0, dp(3), 0); cr.addView(Ui.button(this, "Yes, count me", true, v -> { Stats.choose(this, true); draw(); }), cp);
+        button(cr, "No thanks", v -> { Stats.choose(this, false); draw(); });
         LinearLayout c = section(null);
         status = text(c, "", 20, ink); status.setTypeface(Typeface.DEFAULT_BOLD);
         battery = text(c, "", 15, mute);
@@ -319,12 +325,6 @@ public class MainActivity extends Base {
     }
     private void settings() {
         fixBox = section("Needs your attention");
-        countBox = section("Help count Watch9 users?");
-        text(countBox, STATS, 15, ink);
-        text(countBox, "You can change this later in About the app.", 13, mute).setPadding(0, dp(6), 0, 0);
-        LinearLayout cr = row(countBox);
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1); cp.setMargins(dp(3), 0, dp(3), 0); cr.addView(Ui.button(this, "Yes, count me", true, v -> { Stats.choose(this, true); draw(); }), cp);
-        button(cr, "No thanks", v -> { Stats.choose(this, false); draw(); });
         noticesOn = opener("Notifications", v -> sub(NOTICES));
         callsOn = opener("Calls", v -> sub(CALLS));
         weatherOn = opener("Weather", v -> sub(WEATHER));
