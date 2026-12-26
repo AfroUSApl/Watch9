@@ -628,3 +628,5 @@ Report sent, thank you => Отчёт отправлен, спасибо
 The report could not be sent => Не удалось отправить отчёт
 Report number: $ => Номер отчёта: $
 If you also write on GitHub, please mention this number. => Если вы напишете и на GitHub, укажите этот номер.
+The form did not accept it (code #). => Форма его не приняла (код #).
+Please write on GitHub instead. => Напишите, пожалуйста, на GitHub.

@@ -7,8 +7,8 @@ android {
         applicationId "com.afrousapl.watch9"
         minSdk 29
         targetSdk 34
-        versionCode 34
-        versionName "0.34"
+        versionCode 35
+        versionName "0.35"
     }
     // The release key is not in this repository: GitHub Actions decodes it from Secrets.
     // Without it the build uses a debug key, and later builds will not install as updates.

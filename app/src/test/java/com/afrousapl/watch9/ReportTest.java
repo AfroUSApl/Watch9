@@ -38,8 +38,11 @@ public class ReportTest {
     }
     @Test public void fits() {
         StringBuilder b = new StringBuilder(); for (int i = 0; i < 9000; i++) b.append("line ").append(i).append('\n');
-        String r = Report.fit("head", b.toString());
+        for (int most : Report.SIZES) { String s = Report.fit("head", b.toString(), most); assertTrue(most + ": " + s.length(), s.length() <= most && s.length() > most - 50); assertTrue("start", s.startsWith("head\n\n…\nline ")); }
+        assertEquals("a long message leaves no room", "0123456789\n\n…\n", Report.fit("0123456789", b.toString(), 5));
+        assertEquals("ab\tc\n\nd\ne", Report.fit("a\u0000b\tc", "d\n\u0007e\ud83d", 1000));
+        String r = Report.fit("head", b.toString(), Report.MOST);
         assertTrue(r.length() + " long", r.length() <= Report.MOST && r.length() > Report.MOST - 50); assertTrue("end", r.startsWith("head") && r.endsWith("line 8999\n"));
-        assertEquals("head\n\nshort", Report.fit("head", "short"));
+        assertEquals("head\n\nshort", Report.fit("head", "short", Report.MOST));
     }
 }

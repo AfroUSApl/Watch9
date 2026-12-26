@@ -628,3 +628,5 @@ Report sent, thank you => Rapor gönderildi, teşekkürler
 The report could not be sent => Rapor gönderilemedi
 Report number: $ => Rapor numarası: $
 If you also write on GitHub, please mention this number. => GitHub'da da yazarsanız lütfen bu numarayı belirtin.
+The form did not accept it (code #). => Form kabul etmedi (kod #).
+Please write on GitHub instead. => Lütfen bunun yerine GitHub'da yazın.

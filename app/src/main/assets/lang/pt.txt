@@ -628,3 +628,5 @@ Report sent, thank you => Relatório enviado, obrigado
 The report could not be sent => Não foi possível enviar o relatório
 Report number: $ => Número do relatório: $
 If you also write on GitHub, please mention this number. => Se você também escrever no GitHub, mencione este número.
+The form did not accept it (code #). => O formulário não o aceitou (código #).
+Please write on GitHub instead. => Escreva no GitHub, por favor.

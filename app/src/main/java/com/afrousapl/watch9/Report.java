@@ -10,6 +10,8 @@ final class Report {
     static final String FORM = "https://docs.google.com/forms/d/e/1FAIpQLSfXqTmBqBPKzA5fDmExfy663_ikZi6CZtF7f4rqhz4hjE2TSA/formResponse", FIELD = "entry.237377528";
     /** A cell of the table behind the form holds 50,000 characters. */
     static final int MOST = 45_000;
+    /** If the form refuses a report, a shorter one is tried, with the newest part of the log. */
+    static final int[] SIZES = {MOST, 20_000, 9_000, 4_000};
     private static final Set<Integer> SAFE = new HashSet<>(Arrays.asList(Proto.FIRMWARE, Proto.UI, Proto.FEATURES, Proto.BATTERY, Proto.FACE_START, Proto.FACE_DATA, Proto.FACE_END, Proto.CAMERA));
     private static final Pattern HEX = Pattern.compile("(?:[0-9A-F]{2} )*[0-9A-F]{2}"), SENT = Pattern.compile("> (.*?)  ((?:[0-9A-F]{2} )*[0-9A-F]{2})");
     private static final String[][] RULES = {
@@ -55,9 +57,13 @@ final class Report {
     }
     private static int[] bytes(String hex) { String[] p = hex.split(" "); int[] b = new int[p.length]; for (int i = 0; i < b.length; i++) b[i] = Integer.parseInt(p[i], 16); return b; }
     /** The beginning, and as much of the end of the log as fits. */
-    static String fit(String head, String log) {
-        int room = Math.max(0, MOST - head.length() - 4);
-        return head + "\n\n" + (log.length() <= room ? log : "…\n" + log.substring(log.indexOf('\n', log.length() - room) + 1));
+    static String fit(String head, String log, int most) {
+        String h = plain(head), l = plain(log);
+        int room = Math.max(0, most - h.length() - 4);
+        if (l.length() > room) { int from = l.indexOf('\n', l.length() - room); l = "…\n" + (from < 0 ? "" : l.substring(from + 1)); }
+        return h + "\n\n" + l;
     }
+    /** Without control characters and halves of a symbol, which a form does not take. */
+    private static String plain(String s) { return s.replaceAll("[\\p{Cntrl}&&[^\n\t]]|\\p{Cs}|[\\uFFFE\\uFFFF]", ""); }
     private Report() {}
 }

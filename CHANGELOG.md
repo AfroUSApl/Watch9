@@ -1,3 +1,7 @@
+## 0.35 (code 35)
+- Send a report: if the form refuses a long report, a shorter one is sent, and the phone and watch details always stay in it
+- If it still fails, the app now shows the real reason
+
 ## 0.34 (code 34)
 - New: Send a report, in Settings, About the app. It sends the log to the developer without an account. Health readings, messages, names, your town and the watch's address are taken out, and you can read the report before it goes
 

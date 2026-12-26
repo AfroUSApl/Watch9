@@ -29,7 +29,7 @@ public class LangTest {
         "1 face. The newest 40 are kept.", "17 faces. The newest 40 are kept.", "This face is for another screen size. It was not sent.", "It goes to the watch exactly as before (208 KB). " + KEEP, "1 face restored", "4 faces restored", "4 faces saved",
         "199 faces from fbiego's collection. You get the picture or animation, and add the live clock and numbers yourself.", "No answer from GitHub. Check the internet connection. This is the list from last time.", "1.4 MB", "208 KB", "X8 Ultra (best fit)", "950 lines, showing the last 500",
         "This phone has no front camera", "The camera did not start (4)", "Watch9 v0.30 is up to date.", "Watch9 v0.30 is available", "Installed: v0.29  ·  Download: 1.4 MB\n\nWhat's new", "Downloading Watch9 v0.30…", "0.7 MB of 1.4 MB  ·  50%", "300 KB of 1.4 MB  ·  20%", "✓  Downloaded, 1.4 MB\nChecking the file…",
-        "✓  Downloaded, 1.4 MB\n✓  File checked\nInstalling Watch9 v0.30…", "Updated to v0.30", "Watch9 updated to v0.30", "7 days", "1½ hours", "The watch cannot use 00:00. Choose 00:01 or 23:59.", "Enter a number from 500 to 100,000"};
+        "✓  Downloaded, 1.4 MB\n✓  File checked\nInstalling Watch9 v0.30…", "Updated to v0.30", "Watch9 updated to v0.30", "7 days", "1½ hours", "The watch cannot use 00:00. Choose 00:01 or 23:59.", "Enter a number from 500 to 100,000", "The form did not accept it (code 400). Please write on GitHub instead."};
 
     @Test public void filesAreComplete() throws IOException {
         Set<String> all = words("ru").keySet(); assertTrue("only " + all.size(), all.size() > 550);

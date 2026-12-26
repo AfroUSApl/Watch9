@@ -628,3 +628,5 @@ Report sent, thank you => Звіт надіслано, дякуємо
 The report could not be sent => Не вдалося надіслати звіт
 Report number: $ => Номер звіту: $
 If you also write on GitHub, please mention this number. => Якщо напишете й на GitHub, вкажіть цей номер.
+The form did not accept it (code #). => Форма його не прийняла (код #).
+Please write on GitHub instead. => Напишіть, будь ласка, на GitHub.
