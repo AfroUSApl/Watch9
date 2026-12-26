@@ -1,0 +1,42 @@
+26/12 00:52:16  App started, version 0.37
+26/12 00:52:17  Untranslated: Wybierz miasto w ustawieniach
+26/12 00:52:17  Untranslated: aby widzieć pogodę tutaj i na zegarku.
+26/12 00:52:18  Untranslated: Polski
+26/12 00:52:18  Untranslated: Watch9
+26/12 00:52:18  Untranslated: English
+26/12 00:52:18  Untranslated: Español
+26/12 00:52:18  Untranslated: Português (BR)
+26/12 00:52:18  Untranslated: Français
+26/12 00:52:18  Untranslated: Deutsch
+26/12 00:52:18  Untranslated: Italiano
+26/12 00:52:18  Untranslated: Türkçe
+26/12 00:52:18  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:18  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:18  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:18  Untranslated: Ealing
+26/12 00:52:18  Untranslated: Greater London
+26/12 00:52:18  Untranslated: United Kingdom
+26/12 00:52:18  Untranslated: Dzisiaj od 4° do 10°
+26/12 00:52:18  Untranslated: 07:30   pon
+26/12 00:52:18  Untranslated: wt
+26/12 00:52:18  Untranslated: czw
+26/12 00:52:18  Untranslated: 09:00   raz
+26/12 00:52:18  Untranslated: Oprogramowanie NJY-N4Q-1.1.7
+26/12 00:52:19  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:19  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:19  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:23  Update check: newest is 0.36
+26/12 00:52:25  Test, not sent: install, 0.37, Android 13, unknown Android SDK built for x86_64
+26/12 00:52:27  App started, version 0.37
+26/12 00:52:27  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:27  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:27  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:27  Untranslated: Ealing
+26/12 00:52:27  Untranslated: Greater London
+26/12 00:52:27  Untranslated: United Kingdom
+26/12 00:52:27  Untranslated: Dzisiaj od 4° do 10°
+26/12 00:52:27  Untranslated: 07:30   pon
+26/12 00:52:27  Untranslated: wt
+26/12 00:52:27  Untranslated: czw
+26/12 00:52:27  Untranslated: 09:00   raz
+26/12 00:52:27  Untranslated: Oprogramowanie NJY-N4Q-1.1.7

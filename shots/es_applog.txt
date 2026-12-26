@@ -1,0 +1,36 @@
+26/12 00:52:39  App started, version 0.37
+26/12 00:52:40  Untranslated: Español
+26/12 00:52:40  Untranslated: Watch9
+26/12 00:52:40  Untranslated: English
+26/12 00:52:40  Untranslated: Português (BR)
+26/12 00:52:40  Untranslated: Français
+26/12 00:52:40  Untranslated: Deutsch
+26/12 00:52:40  Untranslated: Italiano
+26/12 00:52:40  Untranslated: Polski
+26/12 00:52:40  Untranslated: Türkçe
+26/12 00:52:40  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:40  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:41  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:41  Untranslated: Ealing
+26/12 00:52:41  Untranslated: Greater London
+26/12 00:52:41  Untranslated: United Kingdom
+26/12 00:52:41  Untranslated: Hoy de 4° a 10°
+26/12 00:52:41  Untranslated: 07:30   lun mar mié jue vie
+26/12 00:52:41  Untranslated: 09:00   una vez
+26/12 00:52:41  Untranslated: Firmware NJY-N4Q-1.1.7
+26/12 00:52:42  Update check: newest is 0.36
+26/12 00:52:42  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:42  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:42  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:49  Test, not sent: install, 0.37, Android 13, unknown Android SDK built for x86_64
+26/12 00:52:50  App started, version 0.37
+26/12 00:52:50  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:50  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:50  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:50  Untranslated: Ealing
+26/12 00:52:50  Untranslated: Greater London
+26/12 00:52:50  Untranslated: United Kingdom
+26/12 00:52:50  Untranslated: Hoy de 4° a 10°
+26/12 00:52:50  Untranslated: 07:30   lun mar mié jue vie
+26/12 00:52:50  Untranslated: 09:00   una vez
+26/12 00:52:50  Untranslated: Firmware NJY-N4Q-1.1.7

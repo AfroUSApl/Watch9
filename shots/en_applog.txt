@@ -1,0 +1,13 @@
+26/12 00:52:29  App started, version 0.37
+26/12 00:52:31  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:31  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:31  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:31  Update check: newest is 0.36
+26/12 00:52:32  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:32  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:32  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:39  Test, not sent: install, 0.37, Android 13, unknown Android SDK built for x86_64
+26/12 00:52:40  App started, version 0.37
+26/12 00:52:41  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:41  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:41  Face added: Meadow.bin, 240 x 140, pictures: 2

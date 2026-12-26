@@ -1,0 +1,30 @@
+26/12 00:52:10  App started, version 0.37
+26/12 00:52:11  Untranslated: Watch9
+26/12 00:52:11  Untranslated: English
+26/12 00:52:11  Untranslated: Español
+26/12 00:52:11  Untranslated: Português (BR)
+26/12 00:52:11  Untranslated: Français
+26/12 00:52:11  Untranslated: Deutsch
+26/12 00:52:11  Untranslated: Italiano
+26/12 00:52:11  Untranslated: Polski
+26/12 00:52:11  Untranslated: Türkçe
+26/12 00:52:11  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:11  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:11  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:11  Untranslated: Ealing
+26/12 00:52:11  Untranslated: Greater London
+26/12 00:52:11  Untranslated: United Kingdom
+26/12 00:52:11  Untranslated: البرنامج الثابت NJY-N4Q-1.1.7
+26/12 00:52:13  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:13  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:13  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:16  Update check: newest is 0.36
+26/12 00:52:19  Test, not sent: install, 0.37, Android 13, unknown Android SDK built for x86_64
+26/12 00:52:20  App started, version 0.37
+26/12 00:52:20  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:20  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:20  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:20  Untranslated: Ealing
+26/12 00:52:20  Untranslated: Greater London
+26/12 00:52:20  Untranslated: United Kingdom
+26/12 00:52:20  Untranslated: البرنامج الثابت NJY-N4Q-1.1.7

@@ -1,0 +1,27 @@
+26/12 00:52:10  App started, version 0.37
+26/12 00:52:12  Update check: newest is 0.36
+26/12 00:52:13  Untranslated: Watch9
+26/12 00:52:13  Untranslated: English
+26/12 00:52:13  Untranslated: Español
+26/12 00:52:13  Untranslated: Português (BR)
+26/12 00:52:13  Untranslated: Français
+26/12 00:52:13  Untranslated: Deutsch
+26/12 00:52:13  Untranslated: Italiano
+26/12 00:52:13  Untranslated: Polski
+26/12 00:52:13  Untranslated: Türkçe
+26/12 00:52:13  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:13  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:13  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:13  Untranslated: Ealing
+26/12 00:52:13  Untranslated: Greater London
+26/12 00:52:13  Untranslated: United Kingdom
+26/12 00:52:13  Untranslated: Прошивка NJY-N4Q-1.1.7
+26/12 00:52:22  App started, version 0.37
+26/12 00:52:22  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:22  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:22  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:22  Untranslated: Ealing
+26/12 00:52:22  Untranslated: Greater London
+26/12 00:52:22  Untranslated: United Kingdom
+26/12 00:52:22  Untranslated: Прошивка NJY-N4Q-1.1.7
+26/12 00:52:29  Test, not sent: install, 0.37, Android 13, unknown Android SDK built for x86_64

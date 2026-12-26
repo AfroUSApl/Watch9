@@ -1,0 +1,36 @@
+26/12 00:52:20  App started, version 0.37
+26/12 00:52:21  Untranslated: Türkçe
+26/12 00:52:21  Untranslated: Watch9
+26/12 00:52:21  Untranslated: English
+26/12 00:52:21  Untranslated: Español
+26/12 00:52:21  Untranslated: Português (BR)
+26/12 00:52:21  Untranslated: Français
+26/12 00:52:21  Untranslated: Deutsch
+26/12 00:52:21  Untranslated: Italiano
+26/12 00:52:21  Untranslated: Polski
+26/12 00:52:21  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:21  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:21  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:21  Untranslated: Ealing
+26/12 00:52:21  Untranslated: Greater London
+26/12 00:52:21  Untranslated: United Kingdom
+26/12 00:52:21  Untranslated: Bugün 4° ile 10° arası
+26/12 00:52:21  Untranslated: 07:30   Pzt Sal Çar Per Cum
+26/12 00:52:21  Untranslated: 09:00   bir kez
+26/12 00:52:21  Untranslated: Yazılım NJY-N4Q-1.1.7
+26/12 00:52:22  Update check: newest is 0.36
+26/12 00:52:23  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:23  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:23  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:29  Test, not sent: install, 0.37, Android 13, unknown Android SDK built for x86_64
+26/12 00:52:31  App started, version 0.37
+26/12 00:52:31  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:31  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:31  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:31  Untranslated: Ealing
+26/12 00:52:31  Untranslated: Greater London
+26/12 00:52:31  Untranslated: United Kingdom
+26/12 00:52:31  Untranslated: Bugün 4° ile 10° arası
+26/12 00:52:31  Untranslated: 07:30   Pzt Sal Çar Per Cum
+26/12 00:52:31  Untranslated: 09:00   bir kez
+26/12 00:52:31  Untranslated: Yazılım NJY-N4Q-1.1.7

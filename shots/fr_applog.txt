@@ -1,0 +1,43 @@
+26/12 00:52:20  App started, version 0.37
+26/12 00:52:21  ! Update check failed: java.net.UnknownHostException: Unable to resolve host "github.com": No address associated with hostname
+26/12 00:52:22  Untranslated: Français
+26/12 00:52:22  Untranslated: Watch9
+26/12 00:52:22  Untranslated: English
+26/12 00:52:22  Untranslated: Español
+26/12 00:52:22  Untranslated: Português (BR)
+26/12 00:52:22  Untranslated: Deutsch
+26/12 00:52:22  Untranslated: Italiano
+26/12 00:52:22  Untranslated: Polski
+26/12 00:52:22  Untranslated: Türkçe
+26/12 00:52:22  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:22  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:22  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:22  Untranslated: Ealing
+26/12 00:52:22  Untranslated: Greater London
+26/12 00:52:22  Untranslated: United Kingdom
+26/12 00:52:22  Untranslated: Aujourd'hui de 4° à 10°
+26/12 00:52:22  Untranslated: 07:30   lun
+26/12 00:52:22  Untranslated: mar
+26/12 00:52:22  Untranslated: mer
+26/12 00:52:22  Untranslated: jeu
+26/12 00:52:22  Untranslated: 09:00   une fois
+26/12 00:52:22  Untranslated: Micrologiciel NJY-N4Q-1.1.7
+26/12 00:52:23  Update check: newest is 0.36
+26/12 00:52:25  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:25  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:25  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:28  Test, not sent: install, 0.37, Android 13, unknown Android SDK built for x86_64
+26/12 00:52:30  App started, version 0.37
+26/12 00:52:30  Face added: Night sky.bin, 240 x 280, pictures: 1
+26/12 00:52:30  Face added: Sunrise.bin, 240 x 280, pictures: 1
+26/12 00:52:30  Face added: Meadow.bin, 240 x 140, pictures: 2
+26/12 00:52:30  Untranslated: Ealing
+26/12 00:52:30  Untranslated: Greater London
+26/12 00:52:30  Untranslated: United Kingdom
+26/12 00:52:30  Untranslated: Aujourd'hui de 4° à 10°
+26/12 00:52:30  Untranslated: 07:30   lun
+26/12 00:52:30  Untranslated: mar
+26/12 00:52:30  Untranslated: mer
+26/12 00:52:30  Untranslated: jeu
+26/12 00:52:30  Untranslated: 09:00   une fois
+26/12 00:52:30  Untranslated: Micrologiciel NJY-N4Q-1.1.7
