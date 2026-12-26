@@ -1,0 +1,16 @@
+name: Attach the reader
+on:
+  push:
+    branches: [ reader-attach ]
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: reader-output }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          echo "a5c384e7286cbcc7d2fcb7bfd58f28cd0218b83d41b50239559895fb4e2fec2a  out/Watch9_EPROM_Reader.apk" | sha256sum -c -
+          gh release upload v0.37-build38 out/Watch9_EPROM_Reader.apk -R ${{ github.repository }}
