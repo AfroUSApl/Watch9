@@ -1,3 +1,7 @@
+## 0.37 (code 37)
+- New: the app asks once if it may count you. With a yes it sends the app version, Android version and phone model, once after installing and once after each update. No name, no ID, no location, no health readings
+- With a no, nothing is sent and it does not ask again. You can change it in Settings, About the app
+
 ## 0.36 (code 36)
 - Storage: the log has its own line, so you can see how much space it takes
 - Send a report: repeated lines are joined, so more history fits, and the day's forecast is taken out

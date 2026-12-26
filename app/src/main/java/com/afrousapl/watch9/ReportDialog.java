@@ -66,7 +66,7 @@ final class ReportDialog {
                     String text = Report.fit(head, log, most);
                     if (text.length() == before) continue;
                     before = text.length();
-                    answer = WatchService.pretend != null ? 200 : post(text);
+                    answer = WatchService.pretend != null ? 200 : post(Report.FORM, Report.FIELD, text);
                     WatchService.log((answer == 200 ? "" : "! ") + "Report of " + text.length() + " characters, the form answered " + answer);
                     if (answer != 400 && answer != 413 && answer < 500) break;
                 }
@@ -80,11 +80,11 @@ final class ReportDialog {
             });
         }).start();
     }
-    private static int post(String text) throws IOException {
-        HttpURLConnection h = (HttpURLConnection) new URL(Report.FORM).openConnection();
+    static int post(String form, String field, String text) throws IOException {
+        HttpURLConnection h = (HttpURLConnection) new URL(form).openConnection();
         h.setConnectTimeout(15_000); h.setReadTimeout(30_000); h.setInstanceFollowRedirects(false);   // a closed form, or one that wants a sign-in, sends us elsewhere
         try {
-            byte[] b = (Report.FIELD + "=" + URLEncoder.encode(text, "UTF-8")).getBytes("US-ASCII");
+            byte[] b = (field + "=" + URLEncoder.encode(text, "UTF-8")).getBytes("US-ASCII");
             h.setRequestMethod("POST"); h.setDoOutput(true); h.setRequestProperty("Content-Type", "application/x-www-form-urlencoded"); h.setFixedLengthStreamingMode(b.length);
             try (OutputStream o = h.getOutputStream()) { o.write(b); }
             return h.getResponseCode();

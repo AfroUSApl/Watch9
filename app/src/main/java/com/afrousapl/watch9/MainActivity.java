@@ -35,6 +35,9 @@ public class MainActivity extends Base {
     private final TextView[] storageText = new TextView[STORED.length];
     private TextView storageOn;
     private Storage stored;
+    private static final String STATS = "Sends the app version, Android version and phone model through Google Forms, once after installing and once after each update. No name, no ID, no location, no health readings.";
+    private LinearLayout countBox;
+    private Switch countSwitch;
     private RingView ring;
     private ChartView todayChart;
     private WeekView stepWeek, heartWeek, oxWeek, sleepWeek;
@@ -107,7 +110,7 @@ public class MainActivity extends Base {
         }
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("tab", tab); }
-    @Override protected void onResume() { super.onResume(); WatchService.listener = this::later; draw(); Updater.check(this, true); }
+    @Override protected void onResume() { super.onResume(); WatchService.listener = this::later; draw(); Updater.check(this, true); Stats.send(this); }
     @Override protected void onPause() { super.onPause(); stopScan(); WatchService.listener = null; }
     private void show(int n) {
         tab = n;
@@ -316,6 +319,12 @@ public class MainActivity extends Base {
     }
     private void settings() {
         fixBox = section("Needs your attention");
+        countBox = section("Help count Watch9 users?");
+        text(countBox, STATS, 15, ink);
+        text(countBox, "You can change this later in About the app.", 13, mute).setPadding(0, dp(6), 0, 0);
+        LinearLayout cr = row(countBox);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1); cp.setMargins(dp(3), 0, dp(3), 0); cr.addView(Ui.button(this, "Yes, count me", true, v -> { Stats.choose(this, true); draw(); }), cp);
+        button(cr, "No thanks", v -> { Stats.choose(this, false); draw(); });
         noticesOn = opener("Notifications", v -> sub(NOTICES));
         callsOn = opener("Calls", v -> sub(CALLS));
         weatherOn = opener("Weather", v -> sub(WEATHER));
@@ -455,6 +464,8 @@ public class MainActivity extends Base {
         appText = text(c, "", 16, ink);
         button(row(c), "Check for updates", v -> Updater.check(this, false));
         pref(c, "Check for updates automatically", "autoupdate", true);
+        countSwitch = sw(c, "Count me in usage stats", on -> { Stats.choose(this, on); later(); });
+        text(c, STATS, 13, mute);
         c = section("More");
         r = row(c);
         button(r, "What's new", v -> web("/blob/main/CHANGELOG.md"));
@@ -547,6 +558,7 @@ public class MainActivity extends Base {
         linkOn.setText(L.t(WatchService.status)); linkText.setText(L.t(WatchService.status));
         appOn.setText(L.t(Updater.state(this))); appText.setText(L.t(Updater.state(this)));
         drawFixes(can);
+        countBox.setVisibility(Stats.asked(this) ? View.GONE : View.VISIBLE); countSwitch.setChecked(Stats.on(this));
         rejectSwitch.setChecked(p.getBoolean("reject", false) && checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED);
         filling = false;
     }

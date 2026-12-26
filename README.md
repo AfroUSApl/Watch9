@@ -87,6 +87,7 @@ Readings, reminders and faces stay on your phone and watch. The internet is used
 - app updates and faces, from GitHub
 - weather, from [open-meteo.com](https://open-meteo.com), if you choose a town
 - a [report](#send-a-report) to the developer through Google Forms, only when you press **Send**
+- counting users, through Google Forms, only if you say yes when the app asks. It sends the app version, Android version and phone model once after installing and once after each update. No name, no ID, no location, no health readings. Change it any time in **Settings → About the app**
 
 The text of your messages and your cycle dates are kept out of the log. Look through a log before you share it: it does hold readings and the watch's Bluetooth messages.
 
