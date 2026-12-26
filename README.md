@@ -10,6 +10,17 @@ An Android companion app for the "Watch 9" smartwatch. No account, no ads, no cl
 
 *Screenshots show sample data.*
 
+## 🆕 Latest version: 0.37
+
+- 📊 **Optional usage stats** (asked once, off unless you tap Yes): app version, Android version and phone model, sent once after installing and once after each update. See [Privacy](#-privacy).
+- 📮 **Send a report:** found a problem? **Settings → About the app → Send a report**. No account needed, and you can read it first. See [what's in it](#send-a-report).
+- 💾 **Storage page:** see how much space the faces, the log and the rest take, with an explanation of each, and delete what you don't need.
+- 🌍 **11 languages:** English, Español, Português (Brasil), Français, Deutsch, Italiano, Polski, Русский, Українська, Türkçe, العربية.
+- 🎨 **Themes:** light, dark or the same as the phone, in six colours.
+- 🗂️ **Backup:** settings and faces in one file, to move to another phone.
+
+📜 **All changes:** see the [changelog](CHANGELOG.md) or the [Releases](../../releases) page. Inside the app: **Settings → About the app → What's new**.
+
 ## Which watch
 Made for the "Watch 9" with firmware `NJY-N4Q-1.1.7` and a 240 × 294 screen. Many different watches are sold under similar names, so check the firmware in the watch's About screen first. Other watches of the same family may work too.
 
@@ -44,7 +55,7 @@ The app checks for updates here on GitHub and installs them when you agree.
 - **Backup:** settings and faces in one file, to move to another phone
 - **Log:** see what the app and the watch say to each other, then copy, share or save it
 - **Send a report:** tell the developer about a problem, without an account. See [below](#send-a-report)
-- **Usage stats, only if you agree:** the app asks once. See [below](#usage-stats)
+- **Usage stats, only if you agree:** the app asks once. See [below](#-privacy)
 
 Readings from this watch are estimates, not medical measurements. Don't rely on it alone for important medicine.
 
@@ -83,14 +94,20 @@ Everything has also been run on a virtual phone with Android 13.
 - The watch turns analog hands around the middle of the screen, so they don't fit faces with a small clock at the side.
 - The app never changes the watch's firmware. This is on purpose, because a bad update could break the watch.
 
-## Privacy
-Readings, reminders and faces stay on your phone and watch. The internet is used only for:
-- app updates and faces, from GitHub
-- weather, from [open-meteo.com](https://open-meteo.com), if you choose a town
-- a [report](#send-a-report) to the developer through Google Forms, only when you press **Send**
-- [usage stats](#usage-stats), through Google Forms, only if you say yes
+## 🔒 Privacy
+Watch9 has no ads, no accounts and no tracking. Readings, reminders and faces stay on your phone and watch. Only these ever use the internet:
 
-The text of your messages and your cycle dates are kept out of the log. Look through a log before you share it: it does hold readings and the watch's Bluetooth messages.
+| What | When | What's sent |
+|---|---|---|
+| Update check | Automatically, to GitHub. You can turn it off | Nothing about you, it only downloads a small file, and the new version if you agree |
+| Faces from GitHub | Only when you open that page | Nothing about you, it only downloads the faces |
+| Weather | Only if you choose a town, to [open-meteo.com](https://open-meteo.com) | The town name you search for, then its rough position |
+| 📊 Usage stats | Only if you tap **Yes, count me**, asked once on the Home page | App version, Android version and phone model, once after installing and once after each update, through Google Forms |
+| 📮 Report | Only when you press **Send** in [Send a report](#send-a-report) | The app's log with personal things taken out, and what you write, through Google Forms |
+
+The usage stats question reads: *"Help count Watch9 users? Sends the app version, Android version and phone model through Google Forms, once after installing and once after each update. No name, no ID, no location, no health readings."* The whole line looks like this: `update, 0.37, Android 13, samsung SM-N9860`. The form also records the time when it arrives. Change your answer any time in **Settings → About the app → Count me in usage stats**.
+
+The log stays on your phone unless you share or send it. The text of your messages and your cycle dates are kept out of the log. Look through a log before you share it: it does hold readings and the watch's Bluetooth messages.
 
 ## If something goes wrong
 - **The watch is not found:** close the original app, turn Bluetooth off and on, and keep the watch next to the phone.
@@ -110,14 +127,6 @@ Go to **Settings → About the app → Send a report**. You can write what went 
 | What you write yourself, exactly as you typed it | The watch's Bluetooth address and hardware code |
 
 Each report gets a number. If you also open an [issue](../../issues), mention it there so the two can be matched. Issues are public, reports are not.
-
-## Usage stats
-The app asks once, on the Home page, if it may count you. This shows how many people use Watch9 and on which phones.
-
-- **Yes, count me:** sends one line after installing and one after each update, such as `update, 0.37, Android 13, samsung SM-N9860`.
-- **No thanks:** nothing is sent, and the app does not ask again.
-
-There is no name, ID, location or health reading in it. The form also records the time when a line arrives. Change it any time with **Count me in usage stats** in **Settings → About the app**.
 
 ## For developers
 Plain Java with no libraries, built by GitHub Actions. `./gradlew testDebugUnitTest assembleDebug` builds and tests it. Useful places to start:
