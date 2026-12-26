@@ -38,12 +38,13 @@ The app checks for updates here on GitHub and installs them when you agree.
 - **Tools:** find watch, find phone, take a photo from the watch
 - **Watch settings:** raise to wake, step goal, 12 or 24-hour clock, units, all-day heart rate
 - **Watch faces:** see below
-- **Storage:** see how much space the faces take on the phone, and delete all downloaded faces with one button
+- **Storage:** see how much space the faces, the log and the rest take on the phone, and delete all downloaded faces with one button
 - **Languages:** English, Español, Português (Brasil), Français, Deutsch, Italiano, Polski, Русский, Українська, Türkçe, العربية. The texts are plain files in [app/src/main/assets/lang](app/src/main/assets/lang), and corrections are welcome
 - **Theme:** light, dark or the same as the phone, in six colours
 - **Backup:** settings and faces in one file, to move to another phone
 - **Log:** see what the app and the watch say to each other, then copy, share or save it
 - **Send a report:** tell the developer about a problem, without an account. See [below](#send-a-report)
+- **Usage stats, only if you agree:** the app asks once. See [below](#usage-stats)
 
 Readings from this watch are estimates, not medical measurements. Don't rely on it alone for important medicine.
 
@@ -87,7 +88,7 @@ Readings, reminders and faces stay on your phone and watch. The internet is used
 - app updates and faces, from GitHub
 - weather, from [open-meteo.com](https://open-meteo.com), if you choose a town
 - a [report](#send-a-report) to the developer through Google Forms, only when you press **Send**
-- counting users, through Google Forms, only if you say yes when the app asks. It sends the app version, Android version and phone model once after installing and once after each update. No name, no ID, no location, no health readings. Change it any time in **Settings → About the app**
+- [usage stats](#usage-stats), through Google Forms, only if you say yes
 
 The text of your messages and your cycle dates are kept out of the log. Look through a log before you share it: it does hold readings and the watch's Bluetooth messages.
 
@@ -109,6 +110,14 @@ Go to **Settings → About the app → Send a report**. You can write what went 
 | What you write yourself, exactly as you typed it | The watch's Bluetooth address and hardware code |
 
 Each report gets a number. If you also open an [issue](../../issues), mention it there so the two can be matched. Issues are public, reports are not.
+
+## Usage stats
+The app asks once, on the Home page, if it may count you. This shows how many people use Watch9 and on which phones.
+
+- **Yes, count me:** sends one line after installing and one after each update, such as `update, 0.37, Android 13, samsung SM-N9860`.
+- **No thanks:** nothing is sent, and the app does not ask again.
+
+There is no name, ID, location or health reading in it, so two lines cannot be linked to the same person. Change it any time with **Count me in usage stats** in **Settings → About the app**.
 
 ## For developers
 Plain Java with no libraries, built by GitHub Actions. `./gradlew testDebugUnitTest assembleDebug` builds and tests it. Useful places to start:
