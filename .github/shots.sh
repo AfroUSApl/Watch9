@@ -20,7 +20,9 @@ L=${1:-en}
 w() { sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt | head -1; }
 k() { v=$(w "$1"); echo "${v:-$1}"; }
 k() { v=$(sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt 2>/dev/null | head -1); echo "${v:-$1}"; }
-open --es lang $L --ei tab 15; sleep 2; snap ${L}_0; down; snap ${L}_1
+k() { v=$(sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt 2>/dev/null | head -1); echo "${v:-$1}"; }
+open --es lang $L --ei tab 0; sleep 1; snap ${L}_0; A="Yes, count me"; case $L in ru|de) A="No thanks";; esac; tap "$(k "$A")"; sleep 1; snap ${L}_1; open --es lang $L --ei tab 13; sleep 1; snap ${L}_2
+[ $L = ru ] && { tap "$(k 'Count me in usage stats')"; sleep 1; snap ru_3; }
 adb exec-out run-as $P cat files/log.txt </dev/null | grep Untranslated | cut -c17- | sort | uniq -c > shots/${L}_untranslated.txt
 timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -90 > shots/${L}_applog.txt
 adb logcat -d -b crash > shots/${L}_crash.txt
