@@ -117,7 +117,7 @@ The app asks once, on the Home page, if it may count you. This shows how many pe
 - **Yes, count me:** sends one line after installing and one after each update, such as `update, 0.37, Android 13, samsung SM-N9860`.
 - **No thanks:** nothing is sent, and the app does not ask again.
 
-There is no name, ID, location or health reading in it, so two lines cannot be linked to the same person. Change it any time with **Count me in usage stats** in **Settings → About the app**.
+There is no name, ID, location or health reading in it. The form also records the time when a line arrives. Change it any time with **Count me in usage stats** in **Settings → About the app**.
 
 ## For developers
 Plain Java with no libraries, built by GitHub Actions. `./gradlew testDebugUnitTest assembleDebug` builds and tests it. Useful places to start:
