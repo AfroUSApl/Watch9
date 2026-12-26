@@ -30,7 +30,7 @@ Made for the "Watch 9" with firmware `NJY-N4Q-1.1.7` and a 240 × 294 screen. Ma
 |---|---|---|---|
 | "Watch Ultra" (Microwear Ultra 5 family) | `NJ-K4J-1.1.3`, UI `U3Y_1.0` | Android 15 | Pairing, time, notifications, weather, own-layout faces |
 
-Does it work on yours? Tell us in an [issue](../../issues), with the watch's name and firmware. Please don't post its hardware code or Bluetooth address.
+Does it work on yours? Tell us in an [issue](../../issues) or in the [XDA thread](https://xdaforums.com/t/app-10-watch9-open-source-mactivepro-alternative-with-watch-face-editor.4814958/), with the watch's name and firmware. Please don't post its hardware code or Bluetooth address.
 
 ## Install
 1. Download `Watch9.apk` from [Releases](../../releases/latest) and open it. Allow your browser or file app to install apps if Android asks. Needs Android 10 or newer.
@@ -114,7 +114,7 @@ The log stays on your phone unless you share or send it. The text of your messag
 - **A face looks wrong:** hold the watch screen and pick another face.
 - **A face will not send:** charge the watch to at least 30% and leave both devices alone until it is done.
 - **An update hangs:** wait for **Try again** to appear.
-- **Anything else:** [send a report](#send-a-report), or open an [issue](../../issues).
+- **Anything else:** [send a report](#send-a-report), open an [issue](../../issues), or ask in the [XDA thread](https://xdaforums.com/t/app-10-watch9-open-source-mactivepro-alternative-with-watch-face-editor.4814958/).
 
 ## Send a report
 Go to **Settings → About the app → Send a report**. You can write what went wrong and tap **Read it first** to see the whole report. Nothing goes until you press **Send**, and you don't need an account.
