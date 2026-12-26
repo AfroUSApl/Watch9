@@ -128,6 +128,17 @@ Go to **Settings → About the app → Send a report**. You can write what went 
 
 Each report gets a number. If you also open an [issue](../../issues), mention it there so the two can be matched. Issues are public, reports are not.
 
+## Extra: Watch9 EPROM Reader
+A small separate app for the curious. You don't need it to use Watch9.
+
+**[Download Watch9_EPROM_Reader.apk](https://github.com/AfroUSApl/Watch9/releases/download/v0.37-build38/Watch9_EPROM_Reader.apk)** (version 0.1, from the [v0.37 build 38](https://github.com/AfroUSApl/Watch9/releases/tag/v0.37-build38) release)
+
+- Shows the watch's chip type, the versions of its firmware parts, and whether it keeps one or two copies of its firmware
+- Only reads. It cannot change the watch, install firmware or copy the firmware out, and it has no internet permission
+- Disconnect the watch in Watch9 before you use it
+
+Tested on a "Watch 9" with firmware `NJY-N4Q-1.1.7`: it has one copy, so an interrupted firmware update could leave it unable to start. The code is in the [`reader`](https://github.com/AfroUSApl/Watch9/tree/reader) branch.
+
 ## For developers
 Plain Java with no libraries, built by GitHub Actions. `./gradlew testDebugUnitTest assembleDebug` builds and tests it. Useful places to start:
 - [`Proto.java`](app/src/main/java/com/afrousapl/watch9/Proto.java): the watch's Bluetooth messages
