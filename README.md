@@ -104,7 +104,7 @@ Go to **Settings → About the app → Send a report**. You can write what went 
 |---|---|
 | The app's log | Health readings, such as heart rate, steps and sleep |
 | Phone model, Android version and app language | Text of messages, and names of apps and faces |
-| The watch's firmware, battery level and features | Your town |
+| The watch's firmware, battery level and features | Your town and its weather |
 | What you write yourself, exactly as you typed it | The watch's Bluetooth address and hardware code |
 
 Each report gets a number. If you also open an [issue](../../issues), mention it there so the two can be matched. Issues are public, reports are not.

@@ -36,6 +36,13 @@ public class ReportTest {
         for (String s : new String[]{"MTU 247", "! write status 133", "! APP CRASH", "! \tat com.afrousapl.watch9.MainActivity.draw(MainActivity.java:123)", "Watch face took 40 s, 3 packets asked again", "service 000001ff-3c17-d293-8e48-14fe2e4da212 : ff02/0x4 ff03/0x10", "Bluetooth status=8 state=0"})
             assertEquals(T + s + "\n", clean(s));
     }
+    @Test public void repeatedLinesAreJoined() {
+        String battery = "< " + hex(Proto.BATTERY, 100, 7, 16, 0, 0), later = "< " + hex(Proto.BATTERY, 100, 32, 16, 0, 0);
+        assertEquals(T + battery + "  (3 times, last 24/12 10:00:00)\n" + T + "Ready\n" + T + battery + "\n", clean(battery, later, battery, "Ready", battery));
+        assertEquals(T + "Not sent (watch not connected)  (2 times, last 24/12 10:00:00)\n", clean("Not sent (watch not connected): A", "Not sent (watch not connected): B"));
+        assertEquals(T + "Weather updated\n" + T + "Ready\n", clean("Weather updated: 8°C, Light rain", "Today -4° to 12°", "Ready"));
+        assertEquals("", clean());
+    }
     @Test public void fits() {
         StringBuilder b = new StringBuilder(); for (int i = 0; i < 9000; i++) b.append("line ").append(i).append('\n');
         for (int most : Report.SIZES) { String s = Report.fit("head", b.toString(), most); assertTrue(most + ": " + s.length(), s.length() <= most && s.length() > most - 50); assertTrue("start", s.startsWith("head\n\n…\nline ")); }

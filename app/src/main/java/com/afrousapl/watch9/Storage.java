@@ -9,7 +9,7 @@ import java.util.*;
 final class Storage {
     private static final String[] TEMPORARY = {"online", "library", "restore"};
     int downloads, others, sent;
-    long downloadBytes, otherBytes, sentBytes, temporaryBytes, restBytes, free;
+    long downloadBytes, otherBytes, sentBytes, temporaryBytes, logBytes, restBytes, free;
 
     /** Reads many files, so not on the main thread. */
     static Storage read(Context c) {
@@ -19,12 +19,12 @@ final class Storage {
         s.sent = History.all(c).size(); s.sentBytes = size(History.dir(c));
         for (String t : TEMPORARY) s.temporaryBytes += size(new File(c.getCacheDir(), t));
         File[] a = c.getFilesDir().listFiles();
-        if (a != null) for (File f : a) if (!f.equals(Faces.dir(c)) && !f.equals(History.dir(c))) s.restBytes += size(f);
+        if (a != null) for (File f : a) if (f.getName().equals("log.txt")) s.logBytes = f.length(); else if (!f.equals(Faces.dir(c)) && !f.equals(History.dir(c))) s.restBytes += size(f);
         s.restBytes += size(new File(c.getDataDir(), "shared_prefs"));
         s.free = c.getFilesDir().getUsableSpace();
         return s;
     }
-    long all() { return downloadBytes + otherBytes + sentBytes + temporaryBytes + restBytes; }
+    long all() { return downloadBytes + otherBytes + sentBytes + temporaryBytes + logBytes + restBytes; }
     static String text(long bytes) { return bytes >= 1_000_000_000 ? String.format(L.numbers(), "%.1f GB", bytes / 1e9) : bytes >= 1_000_000 ? String.format(L.numbers(), "%.1f MB", bytes / 1e6) : (bytes + 999) / 1000 + " KB"; }
 
     static void deleteDownloads(Context c) { for (File f : Faces.downloaded(c)) Faces.delete(f); }

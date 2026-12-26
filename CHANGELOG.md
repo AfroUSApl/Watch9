@@ -1,3 +1,7 @@
+## 0.36 (code 36)
+- Storage: the log has its own line, so you can see how much space it takes
+- Send a report: repeated lines are joined, so more history fits, and the day's forecast is taken out
+
 ## 0.35 (code 35)
 - Send a report: if the form refuses a long report, a shorter one is sent, and the phone and watch details always stay in it
 - If it still fails, the app now shows the real reason

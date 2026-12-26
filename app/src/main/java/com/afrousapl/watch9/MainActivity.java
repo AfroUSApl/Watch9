@@ -30,8 +30,8 @@ public class MainActivity extends Base {
     private final ScrollView[] pages = new ScrollView[5 + SUB.length];
     private final LinearLayout[] tabs = new LinearLayout[5];
     private static final int[] ICONS = {R.drawable.ic_home, R.drawable.ic_heart, R.drawable.ic_watch, R.drawable.ic_faces, R.drawable.ic_tune};
-    private static final String[] STORED = {"Downloaded faces", "Other faces in the app", "Sent faces", "Temporary files", "Settings, health readings and log", "All together", "Free on this phone"};
-    private static final String[] MEANING = {"From the GitHub page in the app. You can download them again.", "Faces you added from .bin files, and the ready-made moving faces.", "Copies of the last " + History.MOST + " faces you sent to the watch, so you can send them again.", "Copies from the GitHub page, so that it opens faster. Safe to clear.", "Your choices in the app, your steps, heart rate and sleep, and the app's log. The buttons below do not delete them."};
+    private static final String[] STORED = {"Downloaded faces", "Other faces in the app", "Sent faces", "Temporary files", "Log", "Settings and health readings", "All together", "Free on this phone"};
+    private static final String[] MEANING = {"From the GitHub page in the app. You can download them again.", "Faces you added from .bin files, and the ready-made moving faces.", "Copies of the last " + History.MOST + " faces you sent to the watch, so you can send them again.", "Copies from the GitHub page, so that it opens faster. Safe to clear.", "What the app and the watch said to each other. It never grows much over 0.6 MB. You can clear it under About the app, Open log.", "Your choices in the app, and your steps, heart rate and sleep. The buttons below do not delete them."};
     private final TextView[] storageText = new TextView[STORED.length];
     private TextView storageOn;
     private Storage stored;
@@ -396,7 +396,7 @@ public class MainActivity extends Base {
         LinearLayout c = section("Used by Watch9");
         for (int i = 0; i < storageText.length; i++) {
             LinearLayout r = row(c); TextView n = text(r, STORED[i], 15, ink); n.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1)); n.setPaddingRelative(0, 0, dp(12), 0);
-            storageText[i] = text(r, "…", 15, ink); storageText[i].setLayoutParams(new LinearLayout.LayoutParams(-2, -2)); if (i == 5) { n.setTypeface(Typeface.DEFAULT_BOLD); storageText[i].setTypeface(Typeface.DEFAULT_BOLD); }
+            storageText[i] = text(r, "…", 15, ink); storageText[i].setLayoutParams(new LinearLayout.LayoutParams(-2, -2)); if (i == 6) { n.setTypeface(Typeface.DEFAULT_BOLD); storageText[i].setTypeface(Typeface.DEFAULT_BOLD); }
             if (i < MEANING.length) text(c, MEANING[i], 13, mute).setPadding(0, 0, 0, dp(8));
         }
         text(c, "Faces are kept in the app's own folder on this phone, where other apps cannot see them. Uninstalling Watch9 removes them, so make a backup first.", 13, mute).setPadding(0, dp(10), 0, 0);
@@ -421,7 +421,7 @@ public class MainActivity extends Base {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 stored = s; storageOn.setText(L.t(Storage.text(s.all())));
-                String[] t = {part(s.downloads, s.downloadBytes), part(s.others, s.otherBytes), part(s.sent, s.sentBytes), Storage.text(s.temporaryBytes), Storage.text(s.restBytes), Storage.text(s.all()), Storage.text(s.free)};
+                String[] t = {part(s.downloads, s.downloadBytes), part(s.others, s.otherBytes), part(s.sent, s.sentBytes), Storage.text(s.temporaryBytes), Storage.text(s.logBytes), Storage.text(s.restBytes), Storage.text(s.all()), Storage.text(s.free)};
                 for (int i = 0; i < t.length; i++) storageText[i].setText(L.t(t[i]));
             });
         }).start();

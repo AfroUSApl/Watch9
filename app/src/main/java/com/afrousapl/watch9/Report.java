@@ -8,10 +8,10 @@ import java.util.regex.*;
 final class Report {
     /** The developer's form. The address can only add an answer, it cannot read any. Empty = no form yet, and the button is not shown. */
     static final String FORM = "https://docs.google.com/forms/d/e/1FAIpQLSfXqTmBqBPKzA5fDmExfy663_ikZi6CZtF7f4rqhz4hjE2TSA/formResponse", FIELD = "entry.237377528";
-    /** A cell of the table behind the form holds 50,000 characters. */
-    static final int MOST = 45_000;
+    /** 45,000 characters were refused as too large, 20,000 were accepted (26 December 2026). */
+    static final int MOST = 20_000;
     /** If the form refuses a report, a shorter one is tried, with the newest part of the log. */
-    static final int[] SIZES = {MOST, 20_000, 9_000, 4_000};
+    static final int[] SIZES = {MOST, 9_000, 4_000};
     private static final Set<Integer> SAFE = new HashSet<>(Arrays.asList(Proto.FIRMWARE, Proto.UI, Proto.FEATURES, Proto.BATTERY, Proto.FACE_START, Proto.FACE_DATA, Proto.FACE_END, Proto.CAMERA));
     private static final Pattern HEX = Pattern.compile("(?:[0-9A-F]{2} )*[0-9A-F]{2}"), SENT = Pattern.compile("> (.*?)  ((?:[0-9A-F]{2} )*[0-9A-F]{2})");
     private static final String[][] RULES = {
@@ -28,11 +28,23 @@ final class Report {
     static String clean(List<String> log, Collection<String> names) {
         List<String> hide = new ArrayList<>(names); hide.removeIf(n -> n == null || n.trim().length() < 3); hide.sort((a, b) -> b.length() - a.length());
         StringBuilder out = new StringBuilder(); int[] left = {0};
+        String first = null, same = null, last = ""; int times = 0;
         for (String l : log) {
             boolean timed = l.matches("\\d\\d/\\d\\d \\d\\d:\\d\\d:\\d\\d  .*");
-            out.append(timed ? l.substring(0, 16) : "").append(line(timed ? l.substring(16) : l, hide, left)).append('\n');
+            String m = line(timed ? l.substring(16) : l, hide, left), at = timed ? l.substring(0, 14) : "";
+            if (m.matches("Today -?\\d+° to -?\\d+°.*")) continue;      // second line of the forecast
+            String key = m.startsWith(BATTERY) ? BATTERY : m;
+            if (timed && key.equals(same)) { times++; last = at; continue; }
+            add(out, first, times, last);
+            first = (timed ? at + "  " : "") + m; same = timed ? key : null; times = 1;
         }
+        add(out, first, times, last);
         return out.toString();
+    }
+    /** The same line many times in a row is written once. The watch tells its battery level all the time. */
+    private static final String BATTERY = "< BC " + String.format("%02X", Proto.BATTERY) + " ";
+    private static void add(StringBuilder out, String line, int times, String last) {
+        if (line != null) out.append(line).append(times > 1 ? "  (" + times + " times, last " + last + ")" : "").append('\n');
     }
     private static String line(String m, List<String> hide, int[] left) {
         if (m.startsWith("< ") && HEX.matcher(m.substring(2)).matches()) return received(bytes(m.substring(2)), m, left);
