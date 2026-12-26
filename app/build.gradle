@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.afrousapl.watch9reader'
+    compileSdk 36
+    defaultConfig {
+        applicationId "com.afrousapl.watch9reader"
+        minSdk 29
+        targetSdk 34
+        versionCode 1
+        versionName "0.1"
+    }
+    // The release key is not in this repository: GitHub Actions decodes it from Secrets.
+    // Without it the build uses a debug key, and later builds will not install as updates.
+    def ks = file('release.keystore')
+    signingConfigs {
+        release {
+            if (ks.exists()) {
+                storeFile ks
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'watch9'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ks.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds false; abortOnError false }
+}
+
+dependencies { testImplementation 'junit:junit:4.13.2' }
