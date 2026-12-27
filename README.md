@@ -26,9 +26,9 @@ Made for the "Watch 9" with firmware `NJY-N4Q-1.1.7` and a 240 × 294 screen. Ma
 
 **Other watches, reported by users**
 
-| Watch | Firmware | Phone | Confirmed working |
-|---|---|---|---|
-| "Watch Ultra" (Microwear Ultra 5 family) | `NJ-K4J-1.1.3`, UI `U3Y_1.0` | Android 15 | Pairing, time, notifications, weather, own-layout faces |
+| Watch | Firmware | Screen | Phone | Confirmed working |
+|---|---|---|---|---|
+| "Watch Ultra" (Microwear Ultra 5 family) | `NJ-K4J-1.1.3`, UI `U3Y_1.0` | 320 × 384 | Android 15 | Pairing, time, find watch, notifications, weather, heart rate, steps, sleep, own-layout faces, moving faces, analog hands |
 
 Does it work on yours? Tell us in an [issue](../../issues) or in the [XDA thread](https://xdaforums.com/t/app-10-watch9-open-source-mactivepro-alternative-with-watch-face-editor.4814958/), with the watch's name and firmware. Please don't post its hardware code or Bluetooth address.
 
@@ -80,7 +80,7 @@ Upload a `.bin` file to the [`Faces`](Faces) folder. The file name becomes the t
 
 | Works | Not confirmed yet |
 |---|---|
-| Connection and time | Analog hands |
+| Connection and time | Analog hands (confirmed on the "Watch Ultra" above) |
 | Find watch | Medication and menstrual period reminders |
 | Test message | Watch camera, weather on a face |
 | Photo faces, both clock places and clock colours | Raise to wake hours |
@@ -91,7 +91,7 @@ Everything has also been run on a virtual phone with Android 13.
 
 **Known limits**
 - Faces of the newest kind can show coloured noise on firmware 1.1.7. The app warns before sending one.
-- The watch turns analog hands around the middle of the screen, so they don't fit faces with a small clock at the side.
+- The watch turns analog hands around the middle of the screen, so they don't fit faces with a small clock at the side. If a dial is only a little off, zoom the picture in and drag it until its middle is under the hands.
 - The app never changes the watch's firmware. This is on purpose, because a bad update could break the watch.
 
 ## 🔒 Privacy
