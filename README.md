@@ -10,8 +10,9 @@ An Android companion app for the "Watch 9" smartwatch. No account, no ads, no cl
 
 *Screenshots show sample data.*
 
-## 🆕 Latest version: 0.37
+## 🆕 Latest version: 0.38
 
+- 🎯 **Centre the dial:** if a dial in a picture doesn't line up with the analog hands, drag a cross to its middle and the app moves the picture into place. Thanks to [mrfg2](https://github.com/mrfg2), whose test showed the problem.
 - 📊 **Optional usage stats** (asked once, off unless you tap Yes): app version, Android version and phone model, sent once after installing and once after each update. See [Privacy](#-privacy).
 - 📮 **Send a report:** found a problem? **Settings → About the app → Send a report**. No account needed, and you can read it first. See [what's in it](#send-a-report).
 - 💾 **Storage page:** see how much space the faces, the log and the rest take, with an explanation of each, and delete what you don't need.
@@ -67,7 +68,7 @@ Readings from this watch are estimates, not medical measurements. Don't rely on 
 
 - **From a photo, GIF or video.** Drag and pinch to fit it. Faces can move.
 - **My own layout.** Put live time, date, steps, battery, heart rate, calories, distance, seconds, weather and temperature anywhere on the picture.
-- **Analog hands** in three styles, with your own colours and dial marks.
+- **Analog hands** in three styles, with your own colours and dial marks. **Centre the dial** lines a picture's dial up with them.
 - **`.bin` files.** Faces made for this watch are sent as they are. From Wearfit faces, the app takes the picture or animation and you add the live parts.
 - **Download faces from GitHub.** Shows the [`Faces`](Faces) folder of this page, and 1,000 Wearfit faces from [fbiego's collection](https://github.com/fbiego/watch-face-wearfit), which are read from there and not copied here.
 
@@ -91,7 +92,7 @@ Everything has also been run on a virtual phone with Android 13.
 
 **Known limits**
 - Faces of the newest kind can show coloured noise on firmware 1.1.7. The app warns before sending one.
-- The watch turns analog hands around the middle of the screen, so they don't fit faces with a small clock at the side. If a dial is only a little off, zoom the picture in and drag it until its middle is under the hands.
+- The watch turns analog hands around the middle of the screen, so they don't fit faces with a small clock at the side. If the main dial is a little off, use **Centre the dial** in the editor, under **Analog clock hands**.
 - The app never changes the watch's firmware. This is on purpose, because a bad update could break the watch.
 
 ## 🔒 Privacy
