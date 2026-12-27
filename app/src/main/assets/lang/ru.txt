@@ -637,3 +637,7 @@ You can change this later in About the app. => Это можно изменит�
 Yes, count me => Да, посчитать
 No thanks => Нет, спасибо
 Count me in usage stats => Учитывать меня в статистике
+Centre the dial => Выровнять циферблат по центру
+Put this spot in the middle => Поставить эту точку в центр
+Drag the cross to the middle of the dial in the picture. => Перетащите крестик в центр циферблата на картинке.
+That spot is too close to the edge of the picture => Эта точка слишком близко к краю картинки

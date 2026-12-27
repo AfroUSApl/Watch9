@@ -1,3 +1,7 @@
+## 0.38 (code 38)
+- New: Centre the dial, in the watch face editor under Analog clock hands. Drag a cross to the middle of the dial in the picture, and the app moves the picture so the hands sit right on it
+- Thanks to mrfg2 on GitHub, whose test on a Watch Ultra showed that some dials did not line up with the hands
+
 ## 0.37 (code 37)
 - New: the app asks once if it may count you. With a yes it sends the app version, Android version and phone model, once after installing and once after each update. No name, no ID, no location, no health readings
 - With a no, nothing is sent and it does not ask again. You can change it in Settings, About the app

@@ -637,3 +637,7 @@ You can change this later in About the app. => Puedes cambiarlo después en Acer
 Yes, count me => Sí, inclúyeme
 No thanks => No, gracias
 Count me in usage stats => Contarme en las estadísticas
+Centre the dial => Centrar la esfera
+Put this spot in the middle => Poner este punto en el centro
+Drag the cross to the middle of the dial in the picture. => Arrastra la cruz al centro de la esfera en la imagen.
+That spot is too close to the edge of the picture => Ese punto está demasiado cerca del borde de la imagen

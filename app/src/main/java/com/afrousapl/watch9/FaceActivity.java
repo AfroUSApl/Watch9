@@ -234,6 +234,14 @@ public class FaceActivity extends Base {
         return f;
     }
     private void speedText() { speedButton.setText(L.t("Moving speed: " + SPEED_NAMES[speed] + ". Tap to change")); }
+    /** The hands turn around the middle of the screen. This lets the user point at the middle of the dial in the picture. */
+    private void aim(boolean on) {
+        if (on == preview.aiming) return;
+        preview.aiming = on; preview.ax = preview.getWidth() / 2f; preview.ay = preview.getHeight() / 2f; preview.invalidate();
+        aimDone.setVisibility(on ? View.VISIBLE : View.GONE);
+        state.setText(L.t(on ? "Drag the cross to the middle of the dial in the picture." : "Drag to move, pinch to zoom."));
+        if (on) page.smoothScrollTo(0, 0);
+    }
     private boolean own() { return free != null && free.isChecked(); }
     private void layoutMode() {
         boolean on = own();
@@ -297,7 +305,8 @@ public class FaceActivity extends Base {
     } };
     private TextView state;
     private ProgressBar bar;
-    private Button send, choose;
+    private Button send, choose, aimDone;
+    private ScrollView page;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -311,7 +320,7 @@ public class FaceActivity extends Base {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL); root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setPadding(dp(16), dp(12), dp(16), dp(24));
-        ScrollView sv = new ScrollView(this); sv.setFillViewport(true); sv.setBackgroundColor(Ui.back(this)); sv.addView(root);
+        ScrollView sv = page = new ScrollView(this); sv.setFillViewport(true); sv.setBackgroundColor(Ui.back(this)); sv.addView(root);
         preview = new Preview(this);
         root.addView(preview, new LinearLayout.LayoutParams(dp(240), dp(240) * h / w));
         state = new TextView(this); state.setTextColor(ink); state.setTextSize(15); state.setGravity(Gravity.CENTER); state.setPadding(0, dp(10), 0, dp(6));
@@ -319,6 +328,8 @@ public class FaceActivity extends Base {
         root.addView(state, new LinearLayout.LayoutParams(-1, -2));
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(100); bar.setVisibility(View.INVISIBLE);
         root.addView(bar, new LinearLayout.LayoutParams(-1, dp(16)));
+        aimDone = Ui.button(this, "Put this spot in the middle", true, v -> { if (preview.centre()) aim(false); else toast("That spot is too close to the edge of the picture"); });
+        aimDone.setVisibility(View.GONE); LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, dp(52)); ap.bottomMargin = dp(8); root.addView(aimDone, ap);
         choose = Ui.button(this, "Choose photo, GIF or video", false, v -> {
             try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"}).addCategory(Intent.CATEGORY_OPENABLE), 1); }
             catch (ActivityNotFoundException e) { toast("No photo app found"); }
@@ -363,6 +374,8 @@ public class FaceActivity extends Base {
         hb[0] = Ui.button(this, "Hands: " + HANDS[handStyle], false, v -> { handStyle = (handStyle + 1) % 3; hb[0].setText(L.t("Hands: " + HANDS[handStyle])); preview.invalidate(); });
         hb[1] = Ui.button(this, "Dial marks: " + MARKS[marks], false, v -> { marks = (marks + 1) % 3; hb[1].setText(L.t("Dial marks: " + MARKS[marks])); preview.invalidate(); });
         for (int i = 0; i < 2; i++) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMarginStart(i == 0 ? 0 : dp(4)); p.setMarginEnd(i == 0 ? dp(4) : 0); two.addView(hb[i], p); }
+        LinearLayout.LayoutParams cb = new LinearLayout.LayoutParams(-1, dp(52)); cb.topMargin = dp(8);
+        handBox.addView(Ui.button(this, "Centre the dial", false, v -> { if (preview.photo == null) toast("Choose a photo first"); else aim(true); }), cb);
         // Right under the colours of the hands, and above the list of parts, so that it is not missed.
         LinearLayout textBox = new LinearLayout(this); textBox.setOrientation(LinearLayout.VERTICAL); root.addView(textBox, root.indexOfChild(partList), new LinearLayout.LayoutParams(-1, -2));
         colours(textBox, "Colour of text and numbers", ink, () -> color, c -> color = c);
@@ -370,6 +383,7 @@ public class FaceActivity extends Base {
         colours(handBox, "Colour of the second hand", ink, () -> secondColor, c -> secondColor = c);
         analog.setOnCheckedChangeListener((v, on) -> {
             handBox.setVisibility(on ? View.VISIBLE : View.GONE);
+            if (!on) aim(false);
             timeBox.setChecked(!on);
             if (on) {      // out of the way of the dial
                 date.x = (w - date.w) / 2f; date.y = h * .67f;
@@ -392,7 +406,7 @@ public class FaceActivity extends Base {
         g.getChildAt(2).setVisibility("Yes".equals(WatchService.features.get("Face without clock")) ? View.VISIBLE : View.GONE);
         t = new TextView(this); t.setText(L.t("The watch draws the clock itself and only knows these places. If it covers something, move or flip the picture.")); t.setTextColor(dark ? 0xFFA9B5AF : 0xFF5C6661); t.setTextSize(13); t.setPadding(0, 0, 0, dp(10)); root.addView(t, new LinearLayout.LayoutParams(-1, -2)); placesHint = t;
         free.setOnCheckedChangeListener((v, on) -> { if (!on && analog.isChecked()) analog.setChecked(false); else layoutMode(); });
-        send = Ui.button(this, "Send to watch", true, v -> ask());
+        send = Ui.button(this, "Send to watch", true, v -> { aim(false); ask(); });
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(56)); p.topMargin = dp(12); root.addView(send, p);
         setContentView(sv);
         WatchService.faceListener = mine = (percent, text) -> {
@@ -544,7 +558,7 @@ public class FaceActivity extends Base {
     @Override protected void onActivityResult(int q, int r, Intent i) {
         if (q != 1 || r != RESULT_OK || i == null || i.getData() == null) return;
         Uri u = i.getData();
-        noClip(); moving = new Bitmap[0]; frameNo = 0; move.setChecked(false); move.setVisibility(View.GONE); nextFrame.setVisibility(View.GONE);
+        aim(false); noClip(); moving = new Bitmap[0]; frameNo = 0; move.setChecked(false); move.setVisibility(View.GONE); nextFrame.setVisibility(View.GONE);
         try {
             clip = Clip.open(this, u);
             if (clip != null) {
@@ -565,6 +579,7 @@ public class FaceActivity extends Base {
         Bitmap photo;
         private Part held; private float hx, hy;
         private float scale = 1, min = 1, x, y, lx, ly;
+        boolean aiming; float ax, ay;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final ScaleGestureDetector pinch;
         Preview(Context c) {
@@ -584,10 +599,21 @@ public class FaceActivity extends Base {
         boolean flipped;
         Bitmap mirror(Bitmap b) { Matrix m = new Matrix(); m.setScale(-1, 1); return Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true); }
         void flip() { x = getWidth() - x - photo.getWidth() * scale; photo = mirror(photo); flipped = !flipped; fit(); }
+        boolean centre() {
+            float[] a = photo == null ? null : Centre.on(getWidth(), getHeight(), photo.getWidth(), photo.getHeight(), x, y, scale, min * 6, ax, ay);
+            if (a == null) return false;
+            scale = a[0]; x = a[1]; y = a[2]; fit(); return true;
+        }
         private void fit() { x = Math.min(0, Math.max(getWidth() - photo.getWidth() * scale, x)); y = Math.min(0, Math.max(getHeight() - photo.getHeight() * scale, y)); invalidate(); }
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (photo == null || whole != null) return false;
             getParent().requestDisallowInterceptTouchEvent(true);
+            if (aiming) {      // the cross follows the finger from where it is, so the finger does not cover it
+                if (e.getActionMasked() == MotionEvent.ACTION_MOVE) { ax = Math.max(0, Math.min(getWidth(), ax + e.getX() - lx)); ay = Math.max(0, Math.min(getHeight(), ay + e.getY() - ly)); invalidate(); }
+                int gone = e.getActionMasked() == MotionEvent.ACTION_POINTER_UP && e.getActionIndex() == 0 ? 1 : 0;
+                if (e.getPointerCount() > gone) { lx = e.getX(gone); ly = e.getY(gone); }
+                return true;
+            }
             if (own()) {
                 float k = w / (float) getWidth(), tx = e.getX() * k, ty = e.getY() * k;
                 if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
@@ -625,7 +651,13 @@ public class FaceActivity extends Base {
         private void text(Canvas c, String s, float left, float base, float width) { p.setTextSize(100); p.setTextSize(100 * width / p.measureText(s)); c.drawText(s, left, base, p); }
         @Override protected void onDraw(Canvas c) {
             Path q = new Path(); float r = getWidth() * .18f; q.addRoundRect(0, 0, getWidth(), getHeight(), r, r, Path.Direction.CW);
-            c.clipPath(q); paintFace(c, true);
+            c.clipPath(q); paintFace(c, !aiming);
+            if (!aiming) return;
+            float n = dp(26), gap = dp(4);
+            for (int i = 0; i < 2; i++) {       // white on black, to be seen on every picture
+                p.setColor(i == 0 ? 0xFF000000 : 0xFFFFFFFF); p.setStrokeWidth(dp(i == 0 ? 5 : 2));
+                c.drawLine(ax - n, ay, ax - gap, ay, p); c.drawLine(ax + gap, ay, ax + n, ay, p); c.drawLine(ax, ay - n, ax, ay - gap, p); c.drawLine(ax, ay + gap, ax, ay + n, p);
+            }
         }
     }
 }

@@ -637,3 +637,7 @@ You can change this later in About the app. => Das lässt sich später unter Üb
 Yes, count me => Ja, mitzählen
 No thanks => Nein danke
 Count me in usage stats => In der Statistik mitzählen
+Centre the dial => Zifferblatt zentrieren
+Put this spot in the middle => Diese Stelle in die Mitte setzen
+Drag the cross to the middle of the dial in the picture. => Ziehe das Kreuz in die Mitte des Zifferblatts im Bild.
+That spot is too close to the edge of the picture => Diese Stelle ist zu nah am Bildrand

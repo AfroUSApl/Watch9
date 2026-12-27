@@ -637,3 +637,7 @@ You can change this later in About the app. => Vous pourrez changer cela dans À
 Yes, count me => Oui, comptez-moi
 No thanks => Non merci
 Count me in usage stats => Me compter dans les statistiques
+Centre the dial => Centrer le cadran
+Put this spot in the middle => Mettre ce point au milieu
+Drag the cross to the middle of the dial in the picture. => Faites glisser la croix au milieu du cadran sur l'image.
+That spot is too close to the edge of the picture => Ce point est trop près du bord de l'image

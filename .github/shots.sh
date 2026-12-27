@@ -21,8 +21,14 @@ w() { sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt | head -1; }
 k() { v=$(w "$1"); echo "${v:-$1}"; }
 k() { v=$(sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt 2>/dev/null | head -1); echo "${v:-$1}"; }
 k() { v=$(sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt 2>/dev/null | head -1); echo "${v:-$1}"; }
-open --es lang $L --ei tab 0; sleep 1; snap ${L}_0; A="Yes, count me"; case $L in ru|de) A="No thanks";; esac; tap "$(k "$A")"; sleep 1; snap ${L}_1; open --es lang $L --ei tab 13; sleep 1; snap ${L}_2
-[ $L = ru ] && { tap "$(k 'Count me in usage stats')"; sleep 1; snap ru_3; }
+F=/sdcard/Android/data/$P/files; adb shell mkdir -p $F; adb push .github/test_dial.png $F/t.png
+open --es lang $L --ei tab 0; tap "$(k 'No thanks')"; open --es lang $L --ei tab 3 --es clip file://$F/t.png; sleep 4
+find() { for q in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -qi "text=\"$1\"" && break; adb shell input swipe 1040 1700 1040 1100 400; sleep 1; done; }
+find "$(k 'Analog clock hands')"; tap "$(k 'Analog clock hands')"; sleep 1; up; snap ${L}_0
+find "$(k 'Centre the dial')"; snap ${L}_1; tap "$(k 'Centre the dial')"; sleep 2; snap ${L}_2
+adb shell input swipe 540 700 512 719 500; sleep 1; snap ${L}_3
+tap "$(k 'Put this spot in the middle')"; sleep 1; snap ${L}_4
+[ $L = en ] && { find "$(k 'Centre the dial')"; tap "$(k 'Centre the dial')"; sleep 2; adb shell input swipe 800 700 100 700 500; tap "$(k 'Put this spot in the middle')"; sleep 1; snap en_5; }
 adb exec-out run-as $P cat files/log.txt </dev/null | grep Untranslated | cut -c17- | sort | uniq -c > shots/${L}_untranslated.txt
 timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -90 > shots/${L}_applog.txt
 adb logcat -d -b crash > shots/${L}_crash.txt

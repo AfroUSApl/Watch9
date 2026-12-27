@@ -637,3 +637,7 @@ You can change this later in About the app. => Це можна змінити п
 Yes, count me => Так, порахувати
 No thanks => Ні, дякую
 Count me in usage stats => Враховувати мене в статистиці
+Centre the dial => Вирівняти циферблат по центру
+Put this spot in the middle => Поставити цю точку в центр
+Drag the cross to the middle of the dial in the picture. => Перетягніть хрестик у центр циферблата на картинці.
+That spot is too close to the edge of the picture => Ця точка надто близько до краю картинки

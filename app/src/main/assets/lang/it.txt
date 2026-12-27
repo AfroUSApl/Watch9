@@ -637,3 +637,7 @@ You can change this later in About the app. => Puoi cambiarlo più tardi in Info
 Yes, count me => Sì, contami
 No thanks => No, grazie
 Count me in usage stats => Contami nelle statistiche
+Centre the dial => Centra il quadrante
+Put this spot in the middle => Metti questo punto al centro
+Drag the cross to the middle of the dial in the picture. => Trascina la croce al centro del quadrante nell'immagine.
+That spot is too close to the edge of the picture => Questo punto è troppo vicino al bordo dell'immagine

@@ -637,3 +637,7 @@ You can change this later in About the app. => Bunu daha sonra Uygulama hakkınd
 Yes, count me => Evet, beni say
 No thanks => Hayır, teşekkürler
 Count me in usage stats => Beni istatistiklere kat
+Centre the dial => Kadranı ortala
+Put this spot in the middle => Bu noktayı ortaya getir
+Drag the cross to the middle of the dial in the picture. => Artıyı resimdeki kadranın ortasına sürükle.
+That spot is too close to the edge of the picture => Bu nokta resmin kenarına çok yakın

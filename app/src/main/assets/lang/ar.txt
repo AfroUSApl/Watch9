@@ -637,3 +637,7 @@ You can change this later in About the app. => يمكنك تغيير ذلك لا
 Yes, count me => نعم، احسبني
 No thanks => لا، شكرًا
 Count me in usage stats => احسبني في الإحصاءات
+Centre the dial => توسيط الميناء
+Put this spot in the middle => ضع هذه النقطة في الوسط
+Drag the cross to the middle of the dial in the picture. => اسحب علامة التقاطع إلى وسط الميناء في الصورة.
+That spot is too close to the edge of the picture => هذه النقطة قريبة جدًا من حافة الصورة
