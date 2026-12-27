@@ -10,6 +10,10 @@ An Android companion app for the "Watch 9" smartwatch. No account, no ads, no cl
 
 *Screenshots show sample data.*
 
+## Why I made it
+
+My daughter has a "Watch 9", and its official app, MActivePro, would not run on her old, rooted Galaxy S5. So I made this app for her watch. It turned out that other people have similar watches, so I share it here for free.
+
 ## 🆕 Latest version: 0.38
 
 - 🎯 **Centre the dial:** if a dial in a picture doesn't line up with the analog hands, drag a cross to its middle and the app moves the picture into place. Thanks to [mrfg2](https://github.com/mrfg2), whose test showed the problem.
