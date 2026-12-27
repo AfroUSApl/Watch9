@@ -21,7 +21,7 @@ w() { sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt | head -1; }
 k() { v=$(w "$1"); echo "${v:-$1}"; }
 k() { v=$(sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt 2>/dev/null | head -1); echo "${v:-$1}"; }
 k() { v=$(sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt 2>/dev/null | head -1); echo "${v:-$1}"; }
-F=/sdcard/Android/data/$P/files; adb shell mkdir -p $F; adb push .github/test_dial.png $F/t.png
+F=/data/data/$P/files; adb push .github/test_dial.png /data/local/tmp/t.png; adb shell chmod 644 /data/local/tmp/t.png; adb shell run-as $P mkdir -p files; adb shell run-as $P cp /data/local/tmp/t.png files/t.png
 open --es lang $L --ei tab 0; tap "$(k 'No thanks')"; open --es lang $L --ei tab 3 --es clip file://$F/t.png; sleep 4
 find() { for q in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -qi "text=\"$1\"" && break; adb shell input swipe 1040 1700 1040 1100 400; sleep 1; done; }
 find "$(k 'Analog clock hands')"; tap "$(k 'Analog clock hands')"; sleep 1; up; snap ${L}_0
