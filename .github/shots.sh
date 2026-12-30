@@ -25,9 +25,9 @@ open --es lang $L --ei tab 0; tap "$(k 'No thanks')"
 adb shell cmd notification allow_listener $P/$P.NoticeService; adb shell dumpsys deviceidle whitelist +$P
 open --es lang $L --ei tab 4; sleep 1; snap ${L}_0; down; down; snap ${L}_1
 open --es lang $L --ei tab 17; sleep 1; snap ${L}_2
-tap "$(k "Messages or calls don't reach the watch")"; sleep 1; snap ${L}_3
-open --es lang $L --ei tab 17; tap "$(k '"Allow restricted settings" is missing' | sed 's/"/\&quot;/g')"; sleep 1; snap ${L}_4
-open --es lang $L --ei tab 17; down; snap ${L}_5
+adb shell input tap 500 572; sleep 1; snap ${L}_3
+open --es lang $L --ei tab 17; adb shell input tap 500 757; sleep 1; snap ${L}_4
+open --es lang $L --ei tab 17; adb shell input tap 500 1310; sleep 1; down; snap ${L}_5
 adb exec-out run-as $P cat files/log.txt </dev/null | grep Untranslated | cut -c17- | sort | uniq -c > shots/${L}_untranslated.txt
 timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -90 > shots/${L}_applog.txt
 adb logcat -d -b crash > shots/${L}_crash.txt
