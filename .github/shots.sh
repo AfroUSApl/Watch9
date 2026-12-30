@@ -28,6 +28,7 @@ open --es lang $L --ei tab 17; sleep 1; snap ${L}_2
 adb shell input tap 500 572; sleep 1; snap ${L}_3
 open --es lang $L --ei tab 17; adb shell input tap 500 757; sleep 1; snap ${L}_4
 open --es lang $L --ei tab 17; adb shell input tap 500 1310; sleep 1; down; snap ${L}_5
+open --es lang $L --ei tab 17; for y in 1680 1495 1310 1125 942 757 572 387; do adb shell input tap 500 $y; sleep 0.4; done; down; snap ${L}_6; down; down; down; down; snap ${L}_7
 adb exec-out run-as $P cat files/log.txt </dev/null | grep Untranslated | cut -c17- | sort | uniq -c > shots/${L}_untranslated.txt
 timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -90 > shots/${L}_applog.txt
 adb logcat -d -b crash > shots/${L}_crash.txt

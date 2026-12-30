@@ -1,3 +1,7 @@
+## 0.40 (code 40)
+- New: Settings, Help. Answers to common problems, such as a watch that is not found, messages that do not arrive or a face that does not send, with buttons that open the right page. It works without internet
+- It also shows what to do when "Allow restricted settings" is missing, with two commands to copy for a computer
+
 ## 0.39 (code 39)
 - New: Settings, Permissions and setup. One page with every permission Watch9 uses, why it needs it, and whether it is allowed. A button next to each missing one takes you to the right place
 - It also explains what to do when Android blocks notification access as a restricted setting

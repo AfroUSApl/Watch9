@@ -878,7 +878,7 @@ public class MainActivity extends Base {
         question("A face won't send or looks wrong", "Charge the watch to at least 30%, and leave the watch and the phone alone until it is done. Moving faces take several minutes. If a face looks wrong, hold the watch screen and pick another face.");
         a = question("The dial doesn't line up with the hands", "Choose your picture in Faces, tick Analog clock hands and tap Centre the dial. Drag the cross to the middle of the dial, then tap Put this spot in the middle.");
         button(row(a), "Faces", v -> show(3));
-        a = question("The readings look wrong or are missing", "Wear the watch a little above the wrist bone, close to the skin. Check that all-day heart rate is on in Watch settings. The readings are estimates, not medical measurements.");
+        a = question("The readings look wrong or are missing", "Wear the watch a little above the wrist bone, close to the skin. You can turn on Heart rate all day in Watch settings. The readings are estimates, not medical measurements.");
         button(row(a), "Watch settings", v -> sub(WATCH_SETTINGS));
         a = question("An update doesn't install", "Check the internet connection, and allow Installing updates in Permissions and setup. If it still does not work, download Watch9.apk from GitHub and open it.");
         r = row(a); button(r, "Permissions and setup", v -> sub(SETUP)); button(r, "Open GitHub", v -> web("/releases/latest"));

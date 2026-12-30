@@ -14,8 +14,9 @@ An Android companion app for the "Watch 9" smartwatch. No account, no ads, no cl
 
 My daughter has a "Watch 9", and its official app, MActivePro, would not run on her old, rooted Galaxy S5. So I made this app for her watch. It turned out that other people have similar watches, so I share it here for free.
 
-## 🆕 Latest version: 0.39
+## 🆕 Latest version: 0.40
 
+- ❓ **Help:** a page in Settings with answers to common problems, and buttons that open the right place. It works without internet.
 - ✅ **Permissions and setup:** one page in Settings shows every permission, whether it's allowed, and why Watch9 needs it.
 - 🎯 **Centre the dial:** if a dial in a picture doesn't line up with the analog hands, drag a cross to its middle and the app moves the picture into place. Thanks to [mrfg2](https://github.com/mrfg2), whose test showed the problem.
 - 📊 **Optional usage stats** (asked once, off unless you tap Yes): app version, Android version and phone model, sent once after installing and once after each update. See [Privacy](#-privacy).
@@ -43,7 +44,7 @@ Does it work on yours? Tell us in an [issue](../../issues) or in the [XDA thread
 2. Close or uninstall the watch's original app, because the watch talks to one app at a time.
 3. Open Watch9, allow **Nearby devices** (Location on Android 10 and 11) and choose your watch.
 4. Open **Settings → Permissions and setup**. Allow **Reading notifications** for messages and calls on the watch, and **Running in the background** so the connection stays when the screen is off. Lines marked *optional* are only for extra features.
-5. If Android calls notification access a *restricted setting*, try to turn it on once, then open **App info**, tap the three dots at the top and choose **Allow restricted settings**.
+5. If Android calls notification access a *restricted setting*, try to turn it on once, then open **App info**, tap the three dots at the top and choose **Allow restricted settings**. If that option is missing, see [below](#allow-restricted-settings-is-missing).
 
 The app checks for updates here on GitHub and installs them when you agree.
 
@@ -55,6 +56,7 @@ The app checks for updates here on GitHub and installs them when you agree.
 - **Tools:** find watch, find phone, take a photo from the watch
 - **Watch settings:** raise to wake, step goal, 12 or 24-hour clock, units, all-day heart rate
 - **Watch faces:** see below
+- **Help:** answers to common problems, without internet
 - **Permissions and setup:** every permission on one page, with the reason and a button to allow it
 - **Storage:** see how much space the faces, the log and the rest take on the phone, and delete all downloaded faces with one button
 - **Languages:** English, Español, Português (Brasil), Français, Deutsch, Italiano, Polski, Русский, Українська, Türkçe, العربية. The texts are plain files in [app/src/main/assets/lang](app/src/main/assets/lang), and corrections are welcome
@@ -119,12 +121,30 @@ The usage stats question reads: *"Help count Watch9 users? Sends the app version
 The log stays on your phone unless you share or send it. The text of your messages and your cycle dates are kept out of the log. Look through a log before you share it: it does hold readings and the watch's Bluetooth messages.
 
 ## If something goes wrong
+The app has these answers too, in **Settings → Help**.
+
 - **The watch is not found:** close the original app, turn Bluetooth off and on, and keep the watch next to the phone.
 - **Messages or calls don't reach the watch, or the connection drops:** open **Settings → Permissions and setup** and allow what is missing.
 - **A face looks wrong:** hold the watch screen and pick another face.
 - **A face will not send:** charge the watch to at least 30% and leave both devices alone until it is done.
 - **An update hangs:** wait for **Try again** to appear.
 - **Anything else:** [send a report](#send-a-report), open an [issue](../../issues), or ask in the [XDA thread](https://xdaforums.com/t/app-10-watch9-open-source-mactivepro-alternative-with-watch-face-editor.4814958/).
+
+### "Allow restricted settings" is missing
+Android 13 and newer can block notification access for apps that don't come from a store. The option in the ⋮ menu of **App info** appears only after Android has blocked you once, so try to turn the access on first. If the option is still missing, you can do it from a computer. Do this only on your own phone, or on one you look after.
+
+1. Turn on **USB debugging** in the phone's Developer options and connect the phone to a computer with [adb](https://developer.android.com/tools/releases/platform-tools).
+2. Run `adb devices` and accept the question on the phone.
+3. Run these two commands. They normally print nothing:
+
+```
+adb shell cmd appops set com.afrousapl.watch9 ACCESS_RESTRICTED_SETTINGS allow
+adb shell cmd notification allow_listener com.afrousapl.watch9/com.afrousapl.watch9.NoticeService
+```
+
+4. In Watch9, **Reading notifications** in **Permissions and setup** should now have a ✓. Turn USB debugging off again.
+
+This changes only Watch9. It worked on a Galaxy S5 with Android 13 (LineageOS 20).
 
 ## Send a report
 Go to **Settings → About the app → Send a report**. You can write what went wrong and tap **Read it first** to see the whole report. Nothing goes until you press **Send**, and you don't need an account.
