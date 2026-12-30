@@ -1,0 +1,30 @@
+30/12 17:30:07  App started, version 0.41
+30/12 17:30:08  Untranslated: Watch9
+30/12 17:30:08  Untranslated: English
+30/12 17:30:08  Untranslated: Español
+30/12 17:30:08  Untranslated: Português (BR)
+30/12 17:30:08  Untranslated: Français
+30/12 17:30:08  Untranslated: Deutsch
+30/12 17:30:08  Untranslated: Italiano
+30/12 17:30:08  Untranslated: Polski
+30/12 17:30:08  Untranslated: Türkçe
+30/12 17:30:08  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:08  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:08  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:08  Untranslated: Ealing
+30/12 17:30:08  Untranslated: Greater London
+30/12 17:30:08  Untranslated: United Kingdom
+30/12 17:30:08  Untranslated: البرنامج الثابت NJY-N4Q-1.1.7
+30/12 17:30:10  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:10  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:10  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:13  Update check: newest is 0.40
+30/12 17:30:14  App started, version 0.41
+30/12 17:30:14  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:14  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:14  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:14  Untranslated: Ealing
+30/12 17:30:14  Untranslated: Greater London
+30/12 17:30:14  Untranslated: United Kingdom
+30/12 17:30:14  Untranslated: البرنامج الثابت NJY-N4Q-1.1.7
+30/12 17:30:15  Notification access is on

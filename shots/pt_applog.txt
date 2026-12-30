@@ -1,0 +1,36 @@
+30/12 17:29:51  App started, version 0.41
+30/12 17:29:52  Untranslated: Português (BR)
+30/12 17:29:52  Untranslated: Watch9
+30/12 17:29:52  Untranslated: English
+30/12 17:29:52  Untranslated: Español
+30/12 17:29:52  Untranslated: Français
+30/12 17:29:52  Untranslated: Deutsch
+30/12 17:29:52  Untranslated: Italiano
+30/12 17:29:52  Untranslated: Polski
+30/12 17:29:52  Untranslated: Türkçe
+30/12 17:29:53  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:29:53  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:29:53  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:29:53  Untranslated: Ealing
+30/12 17:29:53  Untranslated: Greater London
+30/12 17:29:53  Untranslated: United Kingdom
+30/12 17:29:53  Untranslated: Hoje de 4° a 10°
+30/12 17:29:53  Untranslated: 07:30   seg ter qua qui sex
+30/12 17:29:53  Untranslated: 09:00   uma vez
+30/12 17:29:53  Untranslated: Firmware NJY-N4Q-1.1.7
+30/12 17:29:53  Update check: newest is 0.40
+30/12 17:29:53  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:29:53  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:29:53  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:29:59  App started, version 0.41
+30/12 17:29:59  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:29:59  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:29:59  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:29:59  Untranslated: Ealing
+30/12 17:29:59  Untranslated: Greater London
+30/12 17:29:59  Untranslated: United Kingdom
+30/12 17:29:59  Untranslated: Hoje de 4° a 10°
+30/12 17:29:59  Untranslated: 07:30   seg ter qua qui sex
+30/12 17:29:59  Untranslated: 09:00   uma vez
+30/12 17:29:59  Untranslated: Firmware NJY-N4Q-1.1.7
+30/12 17:29:59  Notification access is on

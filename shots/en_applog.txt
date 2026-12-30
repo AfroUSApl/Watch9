@@ -1,0 +1,40 @@
+30/12 17:30:10  App started, version 0.41
+30/12 17:30:11  Update check: newest is 0.40
+30/12 17:30:12  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:12  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:12  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:17  App started, version 0.41
+30/12 17:30:17  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:17  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:17  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:17  Notification access is on
+30/12 17:30:27  Notification access is off
+30/12 17:30:27  Notification access is on
+30/12 17:30:33  App started, version 0.41
+30/12 17:30:33  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:33  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:33  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:34  Notification access is on
+30/12 17:30:45  Vacuum 0.22 handed to Android (install 2103651002)
+30/12 17:30:45  Android's answer for Vacuum (install 2103651002): -1 null
+30/12 17:30:53  Android's answer for Vacuum (install 2103651002): 3 INSTALL_FAILED_ABORTED: User rejected permissions
+30/12 17:30:58  Vacuum 0.22 handed to Android (install 182265133)
+30/12 17:30:58  Android's answer for Vacuum (install 182265133): -1 null
+30/12 17:31:09  Android's answer for Vacuum (install 182265133): 0 INSTALL_SUCCEEDED: Session installed
+30/12 17:31:17  App started, version 0.41
+30/12 17:31:17  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:31:17  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:31:17  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:31:17  Notification access is on
+30/12 17:31:33  Not sent (watch not connected): Android System
+30/12 17:31:36  App started, version 0.41
+30/12 17:31:36  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:31:36  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:31:36  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:31:36  ! Could not check ChargeLog: java.net.UnknownHostException: Unable to resolve host "github.com": No address associated with hostname
+30/12 17:31:36  ! Could not check Vacuum: java.net.UnknownHostException: Unable to resolve host "github.com": No address associated with hostname
+30/12 17:31:36  ! Could not check Polperro 30L: java.net.UnknownHostException: Unable to resolve host "github.com": No address associated with hostname
+30/12 17:31:36  Notification access is on
+30/12 17:31:46  Notification access is off
+30/12 17:31:46  Notification access is on
+30/12 17:31:48  ! Polperro 30L: java.net.UnknownHostException: Unable to resolve host "github.com": No address associated with hostname

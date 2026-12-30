@@ -1,0 +1,60 @@
+12-30 17:30:26.586   555  2248 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.PackageInstallerService$Lifecycle
+12-30 17:30:26.586   555  2248 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.PackageInstallerService$Lifecycle took to complete: 0ms
+12-30 17:30:26.628  2123  2123 I ActivityThread: Schedule relaunch activity: com.afrousapl.watch9.MainActivity
+12-30 17:30:26.730   555  1015 D CoreBackPreview: Window{6818225 u0 com.afrousapl.watch9/com.afrousapl.watch9.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@76d1ba1, mPriority=0}
+12-30 17:30:27.049  1965  1965 W ActivityThread: getPackageInfo() called with an older ApplicationInfo than the cached version for package com.android.packageinstaller
+12-30 17:30:28.464   555   576 W WindowManager: Force clearing freeze: ActivityRecord{adfe073 u0 com.afrousapl.watch9/.MainActivity} t9}
+12-30 17:30:28.465   555   576 W WindowManager: Force clearing orientation change: Window{519db78 u0 Splash Screen com.afrousapl.watch9}
+12-30 17:30:28.465   555   576 W WindowManager: Force clearing orientation change: Window{6818225 u0 com.afrousapl.watch9/com.afrousapl.watch9.MainActivity}
+12-30 17:30:28.872   555   851 D CoreBackPreview: Window{6818225 u0 com.afrousapl.watch9/com.afrousapl.watch9.MainActivity}: Setting back callback null
+12-30 17:30:28.898   555   851 W InputManager-JNI: Input channel object '6818225 com.afrousapl.watch9/com.afrousapl.watch9.MainActivity (client)' was disposed without first being removed with the input manager!
+12-30 17:30:29.227   555  1684 D CoreBackPreview: Window{290c0b7 u0 com.afrousapl.watch9/com.afrousapl.watch9.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6f7378d, mPriority=0}
+12-30 17:30:29.239   555  1684 D CoreBackPreview: Window{290c0b7 u0 com.afrousapl.watch9/com.afrousapl.watch9.MainActivity}: Setting back callback null
+12-30 17:30:29.239   555  1684 W InputManager-JNI: Input channel object '290c0b7 com.afrousapl.watch9/com.afrousapl.watch9.MainActivity (client)' was disposed without first being removed with the input manager!
+12-30 17:30:29.423   555  1684 D CoreBackPreview: Window{72fa90 u0 com.afrousapl.watch9/com.afrousapl.watch9.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@cdf7b8e, mPriority=0}
+12-30 17:30:29.522   555  1684 I WindowManager: finishDrawing of relaunch: Window{519db78 u0 Splash Screen com.afrousapl.watch9} 285ms
+12-30 17:30:30.019   555   573 W ziparchive: Unable to open '/data/app/~~aIDnu-c47xtdnoZm3SPXdA==/com.afrousapl.watch9-3rzKRHA6JVU3jezXCvDbcA==/base.dm': No such file or directory
+12-30 17:30:30.027   555   573 I ActivityTaskManager: Displayed com.afrousapl.watch9/.MainActivity: +5s109ms
+12-30 17:30:30.043   555   577 I WindowManager: Screen frozen for +3s793ms due to Window{72fa90 u0 com.afrousapl.watch9/com.afrousapl.watch9.MainActivity}
+12-30 17:30:30.313   555   851 D CoreBackPreview: Window{519db78 u0 Splash Screen com.afrousapl.watch9 EXITING}: Setting back callback null
+12-30 17:30:30.424   555   570 W InputManager-JNI: Input channel object '519db78 Splash Screen com.afrousapl.watch9 (client)' was disposed without first being removed with the input manager!
+12-30 17:30:34.412  2420  2420 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@897af; boundsInParent: Rect(0, 0 - 1016, 270); boundsInScreen: Rect(32, 2375 - 1048, 2048); packageName: com.afrousapl.watch9; className: android.widget.LinearLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-30 17:30:34.412  2420  2420 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8c4bb; boundsInParent: Rect(0, 0 - 1016, 316); boundsInScreen: Rect(32, 2677 - 1048, 2048); packageName: com.afrousapl.watch9; className: android.widget.LinearLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-30 17:30:34.516   555   606 I AppsFilter: interaction: PackageSetting{9bcbd03 com.afrousapl.watch9/10126} -> PackageSetting{a459480 com.android.camera2/10093} BLOCKED
+12-30 17:30:34.516   555   606 I AppsFilter: interaction: PackageSetting{9bcbd03 com.afrousapl.watch9/10126} -> PackageSetting{ddf6ab9 com.android.calendar/10092} BLOCKED
+12-30 17:30:34.516   555   606 I AppsFilter: interaction: PackageSetting{9bcbd03 com.afrousapl.watch9/10126} -> PackageSetting{ebafefe com.android.gallery3d/10099} BLOCKED
+12-30 17:30:34.516   555   606 I AppsFilter: interaction: PackageSetting{9bcbd03 com.afrousapl.watch9/10126} -> PackageSetting{5c4265f com.android.inputmethod.latin/10089} BLOCKED
+12-30 17:30:34.517   555   606 I AppsFilter: interaction: PackageSetting{9bcbd03 com.afrousapl.watch9/10126} -> PackageSetting{4af78ac com.android.remoteprovisioner/10105} BLOCKED
+12-30 17:30:35.311   555   570 I ConditionProviders:  Allowing condition provider com.afrousapl.watch9/com.afrousapl.watch9.NoticeService (userSet: true)
+12-30 17:30:35.311   555   570 I NotificationListeners:  Allowing notification listener com.afrousapl.watch9/com.afrousapl.watch9.NoticeService (userSet: true)
+12-30 17:30:35.312   555   570 V NotificationListeners: enabling notification listener for 0: ComponentInfo{com.afrousapl.watch9/com.afrousapl.watch9.NoticeService}
+12-30 17:30:35.312   555   570 V NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=com.afrousapl.watch9/.NoticeService (has extras) }
+12-30 17:30:35.402  2123  2130 W frousapl.watch9: Cleared Reference was only reachable from finalizer (only reported once)
+12-30 17:30:35.414   555  1951 I ActivityManager: Force stopping com.afrousapl.watch9 appid=10126 user=0: from pid 2477
+12-30 17:30:35.415   555  1951 I ActivityManager: Killing 2123:com.afrousapl.watch9/u0a126 (adj 0): stop com.afrousapl.watch9 due to from pid 2477
+12-30 17:30:35.415   555   555 W NotificationListeners: 0 notification listener binding died: ComponentInfo{com.afrousapl.watch9/com.afrousapl.watch9.NoticeService}
+12-30 17:30:35.416   555  1951 W ActivityTaskManager: Force removing ActivityRecord{adfe073 u0 com.afrousapl.watch9/.MainActivity} t9 f}}: app died, no saved state
+12-30 17:30:35.418   555  1951 W InputManager-JNI: Input channel object '72fa90 com.afrousapl.watch9/com.afrousapl.watch9.MainActivity (client)' was disposed without first being removed with the input manager!
+12-30 17:30:35.431   555  2235 V ActivityManager: Got obituary of 2123:com.afrousapl.watch9
+12-30 17:30:35.433   988   988 D CarrierSvcBindHelper: onHandleForceStop: [com.afrousapl.watch9]
+12-30 17:30:35.433   555   555 V NotificationListeners: enabling notification listener for 0: ComponentInfo{com.afrousapl.watch9/com.afrousapl.watch9.NoticeService}
+12-30 17:30:35.433   555   555 V NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=com.afrousapl.watch9/.NoticeService (has extras) }
+12-30 17:30:35.463   555   585 I ActivityManager: Start proc 2482:com.afrousapl.watch9/u0a126 for service {com.afrousapl.watch9/com.afrousapl.watch9.NoticeService}
+12-30 17:30:35.474  2482  2482 I frousapl.watch9: Late-enabling -Xcheck:jni
+12-30 17:30:35.493  2482  2482 W frousapl.watch9: Unexpected CPU variant for x86: x86_64.
+12-30 17:30:35.493  2482  2482 W frousapl.watch9: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-30 17:30:35.584  2482  2482 W ziparchive: Unable to open '/data/app/~~aIDnu-c47xtdnoZm3SPXdA==/com.afrousapl.watch9-3rzKRHA6JVU3jezXCvDbcA==/base.dm': No such file or directory
+12-30 17:30:35.585  2482  2482 W ziparchive: Unable to open '/data/app/~~aIDnu-c47xtdnoZm3SPXdA==/com.afrousapl.watch9-3rzKRHA6JVU3jezXCvDbcA==/base.dm': No such file or directory
+12-30 17:30:35.591  2482  2482 V GraphicsEnvironment: ANGLE Developer option for 'com.afrousapl.watch9' set to: 'default'
+12-30 17:30:35.592  2482  2482 V GraphicsEnvironment: ANGLE GameManagerService for com.afrousapl.watch9: false
+12-30 17:30:35.602   555   571 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.afrousapl.watch9/.MainActivity (has extras)} from uid 2000
+12-30 17:30:35.642   555  1016 D CoreBackPreview: Window{c8a9449 u0 Splash Screen com.afrousapl.watch9}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1899b7c, mPriority=0}
+12-30 17:30:35.667   555   555 V NotificationListeners: 0 notification listener service connected: ComponentInfo{com.afrousapl.watch9/com.afrousapl.watch9.NoticeService}
+12-30 17:30:35.933  2482  2489 I frousapl.watch9: Compiler allocated 4160KB to compile void android.widget.TextView.<init>(android.content.Context, android.util.AttributeSet, int, int)
+12-30 17:30:36.202   555  1016 D CoreBackPreview: Window{74e7157 u0 com.afrousapl.watch9/com.afrousapl.watch9.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a44e92d, mPriority=0}
+12-30 17:30:37.020   555   573 W ziparchive: Unable to open '/data/app/~~aIDnu-c47xtdnoZm3SPXdA==/com.afrousapl.watch9-3rzKRHA6JVU3jezXCvDbcA==/base.dm': No such file or directory
+12-30 17:30:37.021   555   573 I ActivityTaskManager: Displayed com.afrousapl.watch9/.MainActivity: +1s420ms
+12-30 17:30:37.095   555  1459 W InputManager-JNI: Input channel object 'c8a9449 Splash Screen com.afrousapl.watch9 (client)' was disposed without first being removed with the input manager!
+12-30 17:30:37.096   555  2193 D CoreBackPreview: Window{c8a9449 u0 Splash Screen com.afrousapl.watch9 EXITING}: Setting back callback null
+12-30 17:30:45.427  2482  2489 I frousapl.watch9: Compiler allocated 4533KB to compile void android.view.ViewRootImpl.performTraversals()
+12-30 17:30:45.454   555   555 V NotificationListeners: Not registering ComponentInfo{com.afrousapl.watch9/com.afrousapl.watch9.NoticeService} is already bound

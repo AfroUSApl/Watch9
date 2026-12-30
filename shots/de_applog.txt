@@ -1,0 +1,38 @@
+30/12 17:30:25  App started, version 0.41
+30/12 17:30:26  Untranslated: Wählen Sie unter Optionen einen Ort
+30/12 17:30:26  Untranslated: um das Wetter hier und auf der Uhr zu sehen.
+30/12 17:30:28  Update check: newest is 0.40
+30/12 17:30:28  Untranslated: Deutsch
+30/12 17:30:29  Untranslated: Watch9
+30/12 17:30:29  Untranslated: English
+30/12 17:30:29  Untranslated: Español
+30/12 17:30:29  Untranslated: Português (BR)
+30/12 17:30:29  Untranslated: Français
+30/12 17:30:29  Untranslated: Italiano
+30/12 17:30:29  Untranslated: Polski
+30/12 17:30:29  Untranslated: Türkçe
+30/12 17:30:29  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:29  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:29  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:29  Untranslated: Ealing
+30/12 17:30:29  Untranslated: Greater London
+30/12 17:30:29  Untranslated: United Kingdom
+30/12 17:30:29  Untranslated: Heute 4° bis 10°
+30/12 17:30:29  Untranslated: 07:30   Mo Di Mi Do Fr
+30/12 17:30:29  Untranslated: 09:00   einmal
+30/12 17:30:29  Untranslated: Firmware NJY-N4Q-1.1.7
+30/12 17:30:29  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:29  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:29  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:35  App started, version 0.41
+30/12 17:30:35  Notification access is on
+30/12 17:30:36  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:36  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:36  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:36  Untranslated: Ealing
+30/12 17:30:36  Untranslated: Greater London
+30/12 17:30:36  Untranslated: United Kingdom
+30/12 17:30:36  Untranslated: Heute 4° bis 10°
+30/12 17:30:36  Untranslated: 07:30   Mo Di Mi Do Fr
+30/12 17:30:36  Untranslated: 09:00   einmal
+30/12 17:30:36  Untranslated: Firmware NJY-N4Q-1.1.7

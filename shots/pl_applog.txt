@@ -1,0 +1,44 @@
+30/12 17:30:00  App started, version 0.41
+30/12 17:30:01  Untranslated: Wybierz miasto w ustawieniach
+30/12 17:30:01  Untranslated: aby widzieć pogodę tutaj i na zegarku.
+30/12 17:30:02  Untranslated: Polski
+30/12 17:30:02  Untranslated: Watch9
+30/12 17:30:02  Untranslated: English
+30/12 17:30:02  Untranslated: Español
+30/12 17:30:02  Untranslated: Português (BR)
+30/12 17:30:02  Untranslated: Français
+30/12 17:30:02  Untranslated: Deutsch
+30/12 17:30:02  Untranslated: Italiano
+30/12 17:30:02  Untranslated: Türkçe
+30/12 17:30:02  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:02  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:03  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:03  Untranslated: Ealing
+30/12 17:30:03  Untranslated: Greater London
+30/12 17:30:03  Untranslated: United Kingdom
+30/12 17:30:03  Untranslated: Dzisiaj od 4° do 10°
+30/12 17:30:03  Untranslated: 07:30   pon
+30/12 17:30:03  Untranslated: wt
+30/12 17:30:03  Untranslated: czw
+30/12 17:30:03  Untranslated: 09:00   raz
+30/12 17:30:03  Untranslated: Oprogramowanie NJY-N4Q-1.1.7
+30/12 17:30:03  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:03  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:03  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:07  App started, version 0.41
+30/12 17:30:08  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:08  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:08  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:08  Untranslated: Ealing
+30/12 17:30:08  Untranslated: Greater London
+30/12 17:30:08  Untranslated: United Kingdom
+30/12 17:30:08  Untranslated: Dzisiaj od 4° do 10°
+30/12 17:30:08  Untranslated: 07:30   pon
+30/12 17:30:08  Untranslated: wt
+30/12 17:30:08  Untranslated: czw
+30/12 17:30:08  Untranslated: 09:00   raz
+30/12 17:30:08  Untranslated: Oprogramowanie NJY-N4Q-1.1.7
+30/12 17:30:08  Update check: newest is 0.40
+30/12 17:30:08  Notification access is on
+30/12 17:30:17  Notification access is off
+30/12 17:30:17  Notification access is on

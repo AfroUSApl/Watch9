@@ -1,0 +1,3 @@
+package:com.afrousapl.watch9
+package:com.afrousapl.s5vacuum
+    topResumedActivity=ActivityRecord{a2d5522 u0 com.afrousapl.s5vacuum/.MainActivity} t15}

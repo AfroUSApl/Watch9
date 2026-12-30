@@ -1,0 +1,27 @@
+30/12 17:30:15  App started, version 0.41
+30/12 17:30:18  Update check: newest is 0.40
+30/12 17:30:18  Untranslated: Watch9
+30/12 17:30:18  Untranslated: English
+30/12 17:30:18  Untranslated: Español
+30/12 17:30:18  Untranslated: Português (BR)
+30/12 17:30:18  Untranslated: Français
+30/12 17:30:18  Untranslated: Deutsch
+30/12 17:30:18  Untranslated: Italiano
+30/12 17:30:18  Untranslated: Polski
+30/12 17:30:18  Untranslated: Türkçe
+30/12 17:30:18  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:18  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:18  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:18  Untranslated: Ealing
+30/12 17:30:18  Untranslated: Greater London
+30/12 17:30:18  Untranslated: United Kingdom
+30/12 17:30:18  Untranslated: Прошивка NJY-N4Q-1.1.7
+30/12 17:30:24  App started, version 0.41
+30/12 17:30:24  Notification access is on
+30/12 17:30:25  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:25  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:25  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:25  Untranslated: Ealing
+30/12 17:30:25  Untranslated: Greater London
+30/12 17:30:25  Untranslated: United Kingdom
+30/12 17:30:25  Untranslated: Прошивка NJY-N4Q-1.1.7

@@ -1,0 +1,42 @@
+30/12 17:30:10  App started, version 0.41
+30/12 17:30:11  Untranslated: Français
+30/12 17:30:12  Untranslated: Watch9
+30/12 17:30:12  Untranslated: English
+30/12 17:30:12  Untranslated: Español
+30/12 17:30:12  Untranslated: Português (BR)
+30/12 17:30:12  Untranslated: Deutsch
+30/12 17:30:12  Untranslated: Italiano
+30/12 17:30:12  Untranslated: Polski
+30/12 17:30:12  Untranslated: Türkçe
+30/12 17:30:12  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:12  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:12  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:12  Untranslated: Ealing
+30/12 17:30:12  Untranslated: Greater London
+30/12 17:30:12  Untranslated: United Kingdom
+30/12 17:30:12  Untranslated: Aujourd'hui de 4° à 10°
+30/12 17:30:12  Untranslated: 07:30   lun
+30/12 17:30:12  Untranslated: mar
+30/12 17:30:12  Untranslated: mer
+30/12 17:30:12  Untranslated: jeu
+30/12 17:30:12  Untranslated: 09:00   une fois
+30/12 17:30:12  Untranslated: Micrologiciel NJY-N4Q-1.1.7
+30/12 17:30:13  Update check: newest is 0.40
+30/12 17:30:13  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:13  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:13  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:19  App started, version 0.41
+30/12 17:30:19  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:19  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:19  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:19  Untranslated: Ealing
+30/12 17:30:19  Untranslated: Greater London
+30/12 17:30:19  Untranslated: United Kingdom
+30/12 17:30:19  Untranslated: Aujourd'hui de 4° à 10°
+30/12 17:30:19  Untranslated: 07:30   lun
+30/12 17:30:19  Untranslated: mar
+30/12 17:30:19  Untranslated: mer
+30/12 17:30:19  Untranslated: jeu
+30/12 17:30:19  Untranslated: 09:00   une fois
+30/12 17:30:19  Untranslated: Micrologiciel NJY-N4Q-1.1.7
+30/12 17:30:19  Notification access is on

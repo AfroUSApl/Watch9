@@ -1,0 +1,33 @@
+30/12 17:29:54  App started, version 0.41
+30/12 17:29:55  Update check: newest is 0.40
+30/12 17:29:56  Untranslated: Türkçe
+30/12 17:29:56  Untranslated: Watch9
+30/12 17:29:56  Untranslated: English
+30/12 17:29:56  Untranslated: Español
+30/12 17:29:56  Untranslated: Português (BR)
+30/12 17:29:56  Untranslated: Français
+30/12 17:29:56  Untranslated: Deutsch
+30/12 17:29:56  Untranslated: Italiano
+30/12 17:29:56  Untranslated: Polski
+30/12 17:29:56  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:29:56  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:29:56  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:29:56  Untranslated: Ealing
+30/12 17:29:56  Untranslated: Greater London
+30/12 17:29:56  Untranslated: United Kingdom
+30/12 17:29:56  Untranslated: Bugün 4° ile 10° arası
+30/12 17:29:56  Untranslated: 07:30   Pzt Sal Çar Per Cum
+30/12 17:29:56  Untranslated: 09:00   bir kez
+30/12 17:29:56  Untranslated: Yazılım NJY-N4Q-1.1.7
+30/12 17:30:02  App started, version 0.41
+30/12 17:30:02  Face added: Night sky.bin, 240 x 280, pictures: 1
+30/12 17:30:02  Face added: Sunrise.bin, 240 x 280, pictures: 1
+30/12 17:30:02  Face added: Meadow.bin, 240 x 140, pictures: 2
+30/12 17:30:02  Untranslated: Ealing
+30/12 17:30:02  Untranslated: Greater London
+30/12 17:30:02  Untranslated: United Kingdom
+30/12 17:30:02  Untranslated: Bugün 4° ile 10° arası
+30/12 17:30:02  Untranslated: 07:30   Pzt Sal Çar Per Cum
+30/12 17:30:02  Untranslated: 09:00   bir kez
+30/12 17:30:02  Untranslated: Yazılım NJY-N4Q-1.1.7
+30/12 17:30:02  Notification access is on
