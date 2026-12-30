@@ -890,7 +890,7 @@ public class MainActivity extends Base {
         LinearLayout c = section(null), a = new LinearLayout(this); a.setOrientation(LinearLayout.VERTICAL); a.setVisibility(View.GONE);
         TextView t = text(c, q, 16, ink); t.setTypeface(Typeface.DEFAULT_BOLD); t.setMinHeight(dp(32)); t.setGravity(Gravity.CENTER_VERTICAL);
         android.graphics.drawable.RotateDrawable next = new android.graphics.drawable.RotateDrawable();
-        next.setDrawable(getDrawable(R.drawable.ic_next).mutate()); next.setTint(mute); next.setFromDegrees(0); next.setToDegrees(90); t.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, next, null); t.setCompoundDrawablePadding(dp(10));
+        next.setDrawable(getDrawable(R.drawable.ic_next).mutate()); next.setTint(mute); next.setFromDegrees(0); next.setToDegrees(getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -90 : 90); t.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, next, null); t.setCompoundDrawablePadding(dp(10));
         text(a, answer, 15, mute).setPadding(0, dp(6), 0, 0); c.addView(a, new LinearLayout.LayoutParams(-1, -2));
         c.setBackground(Ui.round(this, card, 18));
         c.setOnClickListener(v -> { boolean open = a.getVisibility() != View.VISIBLE; a.setVisibility(open ? View.VISIBLE : View.GONE); next.setLevel(open ? 10000 : 0); });
