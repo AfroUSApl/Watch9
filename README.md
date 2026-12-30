@@ -14,8 +14,9 @@ An Android companion app for the "Watch 9" smartwatch. No account, no ads, no cl
 
 My daughter has a "Watch 9", and its official app, MActivePro, would not run on her old, rooted Galaxy S5. So I made this app for her watch. It turned out that other people have similar watches, so I share it here for free.
 
-## 🆕 Latest version: 0.38
+## 🆕 Latest version: 0.39
 
+- ✅ **Permissions and setup:** one page in Settings shows every permission, whether it's allowed, and why Watch9 needs it.
 - 🎯 **Centre the dial:** if a dial in a picture doesn't line up with the analog hands, drag a cross to its middle and the app moves the picture into place. Thanks to [mrfg2](https://github.com/mrfg2), whose test showed the problem.
 - 📊 **Optional usage stats** (asked once, off unless you tap Yes): app version, Android version and phone model, sent once after installing and once after each update. See [Privacy](#-privacy).
 - 📮 **Send a report:** found a problem? **Settings → About the app → Send a report**. No account needed, and you can read it first. See [what's in it](#send-a-report).
@@ -41,8 +42,8 @@ Does it work on yours? Tell us in an [issue](../../issues) or in the [XDA thread
 1. Download `Watch9.apk` from [Releases](../../releases/latest) and open it. Allow your browser or file app to install apps if Android asks. Needs Android 10 or newer.
 2. Close or uninstall the watch's original app, because the watch talks to one app at a time.
 3. Open Watch9, allow **Nearby devices** (Location on Android 10 and 11) and choose your watch.
-4. For messages on the watch, go to **Settings → Notifications → Notification access** and turn on Watch9.
-5. If the connection drops when the screen is off, use **Settings → Connection → Allow running in background**.
+4. Open **Settings → Permissions and setup**. Allow **Reading notifications** for messages and calls on the watch, and **Running in the background** so the connection stays when the screen is off. Lines marked *optional* are only for extra features.
+5. If Android calls notification access a *restricted setting*, try to turn it on once, then open **App info**, tap the three dots at the top and choose **Allow restricted settings**.
 
 The app checks for updates here on GitHub and installs them when you agree.
 
@@ -111,6 +112,8 @@ Watch9 has no ads, no accounts and no tracking. Readings, reminders and faces st
 | 📮 Report | Only when you press **Send** in [Send a report](#send-a-report) | The app's log with personal things taken out, and what you write, through Google Forms |
 
 The usage stats question reads: *"Help count Watch9 users? Sends the app version, Android version and phone model through Google Forms, once after installing and once after each update. No name, no ID, no location, no health readings."* The whole line looks like this: `update, 0.37, Android 13, samsung SM-N9860`. The form also records the time when it arrives. Change your answer any time in **Settings → About the app → Count me in usage stats**.
+
+**Settings → Permissions and setup** lists every permission and what it is for. Watch9 never asks for your contacts, text messages, microphone or files.
 
 The log stays on your phone unless you share or send it. The text of your messages and your cycle dates are kept out of the log. Look through a log before you share it: it does hold readings and the watch's Bluetooth messages.
 
