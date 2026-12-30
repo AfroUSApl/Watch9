@@ -22,18 +22,12 @@ k() { v=$(w "$1"); echo "${v:-$1}"; }
 k() { v=$(sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt 2>/dev/null | head -1); echo "${v:-$1}"; }
 k() { v=$(sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt 2>/dev/null | head -1); echo "${v:-$1}"; }
 open --es lang $L --ei tab 0; tap "$(k 'No thanks')"
-for x in BLUETOOTH_SCAN BLUETOOTH_CONNECT POST_NOTIFICATIONS CAMERA ANSWER_PHONE_CALLS; do adb shell pm revoke $P android.permission.$x; done
-open --es lang $L --ei tab 4; sleep 1; snap ${L}_0
-open --es lang $L --ei tab 16; sleep 1; snap ${L}_1; down; snap ${L}_2; down; down; snap ${L}_3
-where() { echo "$1: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity')" >> shots/${L}_where.txt; }
-press() { up; adb shell uiautomator dump /sdcard/u.xml >/dev/null; for q in 1 2 3 4; do adb shell cat /sdcard/u.xml | grep -q "content-desc=\"$1\"" && break; adb shell input swipe 500 1500 500 1000 400; sleep 1; adb shell uiautomator dump /sdcard/u.xml >/dev/null; done; tap "$1"; sleep 3; where "$1"; }
-[ $L = en ] && {
-  for n in "Allow: Nearby devices" "Turn on: Bluetooth" "Allow: Reading notifications" "Allow: Running in the background" "Allow: Showing notifications" "Allow: Phone calls" "Allow: Camera" "Allow: Installing updates"; do press "$n"; snap en_go_$((++c)); adb shell am force-stop com.android.settings; open --ei tab 16; done
-  for x in BLUETOOTH_SCAN BLUETOOTH_CONNECT POST_NOTIFICATIONS CAMERA ANSWER_PHONE_CALLS; do adb shell pm grant $P android.permission.$x; done
-  adb shell svc bluetooth enable; adb shell dumpsys deviceidle whitelist +$P; adb shell cmd notification allow_listener $P/$P.NoticeService; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
-  sleep 3; open --ei tab 16; snap en_ok1; down; snap en_ok2; open --ei tab 4; snap en_ok3
-  adb shell pm revoke $P android.permission.CAMERA; adb shell pm set-permission-flags $P android.permission.CAMERA user-fixed; open --ei tab 16; press "Allow: Camera"; snap en_fixed
-}
+adb shell cmd notification allow_listener $P/$P.NoticeService; adb shell dumpsys deviceidle whitelist +$P
+open --es lang $L --ei tab 4; sleep 1; snap ${L}_0; down; down; snap ${L}_1
+open --es lang $L --ei tab 17; sleep 1; snap ${L}_2
+tap "$(k "Messages or calls don't reach the watch")"; sleep 1; snap ${L}_3
+open --es lang $L --ei tab 17; tap "$(k '"Allow restricted settings" is missing' | sed 's/"/\&quot;/g')"; sleep 1; snap ${L}_4
+open --es lang $L --ei tab 17; down; snap ${L}_5
 adb exec-out run-as $P cat files/log.txt </dev/null | grep Untranslated | cut -c17- | sort | uniq -c > shots/${L}_untranslated.txt
 timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -90 > shots/${L}_applog.txt
 adb logcat -d -b crash > shots/${L}_crash.txt

@@ -23,8 +23,8 @@ import java.util.*;
 @SuppressLint({"MissingPermission", "SetTextI18n"})
 public class MainActivity extends Base {
     private static final String[] TABS = {"Home", "Health", "Watch", "Faces", "Settings"}, DAYS = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-    private static final int WATCH = 2, REMINDERS = 5, WATCH_SETTINGS = 6, SETTINGS = 4, NOTICES = 7, CALLS = 8, WEATHER = 9, CONNECTION = 10, THEME = 11, BACKUP = 12, ABOUT = 13, LANGUAGE = 14, STORAGE = 15, SETUP = 16;
-    private static final String[] SUB = {"Reminders", "Watch settings", "Notifications", "Calls", "Weather", "Connection", "Theme", "Backup", "About the app", "Language", "Storage", "Permissions and setup"};   // from number 5: two opened from Watch, the others from Settings
+    private static final int WATCH = 2, REMINDERS = 5, WATCH_SETTINGS = 6, SETTINGS = 4, NOTICES = 7, CALLS = 8, WEATHER = 9, CONNECTION = 10, THEME = 11, BACKUP = 12, ABOUT = 13, LANGUAGE = 14, STORAGE = 15, SETUP = 16, HELP = 17;
+    private static final String[] SUB = {"Reminders", "Watch settings", "Notifications", "Calls", "Weather", "Connection", "Theme", "Backup", "About the app", "Language", "Storage", "Permissions and setup", "Help"};   // from number 5: two opened from Watch, the others from Settings
     private static int parent(int n) { return n < 5 ? n : n <= WATCH_SETTINGS ? WATCH : SETTINGS; }
     private int ink, mute, card, accent, line, tab;
     private final ScrollView[] pages = new ScrollView[5 + SUB.length];
@@ -81,7 +81,7 @@ public class MainActivity extends Base {
             pages[i].addView(page);
             body.addView(pages[i], new FrameLayout.LayoutParams(-1, -1));
             if (i == 0) home(); else if (i == 1) health(); else if (i == 2) watch(); else if (i == 3) faces(); else if (i == 4) settings(); else if (i == REMINDERS) reminders(); else if (i == WATCH_SETTINGS) watchSettings();
-            else if (i == NOTICES) notices(); else if (i == CALLS) calls(); else if (i == WEATHER) weatherPage(); else if (i == CONNECTION) connection(); else if (i == THEME) theme(); else if (i == BACKUP) backup(); else if (i == ABOUT) aboutApp(); else if (i == LANGUAGE) language(); else if (i == STORAGE) storage(); else setup();
+            else if (i == NOTICES) notices(); else if (i == CALLS) calls(); else if (i == WEATHER) weatherPage(); else if (i == CONNECTION) connection(); else if (i == THEME) theme(); else if (i == BACKUP) backup(); else if (i == ABOUT) aboutApp(); else if (i == LANGUAGE) language(); else if (i == STORAGE) storage(); else if (i == SETUP) setup(); else help();
             if (i > 4) continue;
             int n = i;
             LinearLayout t = tabs[i] = new LinearLayout(this);
@@ -337,6 +337,7 @@ public class MainActivity extends Base {
         lang.setText(L.t(L.NAMES[at]) + (L.t("Language").equals("Language") ? "" : "  ·  Language"));      // so that it can be found again after a wrong tap
         opener("Backup", v -> sub(BACKUP)).setText(L.t("Settings and faces in one file"));
         storageOn = opener("Storage", v -> sub(STORAGE));
+        opener("Help", v -> sub(HELP)).setText(L.t("Answers to common problems"));
         appOn = opener("About the app", v -> sub(ABOUT));
     }
     private void notices() {
@@ -858,6 +859,43 @@ public class MainActivity extends Base {
         catch (Exception e) { WatchService.log("! No such settings page: " + page); return false; }
     }
     private void background() { if (!go(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true) && !go(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, false)) appInfo(); }
+
+    // ---- help: a question opens its answer
+    private static final String ADB = "adb shell cmd appops set com.afrousapl.watch9 ACCESS_RESTRICTED_SETTINGS allow\nadb shell cmd notification allow_listener com.afrousapl.watch9/com.afrousapl.watch9.NoticeService";
+    private void help() {
+        LinearLayout a = question("The watch isn't found or won't connect", "Close or uninstall the watch's original app, because the watch talks to one app at a time. Turn Bluetooth off and on, and keep the watch next to the phone.");
+        button(row(a), "Permissions and setup", v -> sub(SETUP));
+        a = question("Messages or calls don't reach the watch", "Allow Reading notifications in Permissions and setup. If Android says that this is a restricted setting, open App info, tap the three dots at the top and choose \"Allow restricted settings\". Then check in Notifications that the app is not turned off.");
+        LinearLayout r = row(a); button(r, "Permissions and setup", v -> sub(SETUP)); button(r, "App info", v -> appInfo());
+        button(row(a), "Notifications", v -> sub(NOTICES));
+        a = question("\"Allow restricted settings\" is missing", "The option appears only after Android has blocked you once. If it is still missing, you can allow notification access from a computer with adb. Do this only on your own phone, or on one you look after.\n\nTurn on USB debugging in the phone's Developer options, connect the phone to the computer and run these two commands:");
+        TextView code = new TextView(this); code.setText(ADB.replace("\n", "\n\n")); code.setTextSize(12); code.setTypeface(Typeface.MONOSPACE); code.setTextColor(ink); code.setTextIsSelectable(true); code.setTextDirection(View.TEXT_DIRECTION_LTR);
+        code.setBackground(Ui.round(this, Ui.back(this), 12)); code.setPadding(dp(12), dp(10), dp(12), dp(10)); LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2); cp.topMargin = dp(8); a.addView(code, cp);
+        button(row(a), "Copy the commands", v -> { getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("adb", ADB)); toast("Copied"); });
+        text(a, "Turn USB debugging off again when you are done.", 13, mute).setPadding(0, dp(8), 0, 0);
+        a = question("The connection drops when the screen is off", "Allow Running in the background in Permissions and setup. Some phones also close apps by themselves. If that happens, look for the battery settings of Watch9 in App info.");
+        r = row(a); button(r, "Permissions and setup", v -> sub(SETUP)); button(r, "App info", v -> appInfo());
+        question("A face won't send or looks wrong", "Charge the watch to at least 30%, and leave the watch and the phone alone until it is done. Moving faces take several minutes. If a face looks wrong, hold the watch screen and pick another face.");
+        a = question("The dial doesn't line up with the hands", "Choose your picture in Faces, tick Analog clock hands and tap Centre the dial. Drag the cross to the middle of the dial, then tap Put this spot in the middle.");
+        button(row(a), "Faces", v -> show(3));
+        a = question("The readings look wrong or are missing", "Wear the watch a little above the wrist bone, close to the skin. Check that all-day heart rate is on in Watch settings. The readings are estimates, not medical measurements.");
+        button(row(a), "Watch settings", v -> sub(WATCH_SETTINGS));
+        a = question("An update doesn't install", "Check the internet connection, and allow Installing updates in Permissions and setup. If it still does not work, download Watch9.apk from GitHub and open it.");
+        r = row(a); button(r, "Permissions and setup", v -> sub(SETUP)); button(r, "Open GitHub", v -> web("/releases/latest"));
+        a = section("Still stuck?");
+        text(a, "Send a report to the developer. You don't need an account, and you can read it before it goes. Or ask on GitHub, where everyone can see it.", 15, mute);
+        r = row(a); if (ReportDialog.available()) button(r, "Send a report", v -> ReportDialog.show(this)); button(r, "Ask on GitHub", v -> web("/issues"));
+    }
+    private LinearLayout question(String q, String answer) {
+        LinearLayout c = section(null), a = new LinearLayout(this); a.setOrientation(LinearLayout.VERTICAL); a.setVisibility(View.GONE);
+        TextView t = text(c, q, 16, ink); t.setTypeface(Typeface.DEFAULT_BOLD); t.setMinHeight(dp(32)); t.setGravity(Gravity.CENTER_VERTICAL);
+        android.graphics.drawable.RotateDrawable next = new android.graphics.drawable.RotateDrawable();
+        next.setDrawable(getDrawable(R.drawable.ic_next).mutate()); next.setTint(mute); next.setFromDegrees(0); next.setToDegrees(90); t.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, next, null); t.setCompoundDrawablePadding(dp(10));
+        text(a, answer, 15, mute).setPadding(0, dp(6), 0, 0); c.addView(a, new LinearLayout.LayoutParams(-1, -2));
+        c.setBackground(Ui.round(this, card, 18));
+        c.setOnClickListener(v -> { boolean open = a.getVisibility() != View.VISIBLE; a.setVisibility(open ? View.VISIBLE : View.GONE); next.setLevel(open ? 10000 : 0); });
+        return a;
+    }
 
     // ---- the page with all permissions
     private void setup() {
