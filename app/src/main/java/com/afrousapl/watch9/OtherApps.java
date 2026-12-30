@@ -27,8 +27,8 @@ final class OtherApps {
     }
     static final One[] ALL = {
         new One("ChargeLog", "⚡", "chargelab", "ChargeLog", "ChargeLog.apk", "Charging and battery monitor: live watts, real battery health, every charge saved, AirPods battery."),
-        // renamed: it keeps its first package and file name, so that its updates keep working
-        new One("Vacuum", "🧹", "s5vacuum", "Vacuum", "S5Vacuum.apk", "Remote for robot vacuums running Valetudo, on your home network."),
+        // renamed: it keeps its first package name, or Android would take it for a different app
+        new One("Vacuum", "🧹", "s5vacuum", "Vacuum", "Vacuum.apk", "Remote for robot vacuums running Valetudo, on your home network."),
         new One("Polperro 30L", "💧", "polperro30l", "Polperro30L", "Polperro30L.apk", "Remote for the Polperro L30 dehumidifier, laid out like its front panel: modes, humidity, schedules."),
     };
     private static final Map<Integer, One> sessions = new ConcurrentHashMap<>();
