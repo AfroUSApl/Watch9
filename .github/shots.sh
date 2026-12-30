@@ -21,14 +21,19 @@ w() { sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt | head -1; }
 k() { v=$(w "$1"); echo "${v:-$1}"; }
 k() { v=$(sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt 2>/dev/null | head -1); echo "${v:-$1}"; }
 k() { v=$(sed -n "s/^$1 => //p" app/src/main/assets/lang/$L.txt 2>/dev/null | head -1); echo "${v:-$1}"; }
-F=/data/data/$P/files; adb push .github/test_dial.png /data/local/tmp/t.png; adb shell chmod 644 /data/local/tmp/t.png; adb shell run-as $P mkdir -p files; adb shell run-as $P cp /data/local/tmp/t.png files/t.png
-open --es lang $L --ei tab 0; tap "$(k 'No thanks')"; open --es lang $L --ei tab 3 --es clip file://$F/t.png; sleep 4
-find() { for q in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -qi "text=\"$1\"" && break; adb shell input swipe 1040 1700 1040 1100 400; sleep 1; done; }
-find "$(k 'Analog clock hands')"; tap "$(k 'Analog clock hands')"; sleep 1; up; snap ${L}_0
-find "$(k 'Centre the dial')"; snap ${L}_1; tap "$(k 'Centre the dial')"; sleep 2; snap ${L}_2
-adb shell input swipe 540 700 512 719 500; sleep 1; snap ${L}_3
-tap "$(k 'Put this spot in the middle')"; sleep 1; snap ${L}_4
-[ $L = en ] && { find "$(k 'Centre the dial')"; tap "$(k 'Centre the dial')"; sleep 2; adb shell input swipe 800 700 100 700 500; tap "$(k 'Put this spot in the middle')"; sleep 1; snap en_5; }
+open --es lang $L --ei tab 0; tap "$(k 'No thanks')"
+for x in BLUETOOTH_SCAN BLUETOOTH_CONNECT POST_NOTIFICATIONS CAMERA ANSWER_PHONE_CALLS; do adb shell pm revoke $P android.permission.$x; done
+open --es lang $L --ei tab 4; sleep 1; snap ${L}_0
+open --es lang $L --ei tab 16; sleep 1; snap ${L}_1; down; snap ${L}_2; down; down; snap ${L}_3
+where() { echo "$1: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity')" >> shots/${L}_where.txt; }
+press() { up; adb shell uiautomator dump /sdcard/u.xml >/dev/null; for q in 1 2 3 4; do adb shell cat /sdcard/u.xml | grep -q "content-desc=\"$1\"" && break; adb shell input swipe 500 1500 500 1000 400; sleep 1; adb shell uiautomator dump /sdcard/u.xml >/dev/null; done; tap "$1"; sleep 3; where "$1"; }
+[ $L = en ] && {
+  for n in "Allow: Nearby devices" "Turn on: Bluetooth" "Allow: Reading notifications" "Allow: Running in the background" "Allow: Showing notifications" "Allow: Phone calls" "Allow: Camera" "Allow: Installing updates"; do press "$n"; snap en_go_$((++c)); adb shell am force-stop com.android.settings; open --ei tab 16; done
+  for x in BLUETOOTH_SCAN BLUETOOTH_CONNECT POST_NOTIFICATIONS CAMERA ANSWER_PHONE_CALLS; do adb shell pm grant $P android.permission.$x; done
+  adb shell svc bluetooth enable; adb shell dumpsys deviceidle whitelist +$P; adb shell cmd notification allow_listener $P/$P.NoticeService; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
+  sleep 3; open --ei tab 16; snap en_ok1; down; snap en_ok2; open --ei tab 4; snap en_ok3
+  adb shell pm revoke $P android.permission.CAMERA; adb shell pm set-permission-flags $P android.permission.CAMERA user-fixed; open --ei tab 16; press "Allow: Camera"; snap en_fixed
+}
 adb exec-out run-as $P cat files/log.txt </dev/null | grep Untranslated | cut -c17- | sort | uniq -c > shots/${L}_untranslated.txt
 timeout 20 adb exec-out run-as $P cat files/log.txt </dev/null | tail -90 > shots/${L}_applog.txt
 adb logcat -d -b crash > shots/${L}_crash.txt

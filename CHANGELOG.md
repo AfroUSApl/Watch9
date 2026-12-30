@@ -1,3 +1,8 @@
+## 0.39 (code 39)
+- New: Settings, Permissions and setup. One page with every permission Watch9 uses, why it needs it, and whether it is allowed. A button next to each missing one takes you to the right place
+- It also explains what to do when Android blocks notification access as a restricted setting
+- Allowing Watch9 to run in the background now takes one tap
+
 ## 0.38 (code 38)
 - New: Centre the dial, in the watch face editor under Analog clock hands. Drag a cross to the middle of the dial in the picture, and the app moves the picture so the hands sit right on it
 - Thanks to mrfg2 on GitHub, whose test on a Watch Ultra showed that some dials did not line up with the hands

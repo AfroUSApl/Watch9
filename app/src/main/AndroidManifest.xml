@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Lets the app ask with one question to keep running in the background -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Optional: reject a call from the watch -->
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <!-- Internet is used only for app updates and faces (GitHub) and weather (open-meteo.com) -->

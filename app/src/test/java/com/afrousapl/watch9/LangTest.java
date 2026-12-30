@@ -15,7 +15,7 @@ public class LangTest {
     }
     private static long count(String s, char c) { return s.chars().filter(x -> x == c).count(); }
     private static final String KEEP = "Keep the watch next to the phone and leave both alone until it is done.";
-    private static final String[] BUILT = {"Watch battery 73%", "78% of 8,000", "4.31 km", "2.68 mi", "212 kcal", "78 bpm", "8 h 20 min", "45 min", "8°C, Light rain\nToday -4° to 9°", "6,240 steps", "62 to 118 bpm, average 78", "95 to 99%, average 97", "98%", "78 bpm",
+    private static final String[] BUILT = {"Needs attention: 2", "Watch battery 73%", "78% of 8,000", "4.31 km", "2.68 mi", "212 kcal", "78 bpm", "8 h 20 min", "45 min", "8°C, Light rain\nToday -4° to 9°", "6,240 steps", "62 to 118 bpm, average 78", "95 to 99%, average 97", "98%", "78 bpm",
         "8 h 20 min asleep: 2 h 10 min deep, 6 h 10 min light, 20 min awake", "55 min asleep: 5 min deep, 50 min light", "Average 5,120 a day", "Average 71 bpm", "Average 97%", "Average 7 h 3 min a night", "Average 45 min a night", "6.2k", "8.3h",
         "All day. Tap to change", "From 08:00 to 22:00. Tap to change", "Every 60 min, 09:00 to 18:00. Tap to change", "Up to 3 times a day. Tap to set", "Reminds before the next period. Tap to set", "reminder 1 day before. Tap to change", "reminder 2 days before. Tap to change",
         "Sitting, water, medication and period. All off", "On: sedentary, water, medication, period", "Step goal: 8,000", "Raise to wake on, goal 8,000, 24-hour, km", "Raise to wake off, goal 10,000, 12-hour, miles", "On, 6 apps", "On, 1 app", "Shown on the watch, can be rejected",

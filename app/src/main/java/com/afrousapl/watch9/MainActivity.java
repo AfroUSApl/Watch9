@@ -23,8 +23,8 @@ import java.util.*;
 @SuppressLint({"MissingPermission", "SetTextI18n"})
 public class MainActivity extends Base {
     private static final String[] TABS = {"Home", "Health", "Watch", "Faces", "Settings"}, DAYS = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-    private static final int WATCH = 2, REMINDERS = 5, WATCH_SETTINGS = 6, SETTINGS = 4, NOTICES = 7, CALLS = 8, WEATHER = 9, CONNECTION = 10, THEME = 11, BACKUP = 12, ABOUT = 13, LANGUAGE = 14, STORAGE = 15;
-    private static final String[] SUB = {"Reminders", "Watch settings", "Notifications", "Calls", "Weather", "Connection", "Theme", "Backup", "About the app", "Language", "Storage"};   // from number 5: two opened from Watch, the others from Settings
+    private static final int WATCH = 2, REMINDERS = 5, WATCH_SETTINGS = 6, SETTINGS = 4, NOTICES = 7, CALLS = 8, WEATHER = 9, CONNECTION = 10, THEME = 11, BACKUP = 12, ABOUT = 13, LANGUAGE = 14, STORAGE = 15, SETUP = 16;
+    private static final String[] SUB = {"Reminders", "Watch settings", "Notifications", "Calls", "Weather", "Connection", "Theme", "Backup", "About the app", "Language", "Storage", "Permissions and setup"};   // from number 5: two opened from Watch, the others from Settings
     private static int parent(int n) { return n < 5 ? n : n <= WATCH_SETTINGS ? WATCH : SETTINGS; }
     private int ink, mute, card, accent, line, tab;
     private final ScrollView[] pages = new ScrollView[5 + SUB.length];
@@ -44,7 +44,9 @@ public class MainActivity extends Base {
     private Button dayMode, weekMode;
     private boolean week;
     private LinearLayout page, alarmBox, fixBox;
-    private String fixDrawn = "";
+    private String fixDrawn = "", setupDrawn = "";
+    private LinearLayout setupBox, blockedBox;
+    private TextView setupOn;
     private boolean withCycle;
     private TextView status, battery, distance, kcal, heart, oxygen, sleep, weather, day, stepSum, heartSum, oxSum, sleepSum, access, town, goalSet;
     private ChartView stepChart, heartChart, oxChart;
@@ -79,7 +81,7 @@ public class MainActivity extends Base {
             pages[i].addView(page);
             body.addView(pages[i], new FrameLayout.LayoutParams(-1, -1));
             if (i == 0) home(); else if (i == 1) health(); else if (i == 2) watch(); else if (i == 3) faces(); else if (i == 4) settings(); else if (i == REMINDERS) reminders(); else if (i == WATCH_SETTINGS) watchSettings();
-            else if (i == NOTICES) notices(); else if (i == CALLS) calls(); else if (i == WEATHER) weatherPage(); else if (i == CONNECTION) connection(); else if (i == THEME) theme(); else if (i == BACKUP) backup(); else if (i == ABOUT) aboutApp(); else if (i == LANGUAGE) language(); else storage();
+            else if (i == NOTICES) notices(); else if (i == CALLS) calls(); else if (i == WEATHER) weatherPage(); else if (i == CONNECTION) connection(); else if (i == THEME) theme(); else if (i == BACKUP) backup(); else if (i == ABOUT) aboutApp(); else if (i == LANGUAGE) language(); else if (i == STORAGE) storage(); else setup();
             if (i > 4) continue;
             int n = i;
             LinearLayout t = tabs[i] = new LinearLayout(this);
@@ -325,6 +327,7 @@ public class MainActivity extends Base {
     }
     private void settings() {
         fixBox = section("Needs your attention");
+        setupOn = opener("Permissions and setup", v -> sub(SETUP));
         noticesOn = opener("Notifications", v -> sub(NOTICES));
         callsOn = opener("Calls", v -> sub(CALLS));
         weatherOn = opener("Weather", v -> sub(WEATHER));
@@ -557,7 +560,7 @@ public class MainActivity extends Base {
         weatherOn.setText(L.t(name == null ? L.t("No town chosen") : name.split(",")[0] + (w.isEmpty() ? "" : ", " + L.t(w.split("\n")[0]))));
         linkOn.setText(L.t(WatchService.status)); linkText.setText(L.t(WatchService.status));
         appOn.setText(L.t(Updater.state(this))); appText.setText(L.t(Updater.state(this)));
-        drawFixes(can);
+        drawFixes(can); drawSetup(can);
         countBox.setVisibility(Stats.asked(this) ? View.GONE : View.VISIBLE); countSwitch.setChecked(Stats.on(this));
         rejectSwitch.setChecked(p.getBoolean("reject", false) && checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED);
         filling = false;
@@ -839,11 +842,81 @@ public class MainActivity extends Base {
     @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) {
         if (g.length == 0) return;
         if (q == 2) { draw(); return; }
+        if (q == 3) {      // Android shows no question any more after two refusals: then only the phone's settings help
+            boolean no = false; for (int i = 0; i < p.length; i++) no |= g[i] != PackageManager.PERMISSION_GRANTED && !shouldShowRequestPermissionRationale(p[i]);
+            if (no && android.os.SystemClock.elapsedRealtime() - askedAt < 600) appInfo();
+            draw(); return;
+        }
         if (allowed()) scan(); else toast("Watch9 needs the Nearby devices permission to reach the watch");
     }
-    private void background() {
-        try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
-        catch (Exception e) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+    private long askedAt;
+    private void allow(String... p) { askedAt = android.os.SystemClock.elapsedRealtime(); requestPermissions(p, 3); }
+    private boolean has(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
+    private void appInfo() { go(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); }
+    private boolean go(String page, boolean own) {
+        try { startActivity(own ? new Intent(page, Uri.parse("package:" + getPackageName())) : new Intent(page)); return true; }
+        catch (Exception e) { WatchService.log("! No such settings page: " + page); return false; }
+    }
+    private void background() { if (!go(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true) && !go(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, false)) appInfo(); }
+
+    // ---- the page with all permissions
+    private void setup() {
+        setupBox = section("What Watch9 uses, and why");
+        blockedBox = section("If Android blocks a setting");
+        text(blockedBox, "Android may block notification access, because Watch9 does not come from an app store. Try to turn it on once. Then open App info, tap the three dots at the top and choose \"Allow restricted settings\".", 15, mute);
+        button(row(blockedBox), "App info", v -> appInfo());
+        LinearLayout c = section("Allowed without asking");
+        for (int i = 0; i < SILENT.length; i += 2) { text(c, SILENT[i], 16, ink).setPadding(0, dp(i == 0 ? 0 : 10), 0, 0); text(c, SILENT[i + 1], 13, mute); }
+        c = section("Changed your mind?");
+        text(c, "You can take back any permission in App info. Watch9 never asks for your contacts, text messages, microphone or files.", 15, mute);
+        button(row(c), "App info", v -> appInfo());
+    }
+    private static final String[] SILENT = {"Internet", "For app updates and faces from GitHub, the weather, and usage stats and reports if you agree to them.",
+        "Start with the phone", "Connects to your watch again after a restart.",
+        "Background service", "Keeps the connection going while the app is closed.",
+        "Keep awake", "Keeps the phone awake while a face is being sent."};
+    private final StringBuilder setupKey = new StringBuilder();
+    private final List<Runnable> setupRows = new ArrayList<>();
+    private int setupMissing;
+    /** One line of the list. "must" lines count in the summary in Settings, the others are marked as optional. */
+    private void need(String name, String why, boolean ok, boolean must, String action, Runnable fix) {
+        if (!ok && must) setupMissing++;
+        setupKey.append(name).append(ok).append(must).append(' ');
+        setupRows.add(() -> {
+            if (setupBox.getChildCount() > 1) { View d = new View(this); d.setBackgroundColor(line); setupBox.addView(d, new LinearLayout.LayoutParams(-1, dp(1))); }
+            LinearLayout r = row(setupBox), t = new LinearLayout(this); r.setGravity(Gravity.CENTER_VERTICAL); r.setPadding(0, dp(10), 0, dp(10));
+            t.setOrientation(LinearLayout.VERTICAL); t.setPaddingRelative(0, 0, dp(12), 0); r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView n = text(t, name, 16, ink); if (!must) n.setText(n.getText() + "  ·  " + L.t("optional"));
+            text(t, why, 13, mute);
+            if (ok) { TextView y = new TextView(this); y.setText("✓"); y.setTextSize(22); y.setTextColor(accent); y.setTypeface(Typeface.DEFAULT_BOLD); y.setContentDescription(L.t("Allowed")); y.setPadding(dp(8), 0, dp(8), 0); r.addView(y); }
+            else { Button b = Ui.button(this, action, must, v -> fix.run()); b.setPadding(dp(14), dp(6), dp(14), dp(6)); b.setContentDescription(L.t(action) + ": " + L.t(name)); r.addView(b, new LinearLayout.LayoutParams(-2, -2)); }
+        });
+    }
+    private void drawSetup(boolean notices) {
+        SharedPreferences p = WatchService.prefs(this); PackageManager pm = getPackageManager();
+        setupKey.setLength(0); setupRows.clear(); setupMissing = 0;
+        if (Build.VERSION.SDK_INT >= 31) need("Nearby devices", "Finds your watch and connects to it. Watch9 cannot work without it.", allowed(), true, "Allow", () -> allow(needed()));
+        else {
+            boolean place = getSystemService(android.location.LocationManager.class).isLocationEnabled();
+            need("Location", "Finds your watch. On this Android version a Bluetooth search needs Location, and Location must also be turned on. Watch9 never reads where you are.", allowed() && place, true, allowed() ? "Turn on" : "Allow",
+                    () -> { if (allowed()) go(Settings.ACTION_LOCATION_SOURCE_SETTINGS, false); else allow(needed()); });
+        }
+        BluetoothAdapter ad = getSystemService(BluetoothManager.class).getAdapter();
+        need("Bluetooth", "The phone and the watch talk over Bluetooth, so it must be on.", ad != null && ad.isEnabled(), true, "Turn on", () -> go(Settings.ACTION_BLUETOOTH_SETTINGS, false));
+        need("Reading notifications", "Shows messages and calls on the watch. You choose which apps. The text goes only to your watch.", notices, p.getBoolean("forward", true), "Allow", this::noticeAccess);
+        need("Running in the background", "Stops Android from closing the connection when the screen is off.", getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()), !p.getBoolean("sleepOk", false), "Allow", this::background);
+        need("Showing notifications", "Shows the connection, finished updates, and a message when you use Find phone or the camera on the watch.", getSystemService(android.app.NotificationManager.class).areNotificationsEnabled(), false, "Allow", () -> {
+            if (Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS)) { allow(Manifest.permission.POST_NOTIFICATIONS); return; }
+            try { startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())); } catch (Exception e) { appInfo(); }
+        });
+        if (pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) need("Phone calls", "Only for rejecting a call from the watch. Also turn on \"Reject calls from the watch\" in Calls.", has(Manifest.permission.ANSWER_PHONE_CALLS), false, "Allow", () -> allow(Manifest.permission.ANSWER_PHONE_CALLS));
+        if (pm.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) need("Camera", "Only for taking a photo from the watch. The photos stay on your phone.", has(Manifest.permission.CAMERA), false, "Allow", () -> allow(Manifest.permission.CAMERA));
+        need("Installing updates", "Installs new versions of Watch9 from GitHub, after asking you.", pm.canRequestPackageInstalls(), false, "Allow", () -> go(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, true));
+        setupOn.setText(L.t(setupMissing == 0 ? "All set" : "Needs attention: " + setupMissing));
+        blockedBox.setVisibility(Build.VERSION.SDK_INT >= 33 && !notices ? View.VISIBLE : View.GONE);
+        if (setupDrawn.contentEquals(setupKey)) return;
+        setupDrawn = setupKey.toString();
+        setupBox.removeViews(1, setupBox.getChildCount() - 1); for (Runnable x : setupRows) x.run();
     }
 
     // ---- finding the watch
