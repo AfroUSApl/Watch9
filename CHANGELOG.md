@@ -1,3 +1,6 @@
+## 0.41 (code 41)
+- New: Settings, About the app, More apps. My other free apps, ChargeLog, Vacuum and Polperro 30L, with a button to install, update or open them. Android always asks you before it installs one
+
 ## 0.40 (code 40)
 - New: Settings, Help. Answers to common problems, such as a watch that is not found, messages that do not arrive or a face that does not send, with buttons that open the right page. It works without internet
 - It also shows what to do when "Allow restricted settings" is missing, with two commands to copy for a computer

@@ -116,6 +116,7 @@ public class MainActivity extends Base {
     @Override protected void onPause() { super.onPause(); stopScan(); WatchService.listener = null; }
     private void show(int n) {
         tab = n;
+        if (n == ABOUT) drawApps();
         if (getActionBar() != null) { if (n > 4) { getActionBar().setTitle(L.t(SUB[n - 5])); getActionBar().show(); } else getActionBar().hide(); }
         for (int i = 0; i < pages.length; i++) pages[i].setVisibility(i == n ? View.VISIBLE : View.GONE);
         if (n == SETTINGS || n == STORAGE) measure();
@@ -478,6 +479,35 @@ public class MainActivity extends Base {
         button(r, "Open log", v -> startActivity(new Intent(this, LogActivity.class)));
         if (ReportDialog.available()) { button(r, "Send a report", v -> ReportDialog.show(this)); text(c, "Something does not work? Send a report to the developer. You can read it before it goes.", 13, mute).setPadding(0, dp(8), 0, 0); }
         text(c, "Made by AfroUSApl. Not connected with the maker of the watch.", 13, mute).setPadding(0, dp(8), 0, 0);
+        appsBox = section("More apps");
+        text(appsBox, "Other free apps by the same developer. Tap a name to see it on GitHub.", 13, mute);
+    }
+    private LinearLayout appsBox;
+    private String appsDrawn = "";
+    private void drawApps() {
+        if (WatchService.prefs(this).getBoolean("autoupdate", true)) OtherApps.check();
+        StringBuilder key = new StringBuilder(); List<Runnable> rows = new ArrayList<>();
+        for (OtherApps.One a : OtherApps.ALL) {
+            OtherApps.tidy(this, a);
+            android.content.pm.PackageInfo p = OtherApps.installed(this, a); boolean newer = OtherApps.newer(a, p), wait = a.busy && !a.asked;
+            String state = !a.note.isEmpty() ? a.note : p == null ? "Not installed" : "Installed: v" + p.versionName + (newer ? "  ·  New version: v" + a.latest.optString("versionName") : "");
+            String action = p == null ? "Install" : newer ? "Update" : "Open";
+            key.append(state).append(action).append(wait).append('|');
+            rows.add(() -> {
+                View d = new View(this); d.setBackgroundColor(line); LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, dp(1)); dl.topMargin = dp(4); appsBox.addView(d, dl);
+                LinearLayout r = row(appsBox), t = new LinearLayout(this); r.setGravity(Gravity.CENTER_VERTICAL); r.setPadding(0, dp(10), 0, dp(6));
+                TextView e = new TextView(this); e.setText(a.icon); e.setTextSize(24); e.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); e.setPaddingRelative(0, 0, dp(12), 0); r.addView(e);
+                t.setOrientation(LinearLayout.VERTICAL); t.setPaddingRelative(0, 0, dp(12), 0); r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+                TextView n = text(t, "", 16, ink); n.setText(a.name); n.setTypeface(Typeface.DEFAULT_BOLD);
+                text(t, a.about, 13, mute); text(t, state, 13, newer || wait ? accent : mute).setPadding(0, dp(3), 0, 0);
+                t.setOnClickListener(v -> OtherApps.page(this, a));
+                Button b = Ui.button(this, action, newer, v -> { if (action.equals("Open")) OtherApps.open(this, a); else OtherApps.install(this, a); });
+                b.setPadding(dp(14), dp(6), dp(14), dp(6)); b.setContentDescription(L.t(action) + ": " + a.name); b.setEnabled(!wait); b.setAlpha(wait ? .5f : 1); r.addView(b, new LinearLayout.LayoutParams(-2, -2));
+            });
+        }
+        if (appsDrawn.contentEquals(key)) return;
+        appsDrawn = key.toString();
+        appsBox.removeViews(2, appsBox.getChildCount() - 2); for (Runnable x : rows) x.run();
     }
     private void web(String page) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/AfroUSApl/Watch9" + page))); } catch (ActivityNotFoundException e) { toast("No browser on this phone"); } }
     private void noticeAccess() { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
@@ -561,7 +591,7 @@ public class MainActivity extends Base {
         weatherOn.setText(L.t(name == null ? L.t("No town chosen") : name.split(",")[0] + (w.isEmpty() ? "" : ", " + L.t(w.split("\n")[0]))));
         linkOn.setText(L.t(WatchService.status)); linkText.setText(L.t(WatchService.status));
         appOn.setText(L.t(Updater.state(this))); appText.setText(L.t(Updater.state(this)));
-        drawFixes(can); drawSetup(can);
+        drawFixes(can); drawSetup(can); if (tab == ABOUT) drawApps();
         countBox.setVisibility(Stats.asked(this) ? View.GONE : View.VISIBLE); countSwitch.setChecked(Stats.on(this));
         rejectSwitch.setChecked(p.getBoolean("reject", false) && checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED);
         filling = false;
@@ -949,7 +979,7 @@ public class MainActivity extends Base {
         });
         if (pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) need("Phone calls", "Only for rejecting a call from the watch. Also turn on \"Reject calls from the watch\" in Calls.", has(Manifest.permission.ANSWER_PHONE_CALLS), false, "Allow", () -> allow(Manifest.permission.ANSWER_PHONE_CALLS));
         if (pm.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) need("Camera", "Only for taking a photo from the watch. The photos stay on your phone.", has(Manifest.permission.CAMERA), false, "Allow", () -> allow(Manifest.permission.CAMERA));
-        need("Installing updates", "Installs new versions of Watch9 from GitHub, after asking you.", pm.canRequestPackageInstalls(), false, "Allow", () -> go(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, true));
+        need("Installing updates", "Installs new versions of Watch9, and other apps that you choose in More apps, always after asking you.", pm.canRequestPackageInstalls(), false, "Allow", () -> go(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, true));
         setupOn.setText(L.t(setupMissing == 0 ? "All set" : "Needs attention: " + setupMissing));
         blockedBox.setVisibility(Build.VERSION.SDK_INT >= 33 && !notices ? View.VISIBLE : View.GONE);
         if (setupDrawn.contentEquals(setupKey)) return;

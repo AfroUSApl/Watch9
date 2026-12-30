@@ -14,8 +14,9 @@ An Android companion app for the "Watch 9" smartwatch. No account, no ads, no cl
 
 My daughter has a "Watch 9", and its official app, MActivePro, would not run on her old, rooted Galaxy S5. So I made this app for her watch. It turned out that other people have similar watches, so I share it here for free.
 
-## 🆕 Latest version: 0.40
+## 🆕 Latest version: 0.41
 
+- 📱 **More apps:** **Settings → About the app** lists my other free apps, and installs or updates them if you want.
 - ❓ **Help:** a page in Settings with answers to common problems, and buttons that open the right place. It works without internet.
 - ✅ **Permissions and setup:** one page in Settings shows every permission, whether it's allowed, and why Watch9 needs it.
 - 🎯 **Centre the dial:** if a dial in a picture doesn't line up with the analog hands, drag a cross to its middle and the app moves the picture into place. Thanks to [mrfg2](https://github.com/mrfg2), whose test showed the problem.
@@ -57,6 +58,7 @@ The app checks for updates here on GitHub and installs them when you agree.
 - **Watch settings:** raise to wake, step goal, 12 or 24-hour clock, units, all-day heart rate
 - **Watch faces:** see below
 - **Help:** answers to common problems, without internet
+- **More apps:** install or update my [other apps](#my-other-apps)
 - **Permissions and setup:** every permission on one page, with the reason and a button to allow it
 - **Storage:** see how much space the faces, the log and the rest take on the phone, and delete all downloaded faces with one button
 - **Languages:** English, Español, Português (Brasil), Français, Deutsch, Italiano, Polski, Русский, Українська, Türkçe, العربية. The texts are plain files in [app/src/main/assets/lang](app/src/main/assets/lang), and corrections are welcome
@@ -174,6 +176,11 @@ Plain Java with no libraries, built by GitHub Actions. `./gradlew testDebugUnitT
 - [`Proto.java`](app/src/main/java/com/afrousapl/watch9/Proto.java): the watch's Bluetooth messages
 - [`NativeFace.java`](app/src/main/java/com/afrousapl/watch9/NativeFace.java) and [`NativeMaker.java`](app/src/main/java/com/afrousapl/watch9/NativeMaker.java): reading and building the watch's own face format
 - [`FaceFile.java`](app/src/main/java/com/afrousapl/watch9/FaceFile.java): reading Wearfit faces
+
+## My other apps
+- [ChargeLog](https://github.com/AfroUSApl/ChargeLog): charging and battery monitor
+- [Vacuum](https://github.com/AfroUSApl/Vacuum): remote for robot vacuums running Valetudo
+- [Polperro 30L](https://github.com/AfroUSApl/Polperro30L): remote for the Polperro L30 dehumidifier
 
 ## Credits
 - [Watchinese](https://github.com/The-Omid/Watchinese) (MIT) also documents the NJY / RuiYu protocol
