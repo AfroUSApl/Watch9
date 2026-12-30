@@ -55,6 +55,7 @@ The app checks for updates here on GitHub and installs them when you agree.
 - **Tools:** find watch, find phone, take a photo from the watch
 - **Watch settings:** raise to wake, step goal, 12 or 24-hour clock, units, all-day heart rate
 - **Watch faces:** see below
+- **Permissions and setup:** every permission on one page, with the reason and a button to allow it
 - **Storage:** see how much space the faces, the log and the rest take on the phone, and delete all downloaded faces with one button
 - **Languages:** English, Español, Português (Brasil), Français, Deutsch, Italiano, Polski, Русский, Українська, Türkçe, العربية. The texts are plain files in [app/src/main/assets/lang](app/src/main/assets/lang), and corrections are welcome
 - **Theme:** light, dark or the same as the phone, in six colours
@@ -119,6 +120,7 @@ The log stays on your phone unless you share or send it. The text of your messag
 
 ## If something goes wrong
 - **The watch is not found:** close the original app, turn Bluetooth off and on, and keep the watch next to the phone.
+- **Messages or calls don't reach the watch, or the connection drops:** open **Settings → Permissions and setup** and allow what is missing.
 - **A face looks wrong:** hold the watch screen and pick another face.
 - **A face will not send:** charge the watch to at least 30% and leave both devices alone until it is done.
 - **An update hangs:** wait for **Try again** to appear.
